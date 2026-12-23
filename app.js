@@ -319,7 +319,7 @@ function showOtp(email, type, details = {}) {
   pendingOtp = { email, type, details };
   $("#otpEmailLabel").textContent = email;
   $("#otpSection").hidden = false;
-  $("#signInStatus").textContent = "Enter the 6-digit code from your KwikTok email.";
+  $("#signInStatus").textContent = "Enter the code from your KwikTok email.";
   setTimeout(() => $("#otpCode").focus(), 50);
 }
 async function finishSignIn(session, details = {}) {
@@ -334,7 +334,7 @@ $("#otpVerify").addEventListener("click", async () => {
   const status = $("#signInStatus"), btn = $("#otpVerify");
   const token = $("#otpCode").value.replace(/\D/g, "");
   if (!pendingOtp) { status.textContent = "Request a new KwikTok code first."; return; }
-  if (token.length !== 6) { status.textContent = "Enter the 6-digit code from your email."; return; }
+  if (token.length < 6 || token.length > 8) { status.textContent = "Enter the code from your email."; return; }
   if (!kwiktokSupabase) { status.textContent = "KwikTok is unreachable right now. Try again."; return; }
   btn.disabled = true; status.textContent = "Checking your code…";
   try {

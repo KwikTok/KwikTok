@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header id="topbar">
@@ -138,6 +138,7 @@
 
 <section id="inboxView" class="view" hidden>
   <h2 data-i18n="inbox">Inbox</h2>
+  <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video call</button><button class="primary" data-call="voice">📞 Voice call</button></div>
   <ul id="inboxList" class="list"></ul>
 </section>
 
@@ -204,6 +205,7 @@
   <ul id="commentList"></ul>
   <form id="commentForm">
     <input type="text" id="commentInput" placeholder="Add a comment" maxlength="300" autocomplete="off">
+    <button type="button" id="voiceCommentBtn" class="primary">🎤 Voice</button>
     <button type="submit" class="primary" data-i18n="post">Post</button>
   </form>
 </div>
@@ -241,6 +243,16 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
+<section id="callView" class="camera-view" hidden>
+  <video id="callVideo" autoplay playsinline muted></video>
+  <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>
+  <div style="position:absolute;bottom:40px;left:0;right:0;display:flex;gap:18px;justify-content:center">
+    <button class="cam-tool" id="callMute">🎤<span>Mute</span></button>
+    <button class="cam-tool" id="callSpeaker">🔊<span>Speaker</span></button>
+    <button class="cam-tool" id="callFlip">🔄<span>Flip</span></button>
+    <button class="cam-tool" id="callEnd" style="background:#e0245e">📞<span>End</span></button>
+  </div>
+</section>
 </body>
 </html>

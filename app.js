@@ -593,3 +593,39 @@ $("#giftBtn").addEventListener("click", () => {
 $("#liveShareBtn").addEventListener("click", () => openShare({ id: "live", author: "itsdavincci" }));
 
 renderInbox();
+
+/* ===== Calls + voice comments (local UI; real peer needs backend/WebRTC signaling) ===== */
+let callStream = null;
+document.querySelectorAll("[data-call]").forEach((b) => b.addEventListener("click", async () => {
+  const video = b.dataset.call === "video";
+  $("#callView").hidden = false;
+  $("#callTitle").textContent = video ? "📹 Video call" : "📞 Voice call";
+  $("#callStatus").textContent = "Calling… waiting for the other person";
+  try {
+    callStream = await navigator.mediaDevices.getUserMedia({ video: video ? { facingMode: "user" } : false, audio: true });
+    const v = $("#callVideo"); v.srcObject = callStream; v.style.display = video ? "" : "none";
+    await v.play().catch(() => {});
+  } catch { $("#callStatus").textContent = "Allow camera/microphone to call."; }
+}));
+$("#callEnd")?.addEventListener("click", () => { callStream?.getTracks().forEach((tr) => tr.stop()); callStream = null; $("#callView").hidden = true; });
+$("#callMute")?.addEventListener("click", (e) => { const tr = callStream?.getAudioTracks()[0]; if (tr) { tr.enabled = !tr.enabled; e.currentTarget.classList.toggle("on", !tr.enabled); } });
+$("#callSpeaker")?.addEventListener("click", (e) => e.currentTarget.classList.toggle("on"));
+$("#callFlip")?.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; });
+let voiceRec = null, voiceChunks = [];
+$("#voiceCommentBtn")?.addEventListener("click", async (e) => {
+  if (voiceRec && voiceRec.state === "recording") { voiceRec.stop(); e.currentTarget.textContent = "🎤 Voice"; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceChunks = []; voiceRec = new MediaRecorder(stream);
+    voiceRec.ondataavailable = (ev) => voiceChunks.push(ev.data);
+    voiceRec.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      const url = URL.createObjectURL(new Blob(voiceChunks, { type: voiceRec.mimeType }));
+      const li = document.createElement("li");
+      li.innerHTML = "<strong>🎤 Voice comment</strong> ";
+      const audio = document.createElement("audio"); audio.controls = true; audio.src = url; li.appendChild(audio);
+      $("#commentList")?.appendChild(li);
+    };
+    voiceRec.start(); e.currentTarget.textContent = "⏹ Stop";
+  } catch { alert("Allow microphone for voice comment."); }
+});

@@ -316,3 +316,5 @@ body.reduce-motion *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
 
 .brand-text{display:flex;flex-direction:column;line-height:1.05}.brand-slogan{font-size:9px;font-weight:700;letter-spacing:.04em;opacity:.85;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}.share-slogan{font-size:12px;font-weight:700;opacity:.85;margin-left:auto;margin-right:10px}
+
+.about-logo{display:block;width:min(100%,320px);margin:8px auto;border-radius:24px}.about-logo-row{list-style:none}#splash img{width:min(92vw,560px);border-radius:28px}.auth-logo{border-radius:24px}

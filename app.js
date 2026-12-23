@@ -40,7 +40,9 @@ let liked = new Set(store.get("liked", []));      // one like per user per video
 let follows = new Set(store.get("follows", []));
 let comments = store.get("comments", {});         // videoId -> [{who,text}]
 let reports = store.get("reports", []);
-let muted = true;
+let soundUnlocked = (() => { try { return sessionStorage.getItem("kwiktokSoundUnlocked") === "1"; } catch { return false; } })();
+let muted = !soundUnlocked;
+let suppressVideoTapUntil = 0;
 let currentVideoId = null;
 let feedTab = "forYou";
 let pendingAction = null;
@@ -134,7 +136,7 @@ function renderFeed() {
     card.className = "card"; card.dataset.id = v.id;
     card.innerHTML = `
       <video src="${v.src}" loop playsinline muted preload="metadata"></video>
-      ${muted ? `<div class="sound-hint">${t("tapSound")}</div>` : ""}
+      ${!soundUnlocked ? `<div class="sound-hint">🔊 ${t("tapSound")}</div>` : ""}
       <div class="meta">
         <div class="author">@${v.author} ${badgeHtml(v)}</div>
         <p></p>
@@ -158,7 +160,7 @@ function renderFeed() {
     video.addEventListener("click", () => {
       const now = Date.now();
       if (now - lastTap < 320) { heartPop(card); if (!liked.has(v.id)) toggleLike(v, card); }
-      else if (muted) { muted = false; document.querySelectorAll(".sound-hint").forEach((e) => e.remove()); playVisible(); }
+      else if (Date.now() < suppressVideoTapUntil) { playOnly(video); }
       else if (video.paused) playOnly(video); else video.pause();
       lastTap = now;
     });
@@ -199,13 +201,35 @@ function renderFeed() {
   observeCards();
 }
 
-/* Exactly one active audio/video at a time */
+/* Feed sound: try unmuted autoplay; one tap anywhere unlocks sound for the
+   whole session. Only the active video is ever audible. */
+function markSoundUnlocked() {
+  soundUnlocked = true; muted = false;
+  try { sessionStorage.setItem("kwiktokSoundUnlocked", "1"); } catch {}
+  document.querySelectorAll(".sound-hint").forEach((e) => e.remove());
+}
+function unlockFeedSound() {
+  if (soundUnlocked) return;
+  suppressVideoTapUntil = Date.now() + 500;
+  markSoundUnlocked();
+  playVisible();
+}
+document.addEventListener("pointerdown", unlockFeedSound, { capture: true });
+document.addEventListener("keydown", unlockFeedSound, { capture: true });
 function playOnly(video) {
+  if (!video) return;
   document.querySelectorAll("#feed video").forEach((v) => {
-    if (v !== video) { v.pause(); }
+    if (v !== video) { v.pause(); v.muted = true; }
   });
-  video.muted = muted;
-  video.play().catch(() => {});
+  video.volume = 1;
+  video.muted = false; // attempt unmuted autoplay first
+  const attempt = video.play();
+  if (attempt && attempt.catch) attempt.catch(() => {
+    if (soundUnlocked) { video.muted = false; video.play().catch(() => {}); return; }
+    // Browser blocked unmuted autoplay: play muted, one tap unlocks (hint shows)
+    video.muted = true; muted = true;
+    video.play().catch(() => {});
+  }).then(() => { if (!video.muted) markSoundUnlocked(); });
 }
 function playVisible() {
   const card = document.querySelector(`.card[data-id="${currentVideoId}"] video`);
@@ -692,10 +716,10 @@ if ("serviceWorker" in navigator) {
 /* ===== Discover / Sounds / Inbox / Profile grid ===== */
 const TRENDS = ["#kwiktok", "#dancehall", "#dahmaster", "#live", "#comedy", "#music"];
 const SOUNDS = [
-  { name: "Island Vibe — it's Davincci", uses: "Dah-Master" },
-  { name: "DEMON TIME — it's Davincci", uses: "Dah-Master" },
-  { name: "Original sound — Dah-Master Studios", uses: "Dah-Master" },
-  { name: "Dancehall riddim 2026", uses: "KwikTok" }
+  { id: "riddim", name: "Dancehall Riddim — KwikTok Original", uses: "Free in KwikTok" },
+  { id: "island", name: "Island Glow Beat — KwikTok Original", uses: "Free in KwikTok" },
+  { id: "energy", name: "Dah-Master Energy Beat — KwikTok Original", uses: "Free in KwikTok" },
+  { id: "konpa", name: "Konpa Bounce — KwikTok Original", uses: "Free in KwikTok" }
 ];
 let blocked = blockedAuthors;
 let profileTab = "videos";
@@ -745,7 +769,7 @@ function renderSounds() {
     li.innerHTML = `<span>🎵 <strong></strong><br><span class="muted">${s.uses}</span></span>`;
     li.querySelector("strong").textContent = s.name;
     const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use sound";
-    use.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); $("#postCaption").value = "🎵 " + s.name + " "; toast("Sound selected: " + s.name); }));
+    use.addEventListener("click", () => requireSignIn(async () => { showView("create"); startCamera(); const beat = BEATS.find((b) => b.id === s.id); if (beat) await selectBeat(beat); }));
     li.appendChild(use); list.appendChild(li);
   });
 }
@@ -801,8 +825,7 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
   else if (kind === "facebook") window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank");
   else if (kind === "duet" || kind === "stitch") {
     $("#shareSheet").hidden = true;
-    requireSignIn(() => { showView("create"); startCamera();
-      $("#postStatus").textContent = (kind === "duet" ? "Duet" : "Stitch") + " with @" + shareVideo.author + " — record your side."; });
+    requireSignIn(() => { showView("create"); setDuetStitch(kind, shareVideo); startCamera(); });
   } else if (kind === "report") requireSignIn(() => {
     reports.push({ videoId: shareVideo.id, at: new Date().toISOString(), reason: "share-sheet report" });
     store.set("reports", reports); $("#shareStatus").textContent = "Reported. Thank you.";
@@ -814,25 +837,260 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
   });
 }));
 
-/* ===== Create camera (real getUserMedia + MediaRecorder) ===== */
+/* ===== Create camera v21: canvas Smooth baked in + sound mix + live tools =====
+   Smooth is real on-device canvas skin smoothing (face-aware when detection is
+   available, strong full-frame fallback otherwise). It softens dark spots,
+   pimples and oil shine in preview AND in the recorded file. It does not
+   perfectly erase skin marks. */
 let camStream = null, facing = "user", flashOn = false, timerSecs = 0;
-let speed = 1, currentFilter = "none", beauty = 0, smoothLevel = 0;
-let recorder = null, recordedChunks = [], recordedBlob = null, recordStart = 0, recordTick = null;
+let speed = 1, currentFilter = "none", beauty = 0;
+let smoothLevel = Math.min(3, Math.max(0, Number(store.get("smoothLevel", 0)) || 0));
+let recorder = null, recordedChunks = [], recordedBlob = null, recordTick = null;
+let activeVideo = null, activeCanvas = null, processedStream = null, rafId = null, lastFrameAt = 0;
+let bgState = { name: "No bg", css: "", stops: null, image: null };
+let effectSticker = "";
+let duetMode = null, duetSource = null; // {kind:'duet'|'stitch', src, author}
 const FILTERS = [
   ["None", "none"], ["Vivid", "saturate(1.6) contrast(1.1)"], ["Warm", "sepia(.45) saturate(1.3)"],
   ["Cool", "hue-rotate(18deg) saturate(1.2)"], ["Mono", "grayscale(1) contrast(1.15)"],
   ["Glow", "brightness(1.15) saturate(1.25)"], ["Vintage", "sepia(.7) contrast(.95) brightness(1.05)"]
 ];
-function applyCameraLook() {
-  const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
-  const smoothCss = smoothLevel ? ` blur(${smoothLevel * 0.6}px) brightness(${1 + smoothLevel * 0.05}) contrast(${1 - smoothLevel * 0.04}) saturate(${1 + smoothLevel * 0.08})` : "";
-  ["#cameraPreview", "#liveSetupPreview", "#liveHostVideo"].forEach((sel) => {
-    const el = $(sel); if (el) el.style.filter = (currentFilter === "none" ? "" : currentFilter) + beautyCss + smoothCss;
-  });
+const BACKGROUNDS = [
+  ["No bg", "", null], ["Living room", "linear-gradient(180deg,#f6d365,#b5651d 55%,#5b3413)", ["#f6d365", "#b5651d", "#5b3413"]],
+  ["Balcony", "linear-gradient(180deg,#87ceeb,#f7c873 55%,#8b5a2b)", ["#87ceeb", "#f7c873", "#8b5a2b"]],
+  ["Forest", "linear-gradient(180deg,#a8e063,#2e7d32 55%,#1b4332)", ["#a8e063", "#2e7d32", "#1b4332"]],
+  ["Disco neon", "linear-gradient(160deg,#12002f,#7209b7 40%,#f72585 75%,#4cc9f0)", ["#12002f", "#7209b7", "#f72585", "#4cc9f0"]],
+  ["Beach", "linear-gradient(180deg,#4cc9f0,#ffe8a3 55%,#f4a261)", ["#4cc9f0", "#ffe8a3", "#f4a261"]],
+  ["City night", "linear-gradient(180deg,#0b0b2a,#23235f 60%,#f72585)", ["#0b0b2a", "#23235f", "#f72585"]],
+  ["Studio", "linear-gradient(180deg,#3a3a4a,#14141f)", ["#3a3a4a", "#14141f"]],
+  ["Sunset", "linear-gradient(160deg,#ff5e62,#ffc371)", ["#ff5e62", "#ffc371"]],
+  ["Ocean", "linear-gradient(160deg,#0077b6,#00b4d8)", ["#0077b6", "#00b4d8"]],
+  ["Gold", "linear-gradient(160deg,#d4af37,#7a5c00)", ["#d4af37", "#7a5c00"]],
+  ["Jungle", "linear-gradient(160deg,#1b5e20,#9ccc65)", ["#1b5e20", "#9ccc65"]]
+];
+const canvasFor = (video) => video && document.getElementById(
+  video.id === "liveSetupPreview" ? "liveSetupCanvas" :
+  video.id === "liveHostVideo" ? "liveHostCanvas" : "cameraCanvas");
+const mkCanvas = () => document.createElement("canvas");
+const blurCanvas = mkCanvas(), smoothCanvas = mkCanvas(), maskCanvas = mkCanvas(), detailCanvas = mkCanvas(), detectCanvas = mkCanvas();
+
+function coverRect(sw, sh, dw, dh) {
+  const scale = Math.max(dw / sw, dh / sh), w = dw / scale, h = dh / scale;
+  return { x: (sw - w) / 2, y: (sh - h) / 2, w, h };
 }
+function drawCover(ctx, img, dx, dy, dw, dh, filter) {
+  const sw = img.videoWidth || img.naturalWidth || img.width, sh = img.videoHeight || img.naturalHeight || img.height;
+  if (!sw || !sh) return;
+  const r = coverRect(sw, sh, dw, dh);
+  ctx.save(); if (filter) ctx.filter = filter;
+  ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh); ctx.restore();
+}
+function lookFilter() {
+  const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
+  return ((currentFilter === "none" ? "" : currentFilter) + beautyCss).trim() || "none";
+}
+function drawBackground(ctx, w, h) {
+  if (!bgState.css && !bgState.image) return;
+  ctx.save(); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = 0.9;
+  if (bgState.image) drawCover(ctx, bgState.image, 0, 0, w, h);
+  else if (bgState.stops) {
+    const g = ctx.createLinearGradient(0, 0, w * 0.3, h);
+    bgState.stops.forEach((c, i) => g.addColorStop(i / Math.max(1, bgState.stops.length - 1), c));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+}
+/* ---- Face detection: native first, MediaPipe CDN lazy, graceful fallback ---- */
+let faceBox = null, faceBoxAt = 0, detecting = false, lastDetectAt = 0;
+let nativeDetector = null, mpDetector = null, mpLoading = null, mpFailed = false;
+function setFaceBox(box) {
+  if (!box) return;
+  if (faceBox && Date.now() - faceBoxAt < 1200) {
+    const k = 0.45;
+    box = { x: faceBox.x + (box.x - faceBox.x) * k, y: faceBox.y + (box.y - faceBox.y) * k,
+            w: faceBox.w + (box.w - faceBox.w) * k, h: faceBox.h + (box.h - faceBox.h) * k };
+  }
+  faceBox = box; faceBoxAt = Date.now();
+}
+function mapBoxToCanvas(bx, by, bw, bh, video, canvas) {
+  const r = coverRect(video.videoWidth, video.videoHeight, canvas.width, canvas.height);
+  return { x: (bx - r.x) / r.w * canvas.width, y: (by - r.y) / r.h * canvas.height,
+           w: bw / r.w * canvas.width, h: bh / r.h * canvas.height };
+}
+function loadMediaPipe() {
+  if (mpDetector || mpFailed) return Promise.resolve(mpDetector);
+  if (mpLoading) return mpLoading;
+  mpLoading = new Promise((resolve) => {
+    const done = (v) => { if (!v) mpFailed = true; resolve(v); };
+    try {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4/face_detection.js";
+      s.onload = () => {
+        try {
+          mpDetector = new window.FaceDetection({
+            locateFile: (f) => "https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4/" + f });
+          mpDetector.setOptions({ model: "short", minDetectionConfidence: 0.45 });
+          mpDetector.onResults((res) => {
+            detecting = false;
+            const d = res && res.detections && res.detections[0];
+            if (d && activeVideo && activeCanvas && activeVideo.videoWidth) {
+              const b = d.boundingBox, vw = activeVideo.videoWidth, vh = activeVideo.videoHeight;
+              setFaceBox(mapBoxToCanvas((b.xCenter - b.width / 2) * vw, (b.yCenter - b.height / 2) * vh,
+                b.width * vw, b.height * vh, activeVideo, activeCanvas));
+            }
+          });
+          done(mpDetector);
+        } catch { done(null); }
+      };
+      s.onerror = () => done(null);
+      document.head.appendChild(s);
+      setTimeout(() => { if (!mpDetector) done(null); }, 12000);
+    } catch { done(null); }
+  });
+  return mpLoading;
+}
+async function detectFace(video, canvas) {
+  const now = Date.now();
+  if (!smoothLevel || detecting || now - lastDetectAt < 240 || !video.videoWidth) return;
+  lastDetectAt = now; detecting = true;
+  try {
+    if ("FaceDetector" in window) {
+      if (!nativeDetector) nativeDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await nativeDetector.detect(video);
+      detecting = false;
+      const b = faces && faces[0] && faces[0].boundingBox;
+      if (b) setFaceBox(mapBoxToCanvas(b.x, b.y, b.width, b.height, video, canvas));
+      return;
+    }
+    const mp = await loadMediaPipe();
+    if (!mp) { detecting = false; return; }
+    detectCanvas.width = 256; detectCanvas.height = Math.max(144, Math.round(256 * video.videoHeight / video.videoWidth));
+    detectCanvas.getContext("2d").drawImage(video, 0, 0, detectCanvas.width, detectCanvas.height);
+    await mp.send({ image: detectCanvas }); // onResults clears detecting
+    setTimeout(() => { detecting = false; }, 900);
+  } catch { detecting = false; }
+}
+/* ---- Smooth skin pass ---- */
+function smoothPass(ctx, video, w, h, region) {
+  const level = smoothLevel; if (!level) return;
+  const alpha = [0, 0.55, 0.78, 0.92][level];
+  const bright = [1, 1.04, 1.08, 1.12][level], sat = [1, 1.06, 1.12, 1.18][level];
+  // Strong blur via downscale/upscale (cheap on phones, kills spot/pimple detail)
+  const div = [1, 5, 8, 12][level];
+  blurCanvas.width = Math.max(48, Math.round(w / div)); blurCanvas.height = Math.max(48, Math.round(h / div));
+  const bctx = blurCanvas.getContext("2d");
+  drawCover(bctx, video, 0, 0, blurCanvas.width, blurCanvas.height, lookFilter());
+  smoothCanvas.width = w; smoothCanvas.height = h;
+  const sctx = smoothCanvas.getContext("2d");
+  sctx.save(); sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = "high";
+  sctx.filter = `blur(${level * 2}px) brightness(${bright}) contrast(${1 - level * 0.035}) saturate(${sat})`;
+  sctx.drawImage(blurCanvas, 0, 0, w, h); sctx.restore();
+  // Soft glow lift (oil-shine / dark-spot softening)
+  sctx.save(); sctx.globalCompositeOperation = "soft-light"; sctx.globalAlpha = 0.35 + level * 0.12;
+  sctx.drawImage(blurCanvas, 0, 0, w, h); sctx.restore();
+
+  maskCanvas.width = w; maskCanvas.height = h;
+  const mctx = maskCanvas.getContext("2d");
+  mctx.drawImage(smoothCanvas, 0, 0);
+  mctx.globalCompositeOperation = "destination-in";
+  const fresh = faceBox && Date.now() - faceBoxAt < 1600;
+  if (fresh) {
+    let fx = faceBox.x, fy = faceBox.y, fw = faceBox.w, fh = faceBox.h;
+    if (region) { fx = region.x + fx * region.w / w; fw = fw * region.w / w; }
+    const cx = fx + fw / 2, cy = fy + fh * 0.52, rx = fw * 0.62, ry = fh * 0.66;
+    mctx.save(); mctx.translate(cx, cy); mctx.scale(1, ry / rx);
+    const g = mctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.72, "rgba(0,0,0,0.96)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    mctx.fillStyle = g; mctx.beginPath(); mctx.arc(0, 0, rx, 0, Math.PI * 2); mctx.fill(); mctx.restore();
+  } else {
+    // No face found: strong full-frame smoothing, feathered at edges
+    const g = mctx.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.18, w / 2, h * 0.5, Math.max(w, h) * 0.72);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,0.9)"); g.addColorStop(1, "rgba(0,0,0,0.35)");
+    mctx.fillStyle = g; mctx.fillRect(0, 0, w, h);
+  }
+  ctx.save(); ctx.globalAlpha = fresh ? alpha : alpha * 0.82; ctx.drawImage(maskCanvas, 0, 0); ctx.restore();
+  // Restore eyes + lips detail so the face stays natural, not plastic
+  if (fresh) {
+    let fx = faceBox.x, fy = faceBox.y, fw = faceBox.w, fh = faceBox.h;
+    if (region) { fx = region.x + fx * region.w / w; fw = fw * region.w / w; }
+    [[fy + fh * 0.24, fh * 0.22], [fy + fh * 0.66, fh * 0.2]].forEach(([ry, rh]) => {
+      detailCanvas.width = w; detailCanvas.height = h;
+      const dctx = detailCanvas.getContext("2d");
+      if (region) drawCover(dctx, video, region.x, 0, region.w, h, lookFilter());
+      else drawCover(dctx, video, 0, 0, w, h, lookFilter());
+      dctx.globalCompositeOperation = "destination-in";
+      const g = dctx.createLinearGradient(0, ry, 0, ry + rh);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.3, "rgba(0,0,0,0.85)");
+      g.addColorStop(0.7, "rgba(0,0,0,0.85)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      dctx.fillStyle = g; dctx.fillRect(fx - fw * 0.1, ry, fw * 1.2, rh);
+      ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(detailCanvas, 0, 0); ctx.restore();
+    });
+  }
+}
+function renderFrame() {
+  const video = activeVideo, canvas = activeCanvas;
+  if (!video || !canvas || !video.videoWidth) return;
+  const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+  const duet = duetMode === "duet" && canvas.id === "cameraCanvas" && $("#duetVideo")?.videoWidth;
+  if (duet) {
+    drawCover(ctx, $("#duetVideo"), 0, 0, w / 2, h);
+    drawCover(ctx, video, w / 2, 0, w / 2, h, lookFilter());
+    drawBackground(ctx, w, h);
+    smoothPass(ctx, video, w, h, { x: w / 2, w: w / 2 });
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(w / 2 - 1, 0, 2, h);
+  } else {
+    drawCover(ctx, video, 0, 0, w, h, lookFilter());
+    drawBackground(ctx, w, h);
+    smoothPass(ctx, video, w, h, null);
+  }
+  if (effectSticker && canvas.id === "cameraCanvas") {
+    ctx.save(); ctx.font = `${Math.round(w * 0.16)}px system-ui`; ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 18;
+    ctx.fillText(effectSticker, w / 2, h * 0.24); ctx.restore();
+  }
+  detectFace(video, canvas);
+}
+function frameLoop(ts) {
+  rafId = requestAnimationFrame(frameLoop);
+  if (ts - lastFrameAt < 32) return; // ~30fps, phone-friendly
+  lastFrameAt = ts;
+  if (!document.hidden) renderFrame();
+}
+function sizeCanvas(video, canvas) {
+  const vw = video.videoWidth || 720, vh = video.videoHeight || 1280;
+  const maxW = 900, maxH = 1600, scale = Math.min(1, maxW / vw, maxH / vh);
+  canvas.width = Math.max(360, Math.round(vw * scale / 2) * 2);
+  canvas.height = Math.max(640, Math.round(vh * scale / 2) * 2);
+  if (canvas.height > canvas.width * 1.9) canvas.height = Math.round(canvas.width * 16 / 9 / 2) * 2;
+}
+function applyCameraLook() { if (smoothLevel) loadMediaPipe(); renderFrame(); }
+function syncSmoothLabels() {
+  document.querySelectorAll("[data-smooth]").forEach((b) => {
+    const span = b.querySelector("span");
+    if (span) span.textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth";
+    else b.textContent = smoothLevel ? "🧴 Smooth " + smoothLevel + " clean glow" : "🧴 Smooth clean glow";
+    b.classList.toggle("on", !!smoothLevel);
+  });
+  const sb = $("#smoothBtn");
+  if (sb) { sb.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; sb.classList.toggle("on", !!smoothLevel); }
+  document.querySelectorAll("[data-smooth-level]").forEach((b) =>
+    b.classList.toggle("on", Number(b.dataset.smoothLevel) === smoothLevel));
+}
+function setSmooth(level, announce = true) {
+  smoothLevel = Math.min(3, Math.max(0, level));
+  store.set("smoothLevel", smoothLevel);
+  syncSmoothLabels(); applyCameraLook();
+  if (announce) toast(smoothLevel
+    ? "🧴 Smooth " + smoothLevel + " on — softens dark spots in preview and recording."
+    : "Smooth off.");
+}
+function cycleSmooth() { setSmooth(smoothLevel === 0 ? 2 : smoothLevel === 2 ? 3 : smoothLevel === 3 ? 1 : 0); }
+
 async function startCamera(target) {
   const preview = target || $("#cameraPreview");
-  stopCamera();
+  stopCamera(true);
+  activeVideo = preview; activeCanvas = canvasFor(preview);
   try {
     try {
       camStream = await navigator.mediaDevices.getUserMedia({
@@ -845,100 +1103,523 @@ async function startCamera(target) {
     preview.srcObject = camStream;
     preview.muted = true; preview.playsInline = true;
     await preview.play().catch(() => {});
-    const tr = camStream.getVideoTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
-    const q = $("#camQuality"); if (q && st.width) q.textContent = st.width + "×" + st.height + (st.height >= 2160 ? " 4K" : st.height >= 1440 ? " 2K" : " HD");
+    if (!preview.videoWidth) await new Promise((r) => {
+      preview.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 1200); });
+    if (activeCanvas) {
+      sizeCanvas(preview, activeCanvas);
+      try {
+        processedStream = activeCanvas.captureStream(30);
+        camStream.getAudioTracks().forEach((tr) => processedStream.addTrack(tr));
+        window.kwiktokProcessedStream = processedStream; // future LIVE backend sends this
+      } catch { processedStream = null; }
+    }
+    cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frameLoop);
+    const q = $("#camQuality");
+    if (q && activeCanvas) q.textContent = activeCanvas.width + "×" + activeCanvas.height +
+      (activeCanvas.height >= 1440 ? " 2K" : " HD") + (smoothLevel ? " · Smooth " + smoothLevel : "");
     if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = true;
-    applyCameraLook();
+    if (duetMode === "duet") $("#duetVideo")?.play().catch(() => {});
+    syncSmoothLabels(); applyCameraLook();
   } catch (err) {
     if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = false;
   }
 }
-function stopCamera() {
+function stopCamera(keepRecording = false) {
+  if (recorder && recorder.state !== "inactive" && !keepRecording) { try { recorder.stop(); } catch {} }
+  cancelAnimationFrame(rafId); rafId = null;
+  if (processedStream) { processedStream.getVideoTracks().forEach((tr) => tr.stop()); processedStream = null; }
   if (camStream) { camStream.getTracks().forEach((tr) => tr.stop()); camStream = null; }
+  if (activeVideo) activeVideo.srcObject = null;
+  faceBox = null;
 }
 $("#camRetry")?.addEventListener("click", () => startCamera());
 $("#camClose").addEventListener("click", () => showView("feed"));
-$("#flipBtn").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
+$("#flipBtn").addEventListener("click", () => { if (recorder && recorder.state !== "inactive") { toast("Finish this recording first, then flip."); return; } facing = facing === "user" ? "environment" : "user"; startCamera(); });
 $("#flashBtn").addEventListener("click", async (e) => {
   flashOn = !flashOn; e.currentTarget.classList.toggle("on", flashOn);
   const track = camStream && camStream.getVideoTracks()[0];
-  if (!(track && track.getCapabilities && track.getCapabilities().torch)) { toast("Flash is not supported on this camera."); flashOn=false; e.currentTarget.classList.remove("on"); return; }
-  if (track) {
-    try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); } catch { toast("Flash is not supported on this camera."); }
-  }
+  if (!(track && track.getCapabilities && track.getCapabilities().torch)) { toast("Flash is not supported on this camera."); flashOn = false; e.currentTarget.classList.remove("on"); return; }
+  try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); }
+  catch { toast("Flash is not supported on this camera."); }
 });
 $("#timerBtn").addEventListener("click", () => {
   timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 10 : 0;
   $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer";
+  toast(timerSecs ? "⏱ " + timerSecs + "s countdown — song and recording start together." : "Timer off.");
 });
 $("#speedBtn").addEventListener("click", () => {
   const speeds = [0.5, 1, 2, 3];
   speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
   $("#speedLabel").textContent = speed + "x";
+  if (speed !== 1) toast("⏩ Speed " + speed + "x applies to the finished video.");
 });
-const BACKGROUNDS = [["No bg",""],["Living room","linear-gradient(180deg,#f6d365,#b5651d 55%,#5b3413)"],["Balcony","linear-gradient(180deg,#87ceeb 0 45%,#f7c873 46% 60%,#8b5a2b 61%)"],["Forest","linear-gradient(180deg,#a8e063 0 35%,#2e7d32 36% 75%,#1b4332)"],["Disco neon","linear-gradient(160deg,#12002f,#7209b7 40%,#f72585 75%,#4cc9f0)"],["Beach","linear-gradient(180deg,#4cc9f0 0 40%,#ffe8a3 41% 70%,#f4a261)"],["City night","linear-gradient(180deg,#0b0b2a 0 55%,#23235f 56% 80%,#f72585)"],["Studio","linear-gradient(180deg,#3a3a4a,#14141f 70%)"],["Sunset","linear-gradient(160deg,rgba(255,94,98,.9),rgba(255,195,113,.9))"],["Ocean","linear-gradient(160deg,#0077b6,#00b4d8)"],["Gold","linear-gradient(160deg,#d4af37,#7a5c00)"],["Jungle","linear-gradient(160deg,#1b5e20,#9ccc65)"]];
-function buildFilterTray() {
-  const tray = $("#filterTray"); tray.innerHTML = "";
-  BACKGROUNDS.forEach(([name, bg]) => {
-    const b = document.createElement("button"); b.textContent = "🌆 " + name;
-    b.addEventListener("click", () => { document.querySelectorAll(".bg-overlay").forEach((o) => { o.style.background = bg; o.style.backgroundSize = "cover"; o.style.backgroundPosition = "center"; o.style.mixBlendMode = bg ? "soft-light" : ""; o.style.opacity = bg ? "0.85" : "0"; }); });
-    tray.appendChild(b);
-  });
-  const up = document.createElement("button"); up.textContent = "🖼 Upload my background";
-  up.addEventListener("click", () => $("#bgUpload")?.click()); tray.appendChild(up);
-  FILTERS.forEach(([name, css]) => {
-    const b = document.createElement("button"); b.textContent = name;
-    b.classList.toggle("on", currentFilter === css);
-    b.addEventListener("click", () => { currentFilter = css; applyCameraLook(); buildFilterTray(); });
-    tray.appendChild(b);
-  });
+/* ---- Shared tool tray: filters / smooth / beauty / effects / backgrounds / voice ---- */
+let voiceEffect = "normal";
+function toolRow(title, buttons) {
+  const wrap = document.createElement("div");
+  const h = document.createElement("h4"); h.textContent = title; wrap.appendChild(h);
+  const row = document.createElement("div"); row.className = "tool-row";
+  buttons.forEach((b) => row.appendChild(b)); wrap.appendChild(row);
+  return wrap;
 }
-$("#filterBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = !$("#filterTray").hidden; $("#beautyTray").hidden = true; });
-$("#effectsBtn").addEventListener("click", () => { const tray=$("#filterTray"); tray.innerHTML=""; ["✨","🔥","❤️","⭐","🌺","👑"].forEach((e)=>{const b=document.createElement("button");b.className="chip";b.textContent=e;b.addEventListener("click",()=>{let s=$("#effectSticker");if(!s){s=document.createElement("div");s.id="effectSticker";s.className="effect-sticker";$("#createView").appendChild(s);}s.textContent=e;s.hidden=false;});tray.appendChild(b);}); const off=document.createElement("button");off.className="chip";off.textContent="Off";off.addEventListener("click",()=>{const s=$("#effectSticker");if(s)s.hidden=true;});tray.appendChild(off); tray.hidden=false; $("#beautyTray").hidden=true; });
-document.querySelectorAll("[data-smooth]").forEach((b) => b.addEventListener("click", () => { smoothLevel = (smoothLevel + 1) % 4; b.textContent = smoothLevel ? "🧴 Smooth " + smoothLevel : "🧴 Smooth"; applyCameraLook(); }));
-$("#bgUpload")?.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); document.querySelectorAll(".bg-overlay").forEach((o) => { o.style.background = `url(${url}) center/cover no-repeat`; o.style.mixBlendMode = "soft-light"; o.style.opacity = "0.9"; }); });
-$("#smoothBtn")?.addEventListener("click", (e) => { smoothLevel = (smoothLevel + 1) % 4; e.currentTarget.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; e.currentTarget.classList.toggle("on", !!smoothLevel); applyCameraLook(); });
-$("#beautyBtn").addEventListener("click", () => { $("#beautyTray").hidden = !$("#beautyTray").hidden; $("#filterTray").hidden = true; });
+function toolBtn(label, on, fn) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+  b.classList.toggle("on", !!on); b.addEventListener("click", fn); return b;
+}
+function buildToolTray(tray, section) {
+  if (!tray) return;
+  tray.innerHTML = "";
+  const head = document.createElement("div"); head.className = "drawer-head";
+  head.innerHTML = "<strong>🎨 Camera tools</strong>";
+  const close = document.createElement("button"); close.textContent = "×"; close.setAttribute("aria-label", "Close");
+  close.addEventListener("click", () => { tray.hidden = true; }); head.appendChild(close); tray.appendChild(head);
+  tray.appendChild(toolRow("🧴 Smooth — softens dark spots, pimples, oil",
+    [0, 1, 2, 3].map((n) => {
+      const b = toolBtn(n === 0 ? "Off" : "Smooth " + n, smoothLevel === n,
+        () => { setSmooth(n); buildToolTray(tray, section); });
+      b.dataset.smoothLevel = n; return b;
+    })));
+  const beautyWrap = document.createElement("label");
+  beautyWrap.innerHTML = "✨ Beauty <span>" + beauty + "%</span>";
+  const range = document.createElement("input");
+  range.type = "range"; range.min = 0; range.max = 100; range.value = beauty;
+  range.addEventListener("input", () => {
+    beauty = Number(range.value); beautyWrap.querySelector("span").textContent = beauty + "%";
+    const br = $("#beautyRange"); if (br) br.value = beauty; applyCameraLook();
+  });
+  beautyWrap.appendChild(range); tray.appendChild(beautyWrap);
+  tray.appendChild(toolRow("🎨 Filters", FILTERS.map(([name, css]) =>
+    toolBtn(name, currentFilter === css, () => { currentFilter = css; applyCameraLook(); buildToolTray(tray, section); }))));
+  tray.appendChild(toolRow("😀 Effects", ["✨", "🔥", "❤️", "⭐", "🌺", "👑", ""].map((e) =>
+    toolBtn(e || "Off", effectSticker === e, () => { effectSticker = e; applyCameraLook(); buildToolTray(tray, section); }))));
+  tray.appendChild(toolRow("🌆 Backgrounds", BACKGROUNDS.map(([name, css, stops]) =>
+    toolBtn(name, bgState.name === name, () => {
+      bgState = { name, css, stops, image: null }; applyCameraLook(); buildToolTray(tray, section);
+    })).concat([toolBtn("🖼 Upload mine", false, () => $("#bgUpload")?.click())])));
+  tray.appendChild(toolRow("🎙 Voice effect (recorded mic)",
+    [["normal", "Normal"], ["deep", "Deep tone"], ["bright", "Bright"], ["robot", "Robot"], ["echo", "Echo"]]
+      .map(([id, label]) => toolBtn(label, voiceEffect === id,
+        () => { voiceEffect = id; toast("🎙 Voice: " + label); buildToolTray(tray, section); }))));
+  tray.hidden = false;
+  if (section) tray.querySelectorAll("h4").forEach((h) => {
+    if (h.textContent.toLowerCase().includes(section)) h.scrollIntoView({ block: "nearest" }); });
+}
+function buildFilterTray() { buildToolTray($("#filterTray")); }
+$("#filterBtn").addEventListener("click", () => { const t = $("#filterTray"); t.hidden ? buildToolTray(t, "filter") : t.hidden = true; $("#beautyTray").hidden = true; $("#soundTray").hidden = true; });
+$("#effectsBtn").addEventListener("click", () => { buildToolTray($("#filterTray"), "effect"); $("#beautyTray").hidden = true; $("#soundTray").hidden = true; });
+$("#voiceBtn")?.addEventListener("click", () => { buildToolTray($("#filterTray"), "voice"); $("#soundTray").hidden = true; });
+$("#beautyBtn").addEventListener("click", () => { buildToolTray($("#filterTray"), "beauty"); $("#soundTray").hidden = true; });
 $("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); applyCameraLook(); });
+document.querySelectorAll("[data-smooth]").forEach((b) => b.addEventListener("click", cycleSmooth));
+$("#smoothBtn")?.addEventListener("click", cycleSmooth);
+document.querySelectorAll("[data-live-tool]").forEach((b) => b.addEventListener("click", () => {
+  const map = { filters: "filter", smooth: "smooth", effects: "effect", backgrounds: "background" };
+  buildToolTray($("#liveTray"), map[b.dataset.liveTool]);
+}));
+$("#liveToolsBtn")?.addEventListener("click", () => {
+  const t = $("#liveRoomTray"); t.hidden ? buildToolTray(t) : t.hidden = true;
+});
+$("#bgUpload")?.addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { bgState = { name: "My background", css: "image", stops: null, image: img }; applyCameraLook(); toast("🌆 Your background is on."); };
+  img.src = URL.createObjectURL(f);
+});
+syncSmoothLabels();
+
+/* ---- Sound library: free KwikTok original beats + upload your own ---- */
+const BEATS = [
+  { id: "riddim", name: "Dancehall Riddim — KwikTok Original", bpm: 96, root: 55, mood: "dancehall" },
+  { id: "island", name: "Island Glow Beat — KwikTok Original", bpm: 104, root: 65.41, mood: "island" },
+  { id: "energy", name: "Dah-Master Energy Beat — KwikTok Original", bpm: 128, root: 49, mood: "energy" },
+  { id: "konpa", name: "Konpa Bounce — KwikTok Original", bpm: 112, root: 58.27, mood: "konpa" }
+];
+let mixCtx = null, selectedSound = null, soundPreviewSrc = null, soundPreviewGain = null;
+let songVolume = 0.9, micVolume = 0.8, soundTrim = 0;
+let recordNodes = [], recordSongSrc = null, recordMicGain = null, recordSongGain = null, recordDest = null;
+function getMixCtx() {
+  if (!mixCtx) mixCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (mixCtx.state === "suspended" && !(recorder && recorder.state === "paused")) mixCtx.resume();
+  return mixCtx;
+}
+function makeBeatBuffer(ctx, beat) {
+  const dur = 16, sr = ctx.sampleRate, buf = ctx.createBuffer(2, sr * dur, sr);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const spb = 60 / beat.bpm, steps = Math.floor(dur / (spb / 2));
+  const bassNotes = [1, 1, 1.189, 1, 1.335, 1, 1.498, 1.335];
+  const add = (t0, len, fn, pan = 0) => {
+    const a = Math.floor(t0 * sr), b = Math.min(L.length, a + Math.floor(len * sr));
+    for (let i = a; i < b; i++) { const v = fn((i - a) / sr); L[i] += v * (1 - Math.max(0, pan)); R[i] += v * (1 + Math.min(0, pan)); }
+  };
+  let seed = 7; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741824 - 1; };
+  for (let s = 0; s < steps; s++) {
+    const t = s * spb / 2, bar = Math.floor(s / 8), beatInBar = s % 8;
+    if (beatInBar === 0 || beatInBar === 3 || (beat.mood === "energy" && beatInBar === 4))
+      add(t, 0.24, (x) => Math.sin(2 * Math.PI * (120 - 70 * Math.min(1, x * 6)) * x) * Math.exp(-x * 14) * 0.9);
+    if (beatInBar === 2 || beatInBar === 6)
+      add(t, 0.16, (x) => (noise() * 0.5 + Math.sin(2 * Math.PI * 190 * x) * 0.3) * Math.exp(-x * 22));
+    if (s % 2 === 1) add(t, 0.05, (x) => noise() * Math.exp(-x * 90) * 0.22, s % 4 === 1 ? -0.3 : 0.3);
+    if (beatInBar % 2 === 0) {
+      const f = beat.root * bassNotes[(bar + beatInBar / 2) % bassNotes.length];
+      add(t, spb * 0.9, (x) => (Math.sin(2 * Math.PI * f * x) + 0.35 * Math.sin(4 * Math.PI * f * x)) * Math.exp(-x * 3.2) * 0.42);
+    }
+    if (beatInBar === 0 || beatInBar === 5) {
+      const f = beat.root * 8 * bassNotes[bar % bassNotes.length];
+      add(t, 0.32, (x) => (Math.sin(2 * Math.PI * f * x) + 0.4 * Math.sin(4 * Math.PI * f * x)) * Math.exp(-x * 9) * 0.16,
+        beatInBar === 0 ? -0.25 : 0.25);
+    }
+  }
+  for (let i = 0; i < L.length; i++) { L[i] = Math.tanh(L[i] * 1.15); R[i] = Math.tanh(R[i] * 1.15); }
+  return buf;
+}
+function stopSoundPreview() {
+  if (soundPreviewSrc) { try { soundPreviewSrc.stop(); } catch {} soundPreviewSrc = null; }
+  const b = $("#soundPreviewBtn"); if (b) b.textContent = "▶ Preview";
+}
+function updateSoundUI() {
+  const el = $("#selectedSound");
+  if (el) el.textContent = selectedSound
+    ? "🎵 " + selectedSound.name + " · starts at " + soundTrim.toFixed(1) + "s"
+    : "No sound selected — original mic only.";
+  const add = $("#addSoundBtn");
+  if (add) add.textContent = selectedSound ? "🎵 " + selectedSound.name.split(" — ")[0] : "🎵 Add sound";
+  const trim = $("#soundTrim");
+  if (trim && selectedSound) { trim.max = Math.max(0, selectedSound.buffer.duration - 1); trim.value = soundTrim; }
+  $("#soundTrimLabel").textContent = soundTrim.toFixed(1) + "s";
+  document.querySelectorAll(".sound-choice").forEach((b) =>
+    b.classList.toggle("on", !!selectedSound && b.dataset.soundId === selectedSound.id));
+}
+function swapRecordSong() {
+  if (!recorder || recorder.state === "inactive" || !recordDest) return;
+  const ctx = getMixCtx();
+  if (recordSongSrc) { try { recordSongSrc.stop(); } catch {} recordSongSrc = null; }
+  if (!selectedSound) return;
+  if (!recordSongGain) { recordSongGain = ctx.createGain(); recordSongGain.gain.value = songVolume;
+    const monitor = ctx.createGain(); monitor.gain.value = 0.75;
+    recordSongGain.connect(recordDest); recordSongGain.connect(monitor); monitor.connect(ctx.destination);
+    recordNodes.push(recordSongGain, monitor); }
+  recordSongSrc = ctx.createBufferSource();
+  recordSongSrc.buffer = selectedSound.buffer; recordSongSrc.loop = true;
+  recordSongSrc.connect(recordSongGain);
+  recordSongSrc.start(0, soundTrim % selectedSound.buffer.duration);
+  recordNodes.push(recordSongSrc);
+}
+async function selectBeat(beat) {
+  const ctx = getMixCtx();
+  selectedSound = { id: beat.id, name: beat.name, buffer: makeBeatBuffer(ctx, beat) };
+  soundTrim = 0; stopSoundPreview(); updateSoundUI(); swapRecordSong();
+  $("#postCaption").value = "🎵 " + beat.name + " ";
+  toast("🎵 Sound added: " + beat.name);
+}
+function buildSoundTray() {
+  const list = $("#cameraSoundList"); if (!list) return;
+  list.innerHTML = "";
+  BEATS.forEach((beat) => {
+    const b = document.createElement("button");
+    b.className = "sound-choice"; b.dataset.soundId = beat.id; b.type = "button";
+    b.innerHTML = "<span>🎵 <strong></strong><br><span class='muted small'>Free KwikTok original · " + beat.bpm + " BPM</span></span><span>Use</span>";
+    b.querySelector("strong").textContent = beat.name;
+    b.addEventListener("click", () => selectBeat(beat));
+    list.appendChild(b);
+  });
+  updateSoundUI();
+}
+$("#addSoundBtn")?.addEventListener("click", () => {
+  buildSoundTray(); $("#soundTray").hidden = false; $("#filterTray").hidden = true; $("#beautyTray").hidden = true;
+});
+$("#soundTrayClose")?.addEventListener("click", () => { stopSoundPreview(); $("#soundTray").hidden = true; });
+$("#soundUpload")?.addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const ctx = getMixCtx();
+    const buffer = await ctx.decodeAudioData(await f.arrayBuffer());
+    selectedSound = { id: "upload-" + Date.now(), name: f.name.replace(/\.[^.]+$/, ""), buffer };
+    soundTrim = 0; stopSoundPreview(); updateSoundUI(); swapRecordSong();
+    $("#postCaption").value = "🎵 " + selectedSound.name + " ";
+    toast("🎵 Your audio added: " + selectedSound.name);
+  } catch { toast("That audio file could not be read. Try MP3, M4A or WAV."); }
+});
+$("#soundPreviewBtn")?.addEventListener("click", () => {
+  if (!selectedSound) { toast("Pick a sound first 🎵"); return; }
+  if (soundPreviewSrc) { stopSoundPreview(); return; }
+  const ctx = getMixCtx();
+  soundPreviewSrc = ctx.createBufferSource();
+  soundPreviewSrc.buffer = selectedSound.buffer; soundPreviewSrc.loop = true;
+  soundPreviewGain = ctx.createGain(); soundPreviewGain.gain.value = songVolume;
+  soundPreviewSrc.connect(soundPreviewGain).connect(ctx.destination);
+  soundPreviewSrc.start(0, soundTrim % selectedSound.buffer.duration);
+  $("#soundPreviewBtn").textContent = "⏸ Stop preview";
+});
+$("#soundRemoveBtn")?.addEventListener("click", () => {
+  selectedSound = null; soundTrim = 0; stopSoundPreview(); updateSoundUI(); swapRecordSong(); toast("Sound removed — mic only.");
+});
+$("#soundTrim")?.addEventListener("input", (e) => {
+  soundTrim = Number(e.target.value); updateSoundUI();
+  if (soundPreviewSrc) { stopSoundPreview(); $("#soundPreviewBtn").click(); }
+});
+$("#songVolume")?.addEventListener("input", (e) => {
+  songVolume = Number(e.target.value) / 100; $("#songVolLabel").textContent = e.target.value + "%";
+  if (soundPreviewGain) soundPreviewGain.gain.value = songVolume;
+  if (recordSongGain) recordSongGain.gain.value = songVolume;
+});
+$("#micVolume")?.addEventListener("input", (e) => {
+  micVolume = Number(e.target.value) / 100; $("#micVolLabel").textContent = e.target.value + "%";
+  if (recordMicGain) recordMicGain.gain.value = micVolume;
+});
+buildSoundTray();
+
+/* ---- Recording: canvas video + WebAudio mix (song + mic + voice effect) ---- */
+function voiceChain(ctx, input, destination) {
+  const out = ctx.createGain(); out.connect(destination); recordNodes.push(out);
+  if (voiceEffect === "deep") {
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 520;
+    const shelf = ctx.createBiquadFilter(); shelf.type = "lowshelf"; shelf.frequency.value = 220; shelf.gain.value = 9;
+    input.connect(f); f.connect(shelf); shelf.connect(out); recordNodes.push(f, shelf);
+  } else if (voiceEffect === "bright") {
+    const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 170;
+    const shelf = ctx.createBiquadFilter(); shelf.type = "highshelf"; shelf.frequency.value = 3800; shelf.gain.value = 8;
+    input.connect(f); f.connect(shelf); shelf.connect(out); recordNodes.push(f, shelf);
+  } else if (voiceEffect === "robot") {
+    const ring = ctx.createGain(); ring.gain.value = 0;
+    const osc = ctx.createOscillator(); osc.frequency.value = 45;
+    const oscGain = ctx.createGain(); oscGain.gain.value = 0.9;
+    osc.connect(oscGain); oscGain.connect(ring.gain); osc.start();
+    const dry = ctx.createGain(); dry.gain.value = 0.18;
+    input.connect(ring); ring.connect(out); input.connect(dry); dry.connect(out);
+    recordNodes.push(ring, osc, oscGain, dry);
+  } else if (voiceEffect === "echo") {
+    const delay = ctx.createDelay(1); delay.delayTime.value = 0.28;
+    const fb = ctx.createGain(); fb.gain.value = 0.36;
+    const wet = ctx.createGain(); wet.gain.value = 0.38;
+    input.connect(out); input.connect(delay); delay.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(out); recordNodes.push(delay, fb, wet);
+  } else input.connect(out);
+}
+function buildRecordStream() {
+  const ctx = getMixCtx();
+  const dest = ctx.createMediaStreamDestination(); recordDest = dest;
+  const tracks = [];
+  const vTrack = processedStream && processedStream.getVideoTracks()[0];
+  if (vTrack) tracks.push(vTrack);
+  else if (camStream) tracks.push(...camStream.getVideoTracks());
+  recordNodes = []; recordSongSrc = null;
+  const micTrack = camStream && camStream.getAudioTracks()[0];
+  if (micTrack) {
+    const micSrc = ctx.createMediaStreamSource(new MediaStream([micTrack]));
+    recordMicGain = ctx.createGain(); recordMicGain.gain.value = micVolume;
+    micSrc.connect(recordMicGain);
+    voiceChain(ctx, recordMicGain, dest);
+    recordNodes.push(micSrc, recordMicGain);
+  }
+  if (selectedSound) {
+    recordSongSrc = ctx.createBufferSource();
+    recordSongSrc.buffer = selectedSound.buffer; recordSongSrc.loop = true;
+    recordSongGain = ctx.createGain(); recordSongGain.gain.value = songVolume;
+    const monitor = ctx.createGain(); monitor.gain.value = 0.75;
+    recordSongSrc.connect(recordSongGain); recordSongGain.connect(dest);
+    recordSongGain.connect(monitor); monitor.connect(ctx.destination);
+    recordNodes.push(recordSongSrc, recordSongGain, monitor);
+  }
+  return { stream: new MediaStream([...tracks, ...dest.stream.getAudioTracks()]), ctx };
+}
+function cleanupRecordAudio() {
+  if (recordSongSrc) { try { recordSongSrc.stop(); } catch {} recordSongSrc = null; }
+  recordNodes.forEach((n) => { try { n.disconnect(); } catch {} if (n.stop) try { n.stop(); } catch {} });
+  recordNodes = []; recordMicGain = null; recordSongGain = null; recordDest = null;
+}
+let recordElapsed = 0, segmentStart = 0;
+function setRecordUI(state) {
+  $("#recordBtn").classList.toggle("recording", state !== "idle");
+  $("#recordControls").hidden = state === "idle";
+  $("#pauseRecordBtn").textContent = state === "paused" ? "▶ Resume" : "⏸ Pause";
+  $("#recordTimer").hidden = state === "idle";
+}
+function tickRecordTimer() {
+  const live = recorder && recorder.state === "recording" ? Date.now() - segmentStart : 0;
+  $("#recordTimer").textContent = "● " + fmtTime(recordElapsed + live);
+}
+async function finishRecording(blob) {
+  let out = blob;
+  try {
+    if (duetMode === "stitch" && duetSource) {
+      toast("✂️ Stitching the original clip after yours…");
+      out = await renderEditedVideo(blob, { stitchSrc: duetSource.src });
+    } else if (speed !== 1) {
+      toast("⏩ Applying " + speed + "x speed…");
+      out = await renderEditedVideo(blob, { speed });
+    }
+  } catch { toast("Speed/stitch render failed — keeping your original recording."); out = blob; }
+  recordedBlob = out;
+  const preview = $("#recordedPreview");
+  preview.src = URL.createObjectURL(out); preview.playbackRate = 1;
+  $("#postPanel").hidden = false;
+  updateOverlayPreview();
+}
+function beginRecording() {
+  if (!camStream) { $("#cameraFallback").hidden = false; return; }
+  if (smoothLevel && !(processedStream && processedStream.getVideoTracks()[0]))
+    toast("Smooth shows in preview, but this browser cannot bake it into the file.");
+  stopSoundPreview();
+  recordedChunks = []; recordElapsed = 0;
+  const { stream, ctx } = buildRecordStream();
+  const mime = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"]
+    .find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  try { recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : undefined); }
+  catch { recorder = new MediaRecorder(stream); }
+  recorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
+  recorder.onstop = () => {
+    clearInterval(recordTick); setRecordUI("idle"); cleanupRecordAudio();
+    if (mixCtx && mixCtx.state === "suspended") mixCtx.resume();
+    const blob = new Blob(recordedChunks, { type: recorder.mimeType || "video/webm" });
+    finishRecording(blob);
+  };
+  // Song + recorder start together (same scheduled moment)
+  const startAt = ctx.currentTime + 0.06;
+  if (recordSongSrc) recordSongSrc.start(startAt, soundTrim % selectedSound.buffer.duration);
+  if (duetMode === "duet") { const dv = $("#duetVideo"); if (dv) { dv.currentTime = 0; dv.play().catch(() => {}); } }
+  setTimeout(() => {
+    try { recorder.start(250); } catch { return; }
+    segmentStart = Date.now(); setRecordUI("recording"); tickRecordTimer();
+    clearInterval(recordTick); recordTick = setInterval(tickRecordTimer, 250);
+  }, 60);
+}
+async function pauseRecording() {
+  if (!recorder) return;
+  if (recorder.state === "recording") {
+    recorder.pause(); recordElapsed += Date.now() - segmentStart;
+    if (mixCtx) await mixCtx.suspend(); // song + mic freeze together, stay in sync
+    $("#duetVideo")?.pause();
+    setRecordUI("paused"); tickRecordTimer();
+  } else if (recorder.state === "paused") {
+    if (mixCtx) await mixCtx.resume();
+    recorder.resume(); segmentStart = Date.now();
+    if (duetMode === "duet") $("#duetVideo")?.play().catch(() => {});
+    setRecordUI("recording");
+  }
+}
+$("#pauseRecordBtn")?.addEventListener("click", pauseRecording);
+$("#doneRecordBtn")?.addEventListener("click", () => { if (recorder && recorder.state !== "inactive") recorder.stop(); });
+$("#recordBtn").addEventListener("click", () => {
+  if (recorder && recorder.state !== "inactive") { pauseRecording(); return; }
+  if (!timerSecs) { beginRecording(); return; }
+  const overlay = $("#countdownOverlay");
+  let n = timerSecs;
+  overlay.hidden = false; overlay.textContent = n;
+  $("#recordTimer").hidden = false; $("#recordTimer").textContent = n;
+  const cd = setInterval(() => {
+    n -= 1;
+    if (n > 0) { overlay.textContent = n; $("#recordTimer").textContent = n; }
+    else { clearInterval(cd); overlay.hidden = true; beginRecording(); }
+  }, 1000);
+});
+function fmtTime(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 $("#uploadBtn").addEventListener("click", () => $("#uploadInput").click());
 $("#uploadInput").addEventListener("change", (e) => {
   const file = e.target.files[0]; if (!file) return;
   recordedBlob = file;
   $("#recordedPreview").src = URL.createObjectURL(file);
-  $("#postPanel").hidden = false;
+  $("#postPanel").hidden = false; updateOverlayPreview();
 });
-function fmtTime(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-$("#recordBtn").addEventListener("click", () => {
-  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
-  const begin = () => {
-    if (!camStream) { $("#cameraFallback").hidden = false; return; }
-    recordedChunks = [];
-    const mime = ["video/webm;codecs=vp9,opus", "video/webm", "video/mp4"]
+/* ---- Post render: speed, text/stickers, stitch (baked into file) ---- */
+function drawOverlay(ctx, w, h, overlay) {
+  if (!overlay || (!overlay.text && !overlay.sticker)) return;
+  const y = overlay.pos === "top" ? h * 0.12 : overlay.pos === "center" ? h * 0.5 : h * 0.86;
+  ctx.save(); ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = 16;
+  if (overlay.sticker) { ctx.font = `${Math.round(w * 0.18)}px system-ui`; ctx.fillText(overlay.sticker, w / 2, y - h * 0.05); }
+  if (overlay.text) {
+    ctx.font = `900 ${Math.round(w * 0.062)}px system-ui`; ctx.fillStyle = "#fff";
+    const words = overlay.text.split(/\s+/); let line = "", lines = [];
+    words.forEach((word) => { if ((line + " " + word).trim().length > 22) { lines.push(line.trim()); line = word; } else line += " " + word; });
+    if (line.trim()) lines.push(line.trim());
+    lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, w / 2, y + i * w * 0.075));
+  }
+  ctx.restore();
+}
+function renderEditedVideo(blob, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const ctx = getMixCtx();
+    const canvas = mkCanvas(); canvas.width = 720; canvas.height = 1280;
+    const cctx = canvas.getContext("2d");
+    const dest = ctx.createMediaStreamDestination();
+    let stream;
+    try { stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]); }
+    catch (e) { reject(e); return; }
+    const mime = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"]
       .find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-    recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined);
-    recorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
-    recorder.onstop = () => {
-      clearInterval(recordTick);
-      $("#recordBtn").classList.remove("recording");
-      $("#recordTimer").hidden = true;
-      recordedBlob = new Blob(recordedChunks, { type: recorder.mimeType || "video/webm" });
-      const preview = $("#recordedPreview");
-      preview.src = URL.createObjectURL(recordedBlob);
-      preview.playbackRate = speed;
-      $("#postPanel").hidden = false;
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : undefined);
+    const chunks = []; rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || "video/webm" }));
+    const video = document.createElement("video");
+    video.playsInline = true; video.crossOrigin = "anonymous";
+    let audioSrc = null, raf = null, phase = 0;
+    const draw = () => {
+      raf = requestAnimationFrame(draw);
+      cctx.fillStyle = "#000"; cctx.fillRect(0, 0, 720, 1280);
+      if (video.videoWidth) drawCover(cctx, video, 0, 0, 720, 1280);
+      drawOverlay(cctx, 720, 1280, opts.overlay);
     };
-    recorder.start();
-    recordStart = Date.now();
-    $("#recordBtn").classList.add("recording");
-    $("#recordTimer").hidden = false;
-    recordTick = setInterval(() => { $("#recordTimer").textContent = "● " + fmtTime(Date.now() - recordStart); }, 250);
-  };
-  if (timerSecs) { $("#recordTimer").hidden = false; $("#recordTimer").textContent = timerSecs;
-    let n = timerSecs;
-    const cd = setInterval(() => { n -= 1; $("#recordTimer").textContent = n || "● 0:00"; if (!n) { clearInterval(cd); begin(); } }, 1000);
-  } else begin();
+    const playPhase = (src, rate, maxSecs) => new Promise((res, rej) => {
+      video.src = src; video.playbackRate = rate || 1;
+      const to = setTimeout(() => res(), ((maxSecs || 65) / (rate || 1)) * 1000 + 3000);
+      video.onended = () => { clearTimeout(to); res(); };
+      video.onerror = () => { clearTimeout(to); rej(new Error("video load failed")); };
+      video.play().then(() => {
+        if (maxSecs && phase === 1) setTimeout(() => { clearTimeout(to); video.pause(); res(); }, maxSecs * 1000);
+      }).catch(rej);
+    });
+    (async () => {
+      try {
+        const url = URL.createObjectURL(blob);
+        video.src = url;
+        await new Promise((r) => { video.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 2500); });
+        try {
+          audioSrc = ctx.createMediaElementSource(video);
+          const g = ctx.createGain(); g.gain.value = 1;
+          audioSrc.connect(g); g.connect(dest);
+        } catch {}
+        rec.start(250); draw();
+        phase = 0; await playPhase(url, opts.speed || 1, Math.min(120, video.duration || 60));
+        if (opts.stitchSrc) { phase = 1; await playPhase(opts.stitchSrc, 1, 5); }
+        cancelAnimationFrame(raf); rec.stop();
+      } catch (e) { cancelAnimationFrame(raf); try { rec.stop(); } catch {} reject(e); }
+    })();
+  });
+}
+function currentOverlay() {
+  return { text: $("#overlayText").value.trim(), sticker: $("#overlaySticker").value, pos: $("#overlayPos").value };
+}
+function updateOverlayPreview() {
+  const o = currentOverlay(), el = $("#overlayPreview");
+  el.hidden = !o.text && !o.sticker;
+  el.className = "pos-" + o.pos;
+  el.textContent = (o.sticker ? o.sticker + " " : "") + o.text;
+}
+["overlayText", "overlaySticker", "overlayPos"].forEach((id) =>
+  $("#" + id)?.addEventListener("input", updateOverlayPreview));
+$("#applyOverlayBtn")?.addEventListener("click", async () => {
+  if (!recordedBlob) { toast("Record or upload a video first."); return; }
+  const o = currentOverlay();
+  if (!o.text && !o.sticker) { toast("Add text or pick a sticker first."); return; }
+  const btn = $("#applyOverlayBtn"); btn.disabled = true; btn.textContent = "Applying…";
+  try {
+    recordedBlob = await renderEditedVideo(recordedBlob, { overlay: o });
+    $("#recordedPreview").src = URL.createObjectURL(recordedBlob);
+    toast("✔ Text/sticker baked into your video.");
+  } catch { toast("Could not apply text on this phone — your video is unchanged."); }
+  btn.disabled = false; btn.textContent = "Apply text/sticker";
 });
-$("#discardBtn").addEventListener("click", () => { recordedBlob = null; $("#postPanel").hidden = true; });
+function setDuetStitch(kind, video) {
+  duetMode = kind; duetSource = video;
+  const dv = $("#duetVideo");
+  if (dv && kind === "duet") { dv.src = video.src; dv.load(); }
+  toast(kind === "duet"
+    ? "👥 Duet with @" + video.author + " — original left, you right. Record your side."
+    : "✂️ Stitch with @" + video.author + " — record yours, original clip joins after.");
+}
+$("#discardBtn").addEventListener("click", () => {
+  recordedBlob = null; duetMode = null; duetSource = null; $("#postPanel").hidden = true;
+});
+
 $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
   if (!recordedBlob) return;
   const caption = $("#postCaption").value.trim() || "New KwikTok video 🔥";
@@ -1190,7 +1871,7 @@ function renderGuests() {
   const grid = $("#guestGrid"); if (!grid) return;
   grid.innerHTML = "";
   liveGuests.slice(0, 4).forEach((g) => grid.appendChild(guestBox(g)));
-  $("#liveHostVideo")?.classList.toggle("pip", liveGuests.some((g) => g.main));
+  $("#liveHostVideo")?.classList.toggle("pip", liveGuests.some((g) => g.main)); $("#liveHostCanvas")?.classList.toggle("pip", liveGuests.some((g) => g.main));
 }
 function addGuest(name) {
   if (liveGuests.length >= 4) { addLiveComment("KwikTok", "Guest boxes full (4 max)"); return false; }

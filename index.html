@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <header id="topbar">
@@ -55,7 +55,10 @@
 </section>
 
 <section id="createView" class="camera-view" hidden>
-  <video id="cameraPreview" autoplay playsinline muted></video>
+  <video id="cameraPreview" autoplay playsinline muted class="cam-source"></video>
+  <canvas id="cameraCanvas" class="smooth-canvas" aria-label="Camera preview with Smooth"></canvas>
+  <video id="duetVideo" playsinline loop muted crossorigin="anonymous" hidden></video>
+  <div id="countdownOverlay" hidden></div>
   <div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0"></div>
   <span id="camQuality" class="record-timer" style="position:absolute;top:64px;left:16px"></span>
   <div id="cameraFallback" class="camera-fallback" hidden>
@@ -67,6 +70,7 @@
   <div class="camera-top">
     <button class="cam-btn" id="camClose" aria-label="Close">×</button>
     <span id="recordTimer" class="record-timer" hidden>● 0:00</span>
+    <button class="cam-btn" id="addSoundBtn">🎵 Add sound</button>
     <button class="cam-btn" id="goLiveBtn"><span class="live-dot"></span> LIVE</button>
   </div>
   <div class="camera-side">
@@ -77,10 +81,33 @@
     <button class="cam-tool" id="filterBtn">🎨<span>Filters</span></button>
     <button class="cam-tool" id="smoothBtn">🧴<span>Smooth</span></button>
     <button class="cam-tool" id="beautyBtn">✨<span>Beauty</span></button>
+    <button class="cam-tool" id="voiceBtn">🎙<span>Voice</span></button>
   </div>
   <div id="filterTray" class="tray" hidden></div>
   <div id="beautyTray" class="tray" hidden>
     <label>Beauty <input type="range" id="beautyRange" min="0" max="100" value="0"></label>
+  </div>
+  <div id="soundTray" class="sound-tray" hidden>
+    <div class="drawer-head"><strong>🎵 Add sound</strong><button id="soundTrayClose" aria-label="Close">×</button></div>
+    <p class="muted small">KwikTok original beats are free to use. Or upload your own song/audio — only use audio you have rights to.</p>
+    <div id="cameraSoundList"></div>
+    <label class="file-label">⬆ Upload my audio <input type="file" id="soundUpload" accept="audio/*"></label>
+    <p id="selectedSound" class="muted">No sound selected — original mic only.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button id="soundPreviewBtn" type="button">▶ Preview</button>
+      <button id="soundRemoveBtn" type="button">Remove sound</button>
+    </div>
+    <label>Start point / trim <span id="soundTrimLabel">0.0s</span>
+      <input type="range" id="soundTrim" min="0" max="15" step="0.1" value="0"></label>
+    <label>Song volume <span id="songVolLabel">90%</span>
+      <input type="range" id="songVolume" min="0" max="100" value="90"></label>
+    <label>Original / mic volume <span id="micVolLabel">80%</span>
+      <input type="range" id="micVolume" min="0" max="100" value="80"></label>
+    <p class="muted small">Tip: headphones stop the song echoing into your mic. Timer countdown starts song + recording together.</p>
+  </div>
+  <div id="recordControls" hidden>
+    <button id="pauseRecordBtn" class="cam-btn" type="button">⏸ Pause</button>
+    <button id="doneRecordBtn" class="cam-btn" type="button">✔ Done</button>
   </div>
   <div class="camera-bottom">
     <button class="cam-tool" id="effectsBtn">😀<span>Effects</span></button>
@@ -88,7 +115,13 @@
     <button class="cam-tool" id="uploadBtn">🖼<span>Upload</span></button>
   </div>
   <div id="postPanel" class="post-panel" hidden>
-    <video id="recordedPreview" controls playsinline loop></video>
+    <div class="recorded-wrap"><video id="recordedPreview" controls playsinline loop></video><div id="overlayPreview" hidden></div></div>
+    <div class="overlay-tools">
+      <input type="text" id="overlayText" placeholder="Add text on video" maxlength="60">
+      <select id="overlaySticker" aria-label="Sticker"><option value="">No sticker</option><option>🔥</option><option>❤️</option><option>⭐</option><option>👑</option><option>🌺</option><option>✨</option></select>
+      <select id="overlayPos" aria-label="Text position"><option value="top">Top</option><option value="center">Center</option><option value="bottom" selected>Bottom</option></select>
+      <button id="applyOverlayBtn" type="button">Apply text/sticker</button>
+    </div>
     <input type="text" id="postCaption" placeholder="Describe your video #kwiktok">
     <label class="muted small">Who can watch
       <select id="postVisibility"><option value="public">🌍 Public</option><option value="private">🔒 Private (only me)</option></select></label>
@@ -105,7 +138,14 @@
 <section id="liveSetupView" class="view" hidden>
   <button class="back-btn" data-back="create">←</button>
   <h2>Go LIVE</h2>
-  <div style="position:relative"><div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:14px"></div><video id="liveSetupPreview" autoplay playsinline muted class="live-preview"></video></div>
+  <div style="position:relative"><video id="liveSetupPreview" autoplay playsinline muted class="cam-source"></video><canvas id="liveSetupCanvas" class="smooth-canvas live-preview" aria-label="LIVE preview with Smooth"></canvas></div>
+  <div class="live-tools">
+    <button type="button" data-live-tool="filters">🎨 Filters</button>
+    <button type="button" data-live-tool="smooth">🧴 Smooth</button>
+    <button type="button" data-live-tool="effects">😀 Effects</button>
+    <button type="button" data-live-tool="backgrounds">🌆 Backgrounds</button>
+  </div>
+  <div id="liveTray" class="tool-tray" hidden></div>
   <button class="primary" data-smooth>🧴 Smooth clean glow</button>
   <input type="text" id="liveTitle" placeholder="Live title — e.g. Dah-Master vibes 🔥" maxlength="80">
   <label class="file-label">Cover image <input type="file" id="liveCover" accept="image/*"></label>
@@ -116,9 +156,12 @@
 </section>
 
 <section id="liveRoomView" class="camera-view" hidden>
-  <video id="liveHostVideo" autoplay playsinline muted></video>
+  <video id="liveHostVideo" autoplay playsinline muted class="cam-source"></video>
+  <canvas id="liveHostCanvas" class="smooth-canvas" aria-label="LIVE host preview with Smooth"></canvas>
   <div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0"></div>
   <button class="cam-tool" data-smooth style="position:absolute;right:16px;top:110px;z-index:5">🧴<span>Smooth</span></button>
+  <button class="cam-tool" id="liveToolsBtn" style="position:absolute;right:16px;top:190px;z-index:5">🎨<span>Tools</span></button>
+  <div id="liveRoomTray" class="tool-tray live-room-tray" hidden></div>
   <div class="live-top">
     <div class="live-host"><div class="avatar" id="liveHostAvatar">D</div>
       <div><strong id="liveHostName">it's Davincci</strong> <span id="liveHostBadge"></span>
@@ -338,7 +381,7 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v20 · Dah-Master Studios</span></li>
+    <li><span>Version</span><span class="muted">KwikTok v21 · Dah-Master Studios</span></li>
     <li><span>About</span><span class="muted">Multilingual short-video &amp; LIVE app by Dah-Master Studios. dah one yah name</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -504,7 +547,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

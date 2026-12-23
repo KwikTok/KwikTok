@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=31#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=32#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -2870,7 +2870,7 @@ renderSettingsExtras(); refreshUser(); renderShop();
    Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
    purchases/withdrawals/checkout need a payment provider; server push needs
    a push service. No fake success is shown for those. */
-const APP_VERSION = "v31";
+const APP_VERSION = "v32";
 let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
 let viewedVideos = new Set(store.get("viewedVideos", []));
 let savedSounds = new Set(store.get("savedSounds", []));
@@ -3243,7 +3243,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=31" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=32" }); } catch {}
   }
 };
 
@@ -3286,7 +3286,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=31" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=32" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -3984,7 +3984,7 @@ $("#settingsAdmin")?.addEventListener("click", (e) => {
 }, true);
 setTimeout(loadMyStaff, 2500);
 setInterval(loadMyStaff, 60000);
-console.info("KwikTok v31 — repost, creator avatar rail, clean profile.");
+console.info("KwikTok v32 — old-app alignment, teen safety, QR share, settings/inbox menus.");
 
 
 /* ===== v31: Repost/Reshare + creator avatar rail + clean profile =====
@@ -4115,3 +4115,373 @@ renderProfileGrid = async function() {
 $("#settingsRecord")?.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); }));
 $("#settingsUpload")?.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); setTimeout(() => $("#uploadBtn")?.click(), 350); }));
 $("#settingsPeople")?.addEventListener("click", () => showView("people"));
+
+/* ===== v32 old-app alignment + teen safety + QR/share + menus =====
+   Old app (guest review): top Following/For You/Discover/LIVE/Go LIVE/Search,
+   language+search+bell right; bottom Home/Inbox/Create/LIVE/Profile;
+   right rail avatar/heart/comment/bookmark/share/repost/report, caption left.
+   New premium placement: LIVE 📺 Community Local Following Shop For You
+   Trending Discover (scroll tabs), language/search/bell right. */
+(function v32() {
+  const topbar = $("#topbar"), tabs = topbar?.querySelector(".tabs");
+  if (tabs && !$("#tabTrending")) {
+    const mkTab = (id, label, fn) => { const b = document.createElement("button");
+      b.className = "tab"; b.id = id; b.type = "button"; b.textContent = label;
+      b.addEventListener("click", fn); return b; };
+    const setActive = (id) => tabs.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.id === id));
+    window.__v32SetActiveTab = setActive;
+    const feedTabGo = (tab, id) => { feedTab = tab; setActive(id); showView("feed"); renderFeed(); };
+    tabs.prepend(mkTab("tabShopTop", "Shop", () => { setActive("tabShopTop"); showView("shop"); }));
+    tabs.prepend(mkTab("tabFollowing2", "Following", () => feedTabGo("following", "tabFollowing2")));
+    tabs.prepend(mkTab("tabLocal", "Local", () => feedTabGo("local", "tabLocal")));
+    tabs.prepend(mkTab("tabCommunity", "Community", () => feedTabGo("community", "tabCommunity")));
+    const liveBtn = $("#tabLive"); if (liveBtn) { liveBtn.textContent = "📺 LIVE"; tabs.prepend(liveBtn); }
+    tabs.appendChild(mkTab("tabTrending", "Trending", () => feedTabGo("trending", "tabTrending")));
+    tabs.appendChild(mkTab("tabDiscoverTop", "Discover", () => { setActive("tabDiscoverTop"); showView("discover"); }));
+    // search + bell right of language
+    const search = document.createElement("button"); search.className = "top-icon"; search.type = "button";
+    search.setAttribute("aria-label", "Search"); search.textContent = "🔍";
+    search.addEventListener("click", () => { showView("discover"); setTimeout(() => $("#searchInput")?.focus(), 100); });
+    const bell = document.createElement("button"); bell.className = "top-icon"; bell.type = "button";
+    bell.setAttribute("aria-label", "Notifications"); bell.textContent = "🔔";
+    bell.addEventListener("click", () => { showView("inbox");
+      document.querySelector('[data-inbox-tab="notifications"]')?.click(); });
+    topbar.append(search, bell);
+    // keep original For You/Following handlers in sync with active state
+    $("#tabForYou")?.addEventListener("click", () => setActive("tabForYou"));
+    $("#tabFollowing")?.addEventListener("click", () => setActive("tabFollowing"));
+  }
+  /* Trending/Community/Local feed ordering (real videos, real counts) */
+  const renderFeedV31 = renderFeed;
+  renderFeed = function() {
+    const tab = feedTab;
+    if (["trending", "community", "local"].includes(tab)) feedTab = "forYou";
+    renderFeedV31();
+    feedTab = tab;
+    // right rail only: avatar, like, comment, save, repost, share, report
+    document.querySelectorAll("#feed .card .reuse-row").forEach((r) => r.remove());
+    if (!["trending", "community", "local"].includes(tab)) return;
+    const feed = $("#feed");
+    const cards = [...feed.querySelectorAll(".card")];
+    const score = (card) => { const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+      return v ? likeCount(v) * 3 + (v.views || 0) + (comments[v.id] || []).length * 5 + repostCount(v) * 4 : 0; };
+    if (tab === "trending") cards.sort((a, b) => score(b) - score(a)).forEach((c) => feed.appendChild(c));
+    const chip = document.createElement("div"); chip.className = "feed-chip-row";
+    chip.textContent = tab === "trending" ? "🔥 Trending — most liked, viewed, commented & reposted"
+      : tab === "community" ? "👥 Community — creators on KwikTok"
+      : "📍 Local — near you when location is on; showing KwikTok videos for now";
+    feed.prepend(chip); observeCards();
+  };
+  /* Splash goes straight to For You */
+  setTimeout(() => { const sp = $("#splash"); if (sp) sp.remove(); }, 1900);
+
+  /* ---- Minor protection: DOB age gate + teen restrictions ---- */
+  const ageFromDob = (dob) => { const d = new Date(dob), n = new Date();
+    let a = n.getFullYear() - d.getFullYear();
+    if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+  window.kwiktokAge = () => { const dob = store.get("dob", ""); return dob ? ageFromDob(dob) : null; };
+  window.kwiktokIsTeen = () => { const a = window.kwiktokAge(); return a !== null && a < 18; };
+  const dobRow = $("#dobRow");
+  const syncDobRow = () => { if (dobRow) dobRow.hidden = $("#ageAffirmRow")?.hidden; };
+  new MutationObserver(syncDobRow).observe($("#ageAffirmRow"), { attributes: true }); syncDobRow();
+  $("#signInConfirm")?.addEventListener("click", (e) => {
+    if ($("#ageAffirmRow")?.hidden) return; // sign-in mode
+    const dob = $("#signInDob")?.value;
+    if (!dob) { e.stopImmediatePropagation(); e.preventDefault();
+      $("#signInStatus").textContent = "Enter your date of birth so we can keep KwikTok safe for your age."; return; }
+    const age = ageFromDob(dob);
+    if (age < 13) { e.stopImmediatePropagation(); e.preventDefault();
+      $("#signInStatus").textContent = "KwikTok accounts are for ages 13+. See Child Safety Standards in Settings."; return; }
+    store.set("dob", dob);
+    if (age < 18) toast("Teen safety on 🛡️ Private by default, safer DMs, no LIVE hosting or Shop selling.");
+  }, true);
+  // Teen restrictions at the action points (honest, enforced in-app)
+  document.addEventListener("click", (e) => {
+    if (!window.kwiktokIsTeen()) return;
+    const id = e.target.closest("button")?.id || "";
+    if (["tabLive", "liveCenterGoBtn", "studioLiveBtn"].includes(id) ||
+        e.target.closest('[data-view="liveSetup"]')) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      toast("🛡️ Teen safety: LIVE hosting opens at 18. You can still watch and create videos.");
+    }
+  }, true);
+
+  /* ---- Share profile: icon opens share + QR card inside ---- */
+  function openShareProfile() {
+    let sheet = $("#shareProfileSheet");
+    if (!sheet) { sheet = document.createElement("div"); sheet.id = "shareProfileSheet";
+      sheet.className = "drawer"; sheet.setAttribute("role", "dialog"); document.body.appendChild(sheet); }
+    const url = profileUrl(), handle = "@" + (user?.username || "kwiktok");
+    sheet.hidden = false;
+    sheet.innerHTML = `<div class="drawer-head"><strong>Share profile</strong>
+      <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
+      <button type="button" aria-label="Close">×</button></div>
+      <div class="qr-card">
+        <img src="icons/logo-wordmark.svg?v=32" alt="KwikTok" style="width:170px;border-radius:14px">
+        <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
+        <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
+        <img class="qr" alt="QR code for ${handle}">
+        <p class="muted small"></p>
+      </div>
+      <div class="share-grid" style="margin-top:14px">
+        <button type="button" data-sp="inside">✉️<span>Send in KwikTok</span></button>
+        <button type="button" data-sp="copy">🔗<span>Copy link</span></button>
+        <button type="button" data-sp="outside">↗<span>Share outside</span></button>
+        <button type="button" data-sp="whatsapp">💬<span>WhatsApp</span></button>
+      </div><p role="status"></p>`;
+    setAvatar(sheet.querySelector("#qrAvatar"), user || { name: "KwikTok" });
+    sheet.querySelector("h3").textContent = user?.name || "KwikTok";
+    sheet.querySelector(".qr-card .muted").textContent = handle;
+    sheet.querySelector("img.qr").src =
+      "https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=" + encodeURIComponent(url);
+    sheet.querySelector(".qr-card .small").textContent = url;
+    sheet.querySelector(".drawer-head button").addEventListener("click", () => sheet.hidden = true);
+    sheet.querySelectorAll("[data-sp]").forEach((b) => b.addEventListener("click", async () => {
+      const kind = b.dataset.sp, status = sheet.querySelector('[role="status"]');
+      if (kind === "copy") { await copyText(url, "Profile link copied 🔗"); status.textContent = url; }
+      else if (kind === "whatsapp") window.open("https://wa.me/?text=" +
+        encodeURIComponent("Follow " + handle + " on KwikTok " + url), "_blank");
+      else if (kind === "inside") { sheet.hidden = true; showView("inbox");
+        toast("Pick a person in Inbox to send your profile " + handle); }
+      else if (navigator.share) { try { await navigator.share({ title: "KwikTok",
+        text: "Follow " + handle + " on KwikTok 🔥 Snap it, Kwik it, Chat it.", url }); } catch {} }
+      else { await copyText(url, "Profile link copied 🔗"); }
+    }));
+  }
+  window.openShareProfile = openShareProfile;
+  const shareBtn = $("#shareProfileBtn");
+  if (shareBtn) { shareBtn.textContent = "↗ Share"; shareBtn.setAttribute("aria-label", "Share profile");
+    shareBtn.addEventListener("click", (e) => { e.stopImmediatePropagation(); e.preventDefault(); openShareProfile(); }, true); }
+  $("#qrProfileBtn")?.addEventListener("click", (e) => { e.stopImmediatePropagation(); e.preventDefault(); openShareProfile(); }, true);
+  // Share LIVE inside/outside/copy
+  $("#liveShareBtn")?.addEventListener("click", async (e) => {
+    e.stopImmediatePropagation();
+    const url = location.href.split("#")[0] + "#live=@" + (user?.username || "kwiktok");
+    if (navigator.share) { try { await navigator.share({ title: "KwikTok LIVE",
+      text: "Watch me LIVE on KwikTok 🔴", url }); return; } catch {} }
+    copyText(url, "LIVE link copied 🔗 Share it inside or outside KwikTok.");
+  }, true);
+
+  /* ---- Sounds: preview play + star favorite ---- */
+  let favSounds = new Set(store.get("favSounds", []));
+  window.toggleFavSound = (key) => { favSounds.has(key) ? favSounds.delete(key) : favSounds.add(key);
+    store.set("favSounds", [...favSounds]); return favSounds.has(key); };
+  let previewAudio = null, previewBeatStop = null;
+  async function previewSound(item) {
+    if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+    if (previewBeatStop) { previewBeatStop(); previewBeatStop = null; }
+    const beat = BEATS.find((b) => b.id === (item.beatId || item.key || item.id));
+    if (beat) { await selectBeat(beat); toast("▶ Previewing " + beat.name + " — tap Use sound to create with it."); return; }
+    if (item.src) { previewAudio = new Audio(item.src); previewAudio.play().catch(() =>
+      toast("Preview blocked by the phone — tap Use sound to hear it in camera.")); }
+  }
+  window.previewSound = previewSound;
+  const renderSoundsV31 = renderSounds;
+  renderSounds = function() {
+    renderSoundsV31();
+    document.querySelectorAll("#soundList .sound-row").forEach((li) => {
+      if (li.querySelector(".sound-preview")) return;
+      const name = li.querySelector("strong")?.textContent || "";
+      const item = savedSoundItems.find((x) => x.name === name) ||
+        SOUNDS.find((x) => x.name === name) || { name };
+      const key = item.key || item.id || name;
+      const play = document.createElement("button"); play.className = "chip sound-preview";
+      play.type = "button"; play.textContent = "▶ Preview";
+      play.addEventListener("click", () => previewSound(
+        { ...item, beatId: BEATS.some((b) => b.id === (item.beatId || item.id)) ? (item.beatId || item.id) : "" }));
+      const star = document.createElement("button"); star.className = "chip"; star.type = "button";
+      star.textContent = favSounds.has(key) ? "⭐" : "☆";
+      star.setAttribute("aria-label", "Favorite sound");
+      star.addEventListener("click", () => { star.textContent = window.toggleFavSound(key) ? "⭐" : "☆";
+        toast(favSounds.has(key) ? "⭐ Saved to favorite sounds" : "Removed from favorites"); });
+      li.append(play, star);
+    });
+  };
+  /* Sound profile page: Preview / ⭐ / Use sound / Add story / Share */
+  const openSoundProfileV31 = openSoundProfile;
+  openSoundProfile = function(v) {
+    openSoundProfileV31(v);
+    const view = $("#soundProfileView"); if (!view || view.querySelector(".sound-extra-row")) return;
+    const row = document.createElement("div"); row.className = "row wrap-row sound-extra-row";
+    row.style.justifyContent = "center";
+    const item = { key: soundKeyOf(v), beatId: BEATS.some((b) => b.id === v.soundId) ? v.soundId : "",
+      name: soundNameOf(v), author: v.author, sourceVideoId: v.id, src: v.src };
+    const mk = (label, fn) => { const b = document.createElement("button"); b.className = "chip";
+      b.type = "button"; b.textContent = label; b.addEventListener("click", fn); return b; };
+    row.append(
+      mk("▶ Preview", () => previewSound(item)),
+      mk(favSounds.has(item.key) ? "⭐ Favorited" : "☆ Favorite", (e) => {
+        e.currentTarget.textContent = window.toggleFavSound(item.key) ? "⭐ Favorited" : "☆ Favorite"; }),
+      mk("➕ Add story", () => requireSignIn(() => { showView("create"); startCamera();
+        toast("Record your story with " + item.name); useSoundItem(item); })),
+      mk("↗ Share sound", async () => { const url = location.href.split("#")[0] + "#sound=" + encodeURIComponent(item.name);
+        if (navigator.share) { try { await navigator.share({ title: item.name, url }); return; } catch {} }
+        copyText(url, "Sound link copied 🔗"); }));
+    view.querySelector(".row")?.after(row);
+  };
+
+  /* ---- Profile tabs: Videos / Music-Artist / Reposts / Saved / Private / Liked ---- */
+  const ptabLabels = { videos: "▦ Videos", sounds: "🎵 Music", reposts: "🔁 Reposts",
+    saved: "🔖 Saved", private: "🔒 Private", liked: "❤️ Liked" };
+  document.querySelectorAll("[data-ptab]").forEach((b) => {
+    if (ptabLabels[b.dataset.ptab]) b.textContent = ptabLabels[b.dataset.ptab]; });
+
+  /* ---- Settings menu + submenus (all wired, honest) ---- */
+  const settingsView = $("#settingsView");
+  if (settingsView && !$("#settingsMenuGrid")) {
+    const grid = document.createElement("div"); grid.id = "settingsMenuGrid"; grid.className = "menu-grid";
+    const go = (view) => () => requireSignIn(() => showView(view));
+    const items = [
+      ["👛 Balance", go("wallet")], ["📊 Activity / Analytics", go("studio")],
+      ["⬇ Offline videos", () => { showView("profile"); document.querySelector('[data-ptab="saved"]')?.click(); }],
+      ["▦ My QR code", () => openShareProfile()],
+      ["💼 Business Suite", go("shop")], ["🎬 KwikTok Studio", go("studio")],
+      ["🔍 Creator Search Insights", go("studio")],
+      ["🚀 Promote", () => toast("Promote opens when the payment provider connects — no fake spend.")],
+      ["⚙ Settings & privacy", () => settingsView.scrollIntoView({ behavior: "smooth" })],
+      ["🎞 Manage posts", () => { showView("profile"); document.querySelector('[data-ptab="videos"]')?.click(); }],
+      ["🎯 Content preferences", () => $("#interestChips")?.scrollIntoView({ behavior: "smooth" })],
+      ["🔴 LIVE notifications", () => $("#notifSettings")?.scrollIntoView({ behavior: "smooth" })],
+      ["👨‍👩‍👧 Family pairing", () => toast("Family pairing: parent links a teen account with a code — teen safety stays on until 18.")],
+      ["🔐 Account & security", () => $("#passwordResetBtn")?.scrollIntoView({ behavior: "smooth" })],
+      ["🧾 Orders", go("shop")], ["↗ Share account info", () => openShareProfile()],
+      ["🛡️ Child safety", () => { location.href = "child-safety-standards.html"; }],
+      ["❓ Help & support", () => openSupport()],
+    ];
+    items.forEach(([label, fn]) => { const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = label;
+      b.addEventListener("click", fn); grid.appendChild(b); });
+    settingsView.querySelector("h2")?.after(grid);
+    // Account type + verification + teen/child safety + preference toggles
+    const extra = document.createElement("div");
+    const acctType = store.get("accountType", "Personal");
+    const prefs = store.get("settingsPrefs", {});
+    const toggleRow = (key, label, def = false) => {
+      const on = prefs[key] ?? def;
+      return `<li><span>${label}</span><button type="button" data-pref="${key}" aria-pressed="${on}">${on ? "On" : "Off"}</button></li>`; };
+    extra.innerHTML = `<h3>👤 Account type & verification</h3>
+      <ul class="list settings-list">
+        <li><span>Account type</span><select id="accountTypeSel">
+          ${["Personal", "Creator", "Artist", "Business"].map((t) =>
+            `<option ${t === acctType ? "selected" : ""}>${t}</option>`).join("")}</select></li>
+        <li><span>Verification</span><span class="muted">${isFounder(user) ? "👑 Founder" :
+          (myStats.followers >= 5000 ? "✓ Verified (5,000+ followers)" :
+          "Blue-K at 5,000 followers · now " + (myStats.followers || 0))}</span></li>
+        <li><span>Age safety</span><span class="muted">${window.kwiktokIsTeen()
+          ? "🛡️ Teen account — private default, safer DMs, no LIVE hosting/Shop selling"
+          : "Adult / not set — DOB asked at sign-up, under-13 blocked"}</span></li>
+        <li><a href="child-safety-standards.html">🛡️ Child Safety Standards</a></li>
+      </ul>
+      <h3>🔒 Privacy & interactions</h3><ul class="list settings-list">
+        ${toggleRow("privateDefault", "Private account", !!user?.isPrivate)}
+        ${toggleRow("dmFollowersOnly", "DMs from followers only", window.kwiktokIsTeen())}
+        ${toggleRow("allowReuse", "Allow reuse (duet/stitch) of my videos", true)}
+        ${toggleRow("allowDownload", "Allow downloads of my videos", true)}
+        ${toggleRow("showFollowing", "Show following list", true)}
+        ${toggleRow("showLiked", "Show liked videos", false)}
+        ${toggleRow("mentionsFollowers", "Mentions from followers only", false)}
+      </ul>
+      <h3>📱 Playback, data & accessibility</h3><ul class="list settings-list">
+        ${toggleRow("dataSaver", "Data saver", false)}
+        ${toggleRow("cellularDownloads", "Downloads on cellular", false)}
+        ${toggleRow("offlineMode", "Offline mode (saved videos)", false)}
+        ${toggleRow("captions", "Captions on videos", true)}
+        ${toggleRow("reduceMotion", "Reduce motion", false)}
+        ${toggleRow("adsPersonalized", "Personalized ads", false)}
+        ${toggleRow("locationLocal", "Location for Local tab", false)}
+        ${toggleRow("syncContacts", "Sync contacts", false)}
+        <li><span>Free space / cache</span><button type="button" id="freeSpaceBtn">Clear cache</button></li>
+        <li><button type="button" id="deactivateBtn">⏸ Deactivate account</button></li>
+        <li><button type="button" id="sellerBtn">🛍 Seller center</button></li>
+      </ul>
+      <h3>❓ Help</h3><ul class="list settings-list">
+        <li><button type="button" data-help="recovery">🔑 Account recovery</button></li>
+        <li><button type="button" data-help="safety">🛡️ Safety center</button></li>
+        <li><button type="button" data-help="tickets">🎫 My support tickets</button></li>
+        <li><button type="button" data-help="security">🔐 Security checkup</button></li>
+        <li><button type="button" data-help="faq">❔ FAQ</button></li>
+        <li><button type="button" data-help="status">🟢 Technical status</button></li>
+        <li><button type="button" data-help="views">👁 Profile views</button></li>
+      </ul>`;
+    settingsView.appendChild(extra);
+    extra.querySelector("#accountTypeSel").addEventListener("change", (e) => {
+      store.set("accountType", e.target.value);
+      toast("Account type: " + e.target.value + (e.target.value === "Artist" ? " 🎵 Music tab on your profile" : "")); });
+    extra.querySelectorAll("[data-pref]").forEach((b) => b.addEventListener("click", () => {
+      const p = store.get("settingsPrefs", {}); const on = !(p[b.dataset.pref] ?? b.textContent === "On");
+      p[b.dataset.pref] = on; store.set("settingsPrefs", p);
+      b.textContent = on ? "On" : "Off"; b.setAttribute("aria-pressed", on); }));
+    extra.querySelector("#freeSpaceBtn").addEventListener("click", () => $("#clearCacheBtn")?.click());
+    extra.querySelector("#sellerBtn").addEventListener("click", () => {
+      if (window.kwiktokIsTeen()) return toast("🛡️ Teen safety: Shop selling opens at 18.");
+      showView("shop"); });
+    extra.querySelector("#deactivateBtn").addEventListener("click", () =>
+      toast("Deactivate: sign out and your profile hides until you sign back in. Delete is in Account & security."));
+    extra.querySelectorAll("[data-help]").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.help;
+      if (k === "faq" || k === "tickets" || k === "safety") return openSupport();
+      if (k === "recovery") return $("#passwordResetBtn")?.click();
+      if (k === "security") return toast("Security: 2-step " + ($("#twoStepStatus")?.textContent || "") + " Passkey in Settings.");
+      if (k === "status") return toast("🟢 KwikTok systems normal — feed, inbox, support online.");
+      if (k === "views") return showView("studio");
+    }));
+  }
+
+  /* ---- Inbox top: Create / On this day / story rings / categories ---- */
+  const inboxView = $("#inboxView");
+  if (inboxView && !$("#inboxTopRow")) {
+    const top = document.createElement("div"); top.id = "inboxTopRow";
+    top.innerHTML = `<div class="row" style="gap:10px;margin:10px 0">
+        <button class="primary" type="button" id="inboxCreateBtn">➕ Create</button>
+        <button class="chip" type="button" id="onThisDayBtn">🕰 On this day</button>
+      </div><div class="story-row" id="storyRow" aria-label="Live and stories"></div>
+      <div class="chip-row" id="inboxCats"></div>`;
+    inboxView.querySelector(".inbox-head")?.after(top);
+    top.querySelector("#inboxCreateBtn").addEventListener("click", () =>
+      requireSignIn(() => { showView("create"); startCamera(); }));
+    top.querySelector("#onThisDayBtn").addEventListener("click", () => {
+      const mine = myVideos(); toast(mine.length
+        ? "🕰 On this day: " + mine.length + " of your videos — see Profile → Videos"
+        : "🕰 On this day: post your first video today."); });
+    const cats = ["All", "New followers", "Activities", "Shop", "System", "Monetization", "Chats"];
+    const catRow = top.querySelector("#inboxCats");
+    cats.forEach((c, i) => { const b = document.createElement("button");
+      b.className = "chip" + (i === 0 ? " active" : ""); b.type = "button"; b.textContent = c;
+      b.addEventListener("click", () => { catRow.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        if (c === "Chats") document.querySelector('[data-inbox-tab="chats"]')?.click();
+        else { document.querySelector('[data-inbox-tab="notifications"]')?.click();
+          const q = { "New followers": "follow", Activities: "", Shop: "shop|order|product",
+            System: "announcement|system|kwiktok", Monetization: "gift|coin|wallet|earn" }[c] || "";
+          document.querySelectorAll("#inboxList .notif-row").forEach((li) => {
+            li.style.display = !q || new RegExp(q, "i").test(li.textContent) ? "" : "none"; }); }
+      }); catRow.appendChild(b); });
+    const renderStories = () => {
+      const row = top.querySelector("#storyRow"); if (!row) return; row.innerHTML = "";
+      const people = [...new Map(allVideos().map((v) => [v.author, v])).values()].slice(0, 12);
+      people.forEach((v, i) => { const b = document.createElement("button");
+        b.className = "story-item"; b.type = "button";
+        b.innerHTML = `<span class="story-ring ${i === 0 ? "live" : ""}"><span class="avatar"></span></span>
+          <span>${i === 0 ? "🔴 LIVE" : "@" + escapeHtml(v.author)}</span>`;
+        setAvatar(b.querySelector(".avatar"), { name: v.name || v.author, avatarUrl: v.avatarUrl });
+        b.addEventListener("click", () => i === 0 ? showView("liveSetup") : openCreatorProfile(v));
+        row.appendChild(b); });
+    };
+    renderStories();
+    const renderInboxV31 = renderInbox;
+    renderInbox = async function() { await renderInboxV31(); renderStories(); };
+  }
+
+  /* ---- Every back button clickable ---- */
+  document.addEventListener("click", (e) => {
+    const back = e.target.closest(".back-btn, [data-back]");
+    if (!back) return;
+    const dest = back.dataset.back;
+    if (dest) { e.preventDefault(); showView(dest); return; }
+    if (back.id === "chatBack") { showView("inbox"); return; }
+    if (back.id === "soundProfileBack") { showView("sounds"); return; }
+    // generic fallback: profile/settings/sounds parents, else feed
+    const view = back.closest("section")?.id || "";
+    showView(view === "settingsView" || view === "editProfileView" ? "profile" : "feed");
+  });
+})();

@@ -141,3 +141,9 @@ create policy "own folder delete" on storage.objects for delete to authenticated
 
 -- Optional phone on create account (SMS code login later; needs an SMS provider).
 alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists first_name text;
+alter table public.profiles add column if not exists last_name text;
+-- Username-or-email login looks up profiles.email by profiles.username.
+-- NOTE: profiles is public-read, so email/phone in profiles are readable via API;
+-- restrict those columns (separate private table / column privileges) before launch.

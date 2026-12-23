@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <header id="topbar">
@@ -244,11 +244,22 @@
     <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
     <li id="settingsPhoneRow" hidden><span>Phone</span><span class="muted" id="settingsPhone"></span></li>
     <li><button id="settingsAdmin">Admin panel</button></li>
+    <li><span>Face ID / passkey</span><button id="faceIdBtn" type="button" aria-pressed="false">Enable</button></li>
+    <li><span class="muted" id="faceIdStatus">Free device unlock (WebAuthn) where your phone supports it.</span></li>
+    <li><span>2-step verification</span><button id="twoStepBtn" type="button">Set up</button></li>
+    <li><span class="muted" id="twoStepStatus">Free authenticator app code (TOTP). No SMS, no paid provider.</span></li>
     <li><a href="privacy-policy.html">Privacy Policy</a></li>
     <li><a href="child-safety-standards.html">Child Safety Standards</a></li>
     <li><a href="delete-account.html">Delete account</a></li>
     <li><span>Version</span><span class="muted">KwikTok PWA 1.0 · Dah-Master Studios</span></li>
   </ul>
+  <div id="twoStepSetup" hidden>
+    <p class="muted">Scan with your authenticator app, or enter the secret key, then type the 6-digit code.</p>
+    <img id="twoStepQr" alt="2-step QR code" style="max-width:200px;background:#fff;padding:8px;border-radius:12px" hidden>
+    <p class="muted" id="twoStepSecret" style="word-break:break-all"></p>
+    <input type="text" id="twoStepCode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <button id="twoStepVerify" class="primary" type="button">Verify 2-step</button>
+  </div>
 </section>
 
 <section id="adminView" class="view" hidden>
@@ -294,15 +305,18 @@
   <div class="modal-card">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
-    <input type="text" id="signInName" placeholder="Display name (new accounts)" maxlength="40" autocomplete="name">
-    <input type="tel" id="signInPhone" placeholder="Phone number (optional)" autocomplete="tel" inputmode="tel" maxlength="24">
-    <input type="email" id="signInEmail" placeholder="Email" autocomplete="email">
+    <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
+    <input type="text" id="signInLastName" placeholder="Last name" maxlength="40" autocomplete="family-name" hidden>
+    <input type="text" id="signInUsername" placeholder="Username" maxlength="30" autocomplete="username" autocapitalize="none" hidden>
+    <input type="tel" id="signInPhone" placeholder="Phone number (optional)" autocomplete="tel" inputmode="tel" maxlength="24" hidden>
+    <input type="text" id="signInEmail" placeholder="Username or email" autocomplete="username" autocapitalize="none">
     <input type="password" id="signInPassword" placeholder="Password" autocomplete="current-password">
+    <input type="password" id="signInPasswordConfirm" placeholder="Confirm password" autocomplete="new-password" hidden>
     <p id="signInStatus" class="muted" role="status"></p>
     <button id="signInConfirm" class="primary">Sign in</button>
     <button id="signInToggle" type="button">New here? Create account</button>
     <button id="signInUsePhone" type="button" aria-pressed="false">📱 Use phone</button>
-    <p id="signInPhoneNote" class="muted" role="status" hidden>SMS code login is coming soon. For now, add your phone number (optional) when you create your account, and sign in with your email and password.</p>
+    <p id="signInPhoneNote" class="muted" role="status" hidden>SMS code login is coming soon. For now, add your phone number (optional) when you create your account, and sign in with your username or email and password.</p>
     <button id="signInCancel" data-i18n="notNow">Not now</button>
   </div>
 </div>
@@ -318,7 +332,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 <header id="topbar">
@@ -150,10 +150,51 @@
 </section>
 
 <section id="inboxView" class="view" hidden>
-  <h2 data-i18n="inbox">Inbox</h2>
-  <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video preview</button><button class="primary" data-call="voice">🎤 Mic check</button></div>
-  <ul id="inboxList" class="list"></ul>
+  <div class="inbox-head"><h2 data-i18n="inbox">Inbox</h2>
+    <button id="inboxSoundBtn" class="chip" type="button" aria-pressed="true">🔊 Sounds on</button></div>
+  <div class="profile-tabs">
+    <button class="ptab active" data-inbox-tab="chats">💬 Chats</button>
+    <button class="ptab" data-inbox-tab="notifications">🔔 Notifications <span id="notifBadge" class="badge" hidden>0</span></button>
+  </div>
+  <div id="inboxChats">
+    <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video preview</button><button class="primary" data-call="voice">🎤 Mic check</button></div>
+    <p class="muted small">Tap a person to text them. Voice and video calls ring on this device; person-to-person streaming connects with the call backend.</p>
+    <ul id="conversationList" class="list"></ul>
+  </div>
+  <div id="inboxNotifications" hidden>
+    <div class="row" style="justify-content:space-between;margin:12px 0">
+      <strong>System notifications</strong>
+      <button id="notifMarkRead" class="chip" type="button">Mark all read</button>
+    </div>
+    <ul id="inboxList" class="list"></ul>
+  </div>
 </section>
+
+<section id="chatView" class="view chat-view" hidden>
+  <div class="chat-head">
+    <button class="back-btn" id="chatBack" aria-label="Back to inbox">←</button>
+    <div class="avatar" id="chatAvatar">?</div>
+    <div class="grow"><strong id="chatName">Chat</strong><div class="muted small" id="chatHandle"></div></div>
+    <button class="chip" id="chatVoiceCall" type="button" aria-label="Voice call">📞</button>
+    <button class="chip" id="chatVideoCall" type="button" aria-label="Video call">📹</button>
+  </div>
+  <ul id="chatMessages" aria-live="polite"></ul>
+  <form id="chatForm">
+    <button type="button" id="chatVoiceBtn" class="primary" aria-label="Record voice message">🎤</button>
+    <input type="text" id="chatInput" placeholder="Message…" maxlength="1000" autocomplete="off">
+    <button type="submit" class="primary">Send</button>
+  </form>
+</section>
+
+<div id="incomingCall" class="incoming-call" hidden role="dialog" aria-modal="true" aria-label="Incoming call">
+  <div class="avatar big" id="incomingAvatar">?</div>
+  <h2 id="incomingName">KwikTok</h2>
+  <p id="incomingKind">Incoming voice call…</p>
+  <div class="incoming-actions">
+    <button id="incomingDecline" class="call-decline" type="button">📞<span>Decline</span></button>
+    <button id="incomingAccept" class="call-accept" type="button">📞<span>Accept</span></button>
+  </div>
+</div>
 
 <section id="profileView" class="view" hidden>
   <div class="profile-head">
@@ -231,6 +272,8 @@
     <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
     <li id="settingsPhoneRow" hidden><span>Phone</span><span class="muted" id="settingsPhone"></span></li>
     <li><button id="settingsAdmin">Admin panel</button></li>
+    <li><span>App sounds</span><button id="settingsSoundBtn" type="button" aria-pressed="true">🔊 On</button></li>
+    <li><span>Test incoming call (demo)</span><span><button id="testVoiceCallBtn" type="button">📞 Voice</button> <button id="testVideoCallBtn" type="button">📹 Video</button></span></li>
     <li><span>Face ID / passkey</span><button id="faceIdBtn" type="button" aria-pressed="false">Enable</button></li>
     <li><span class="muted" id="faceIdStatus">Free device unlock (WebAuthn) where your phone supports it.</span></li>
     <li><span>2-step verification</span><button id="twoStepBtn" type="button">Set up</button></li>
@@ -317,7 +360,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

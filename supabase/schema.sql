@@ -147,3 +147,28 @@ alter table public.profiles add column if not exists last_name text;
 -- Username-or-email login looks up profiles.email by profiles.username.
 -- NOTE: profiles is public-read, so email/phone in profiles are readable via API;
 -- restrict those columns (separate private table / column privileges) before launch.
+
+-- ===== Inbox: messages + notifications (run in SQL editor) =====
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  receiver_id uuid not null references public.profiles(id) on delete cascade,
+  body text,
+  voice_url text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  kind text not null default 'system',
+  body text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.messages enable row level security;
+alter table public.notifications enable row level security;
+create policy "own messages read" on public.messages for select using (auth.uid() = sender_id or auth.uid() = receiver_id);
+create policy "own messages insert" on public.messages for insert with check (auth.uid() = sender_id);
+create policy "own notifications read" on public.notifications for select using (auth.uid() = user_id);
+create policy "own notifications update" on public.notifications for update using (auth.uid() = user_id);
+-- Optional realtime: alter publication supabase_realtime add table public.messages, public.notifications;

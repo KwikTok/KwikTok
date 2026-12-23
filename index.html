@@ -7,12 +7,14 @@
 <meta name="description" content="KwikTok: multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="icon" href="icons/icon.svg?v=22" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg?v=22">
+<link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=22" alt=""></div>
 <header id="topbar">
-  <div class="brand"><span class="k-badge" aria-hidden="true">K</span> KwikTok</div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=22" alt="" aria-hidden="true"><span class="brand-word">KwikTok</span></div>
   <nav class="tabs" role="tablist">
     <button class="tab" id="tabLive">LIVE</button>
     <button class="tab active" id="tabForYou" data-i18n="forYou">For You</button>
@@ -383,7 +385,7 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v21 · Dah-Master Studios</span></li>
+    <li><span>Version</span><span class="muted">KwikTok v22 · Dah-Master Studios</span></li>
     <li><span>About</span><span class="muted">Multilingual short-video &amp; LIVE app by Dah-Master Studios. dah one yah name</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -559,6 +561,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=22" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -595,7 +598,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

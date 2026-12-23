@@ -1,3 +1,4 @@
+const kwiktokSupabase = window.supabase && window.KWIKTOK_SUPABASE ? window.supabase.createClient(window.KWIKTOK_SUPABASE.url, window.KWIKTOK_SUPABASE.publishableKey) : null;
 "use strict";
 /* KwikTok — free-stack PWA. No build step, no dependencies.
    Seed videos are CC0 sample media for demo only; replace with real

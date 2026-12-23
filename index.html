@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <header id="topbar">
@@ -243,7 +243,9 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=9"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js?v=1"></script>
+<script src="app.js?v=10"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

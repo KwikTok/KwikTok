@@ -441,14 +441,16 @@ $("#speedBtn").addEventListener("click", () => {
   speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
   $("#speedLabel").textContent = speed + "x";
 });
-const BACKGROUNDS = [["No bg",""],["Sunset","linear-gradient(160deg,rgba(255,94,98,.45),rgba(255,195,113,.25))"],["Ocean","linear-gradient(160deg,rgba(0,119,182,.5),rgba(0,180,216,.2))"],["Neon","linear-gradient(160deg,rgba(114,9,183,.5),rgba(247,37,133,.3))"],["Gold","linear-gradient(160deg,rgba(212,175,55,.45),rgba(0,0,0,.15))"],["Jungle","linear-gradient(160deg,rgba(27,94,32,.5),rgba(156,204,101,.2))"]];
+const BACKGROUNDS = [["No bg",""],["Living room","linear-gradient(180deg,#f6d365,#b5651d 55%,#5b3413)"],["Balcony","linear-gradient(180deg,#87ceeb 0 45%,#f7c873 46% 60%,#8b5a2b 61%)"],["Forest","linear-gradient(180deg,#a8e063 0 35%,#2e7d32 36% 75%,#1b4332)"],["Disco neon","linear-gradient(160deg,#12002f,#7209b7 40%,#f72585 75%,#4cc9f0)"],["Beach","linear-gradient(180deg,#4cc9f0 0 40%,#ffe8a3 41% 70%,#f4a261)"],["City night","linear-gradient(180deg,#0b0b2a 0 55%,#23235f 56% 80%,#f72585)"],["Studio","linear-gradient(180deg,#3a3a4a,#14141f 70%)"],["Sunset","linear-gradient(160deg,rgba(255,94,98,.9),rgba(255,195,113,.9))"],["Ocean","linear-gradient(160deg,#0077b6,#00b4d8)"],["Gold","linear-gradient(160deg,#d4af37,#7a5c00)"],["Jungle","linear-gradient(160deg,#1b5e20,#9ccc65)"]];
 function buildFilterTray() {
   const tray = $("#filterTray"); tray.innerHTML = "";
   BACKGROUNDS.forEach(([name, bg]) => {
     const b = document.createElement("button"); b.textContent = "🌆 " + name;
-    b.addEventListener("click", () => { const o = $("#bgOverlay"); if (o) o.style.background = bg; });
+    b.addEventListener("click", () => { document.querySelectorAll(".bg-overlay").forEach((o) => { o.style.background = bg; o.style.backgroundSize = "cover"; o.style.backgroundPosition = "center"; o.style.mixBlendMode = bg ? "soft-light" : ""; o.style.opacity = bg ? "0.85" : "0"; }); });
     tray.appendChild(b);
   });
+  const up = document.createElement("button"); up.textContent = "🖼 Upload my background";
+  up.addEventListener("click", () => $("#bgUpload")?.click()); tray.appendChild(up);
   FILTERS.forEach(([name, css]) => {
     const b = document.createElement("button"); b.textContent = name;
     b.classList.toggle("on", currentFilter === css);
@@ -459,6 +461,7 @@ function buildFilterTray() {
 $("#filterBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = !$("#filterTray").hidden; $("#beautyTray").hidden = true; });
 $("#effectsBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = false; });
 document.querySelectorAll("[data-smooth]").forEach((b) => b.addEventListener("click", () => { smoothLevel = (smoothLevel + 1) % 4; b.textContent = smoothLevel ? "🧴 Smooth " + smoothLevel : "🧴 Smooth"; applyCameraLook(); }));
+$("#bgUpload")?.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); document.querySelectorAll(".bg-overlay").forEach((o) => { o.style.background = `url(${url}) center/cover no-repeat`; o.style.mixBlendMode = "soft-light"; o.style.opacity = "0.9"; }); });
 $("#smoothBtn")?.addEventListener("click", (e) => { smoothLevel = (smoothLevel + 1) % 4; e.currentTarget.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; e.currentTarget.classList.toggle("on", !!smoothLevel); applyCameraLook(); });
 $("#beautyBtn").addEventListener("click", () => { $("#beautyTray").hidden = !$("#beautyTray").hidden; $("#filterTray").hidden = true; });
 $("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); applyCameraLook(); });

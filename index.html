@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <header id="topbar">
@@ -56,7 +56,7 @@
 
 <section id="createView" class="camera-view" hidden>
   <video id="cameraPreview" autoplay playsinline muted></video>
-  <div id="bgOverlay" style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay"></div>
+  <div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0"></div>
   <span id="camQuality" class="record-timer" style="position:absolute;top:64px;left:16px"></span>
   <div id="cameraFallback" class="camera-fallback" hidden>
     <p>📷 Camera not available or permission denied.</p>
@@ -96,12 +96,13 @@
     </div>
     <p id="postStatus" role="status"></p>
   </div>
+<input type="file" id="bgUpload" accept="image/*" hidden>
 </section>
 
 <section id="liveSetupView" class="view" hidden>
   <button class="back-btn" data-back="create">←</button>
   <h2>Go LIVE</h2>
-  <video id="liveSetupPreview" autoplay playsinline muted class="live-preview"></video>
+  <div style="position:relative"><div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:14px"></div><video id="liveSetupPreview" autoplay playsinline muted class="live-preview"></video></div>
   <button class="primary" data-smooth>🧴 Smooth clean glow</button>
   <input type="text" id="liveTitle" placeholder="Live title — e.g. Dah-Master vibes 🔥" maxlength="80">
   <label class="file-label">Cover image <input type="file" id="liveCover" accept="image/*"></label>
@@ -113,6 +114,7 @@
 
 <section id="liveRoomView" class="camera-view" hidden>
   <video id="liveHostVideo" autoplay playsinline muted></video>
+  <div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0"></div>
   <button class="cam-tool" data-smooth style="position:absolute;right:16px;top:110px;z-index:5">🧴<span>Smooth</span></button>
   <div class="live-top">
     <div class="live-host"><div class="avatar" id="liveHostAvatar">D</div>
@@ -239,6 +241,6 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

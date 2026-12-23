@@ -345,3 +345,8 @@ button.primary{background:linear-gradient(90deg,#2f7bff,var(--violet),var(--pink
 #uploadProgress{width:100%;height:10px;accent-color:var(--pink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(max-width:520px){.brand-slogan{display:none}.wallet-cards{grid-template-columns:repeat(2,1fr)}.tabs{gap:0}.tab{padding:8px 6px;font-size:15px}}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+#topbar{padding-top:var(--sat)}#bottomNav{padding-bottom:var(--sab)}
+button,.chip,.back-btn,.ptab,.tab{min-height:40px}
+@media(min-width:900px){#feed{max-width:540px;margin-inline:auto;border-inline:1px solid var(--border)}}
+@media(max-width:430px){.brand-slogan{display:none}.brand-logo{width:32px;height:32px}#langSelect{max-width:96px}}

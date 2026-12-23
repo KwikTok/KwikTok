@@ -401,7 +401,7 @@ async function startCamera(target) {
   try {
     try {
       camStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: { facingMode: facing, width: { ideal: 2160 }, height: { ideal: 3840 }, frameRate: { ideal: 60 } },
         audio: true
       });
     } catch {
@@ -410,6 +410,8 @@ async function startCamera(target) {
     preview.srcObject = camStream;
     preview.muted = true; preview.playsInline = true;
     await preview.play().catch(() => {});
+    const tr = camStream.getVideoTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
+    const q = $("#camQuality"); if (q && st.width) q.textContent = st.width + "×" + st.height + (st.height >= 2160 ? " 4K" : st.height >= 1440 ? " 2K" : " HD");
     if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = true;
     applyCameraLook();
   } catch (err) {
@@ -438,8 +440,14 @@ $("#speedBtn").addEventListener("click", () => {
   speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
   $("#speedLabel").textContent = speed + "x";
 });
+const BACKGROUNDS = [["No bg",""],["Sunset","linear-gradient(160deg,rgba(255,94,98,.45),rgba(255,195,113,.25))"],["Ocean","linear-gradient(160deg,rgba(0,119,182,.5),rgba(0,180,216,.2))"],["Neon","linear-gradient(160deg,rgba(114,9,183,.5),rgba(247,37,133,.3))"],["Gold","linear-gradient(160deg,rgba(212,175,55,.45),rgba(0,0,0,.15))"],["Jungle","linear-gradient(160deg,rgba(27,94,32,.5),rgba(156,204,101,.2))"]];
 function buildFilterTray() {
   const tray = $("#filterTray"); tray.innerHTML = "";
+  BACKGROUNDS.forEach(([name, bg]) => {
+    const b = document.createElement("button"); b.textContent = "🌆 " + name;
+    b.addEventListener("click", () => { const o = $("#bgOverlay"); if (o) o.style.background = bg; });
+    tray.appendChild(b);
+  });
   FILTERS.forEach(([name, css]) => {
     const b = document.createElement("button"); b.textContent = name;
     b.classList.toggle("on", currentFilter === css);

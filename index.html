@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header id="topbar">
@@ -56,6 +56,8 @@
 
 <section id="createView" class="camera-view" hidden>
   <video id="cameraPreview" autoplay playsinline muted></video>
+  <div id="bgOverlay" style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay"></div>
+  <span id="camQuality" class="record-timer" style="position:absolute;top:64px;left:16px"></span>
   <div id="cameraFallback" class="camera-fallback" hidden>
     <p>📷 Camera not available or permission denied.</p>
     <p class="muted">Allow camera access, or upload a video instead.</p>
@@ -234,6 +236,6 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

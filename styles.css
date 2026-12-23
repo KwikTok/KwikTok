@@ -121,3 +121,5 @@ button.primary.big{width:100%;padding:16px;font-size:18px;background:#ff2e63}
 .badge{background:#ff2e63;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;position:absolute;margin:-18px 0 0 30px}
 #bottomNav button{position:relative}
 .sound-row button{flex:none}
+
+[hidden]{display:none!important}

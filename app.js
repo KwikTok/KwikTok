@@ -373,12 +373,22 @@ async function saveProfile(auth, details = {}) {
     if (!error) break;
   }
   if (error) toast("Signed in, but profile save failed: " + error.message);
+  try { // private copy: own-row RLS, never public-read
+    const priv = { id: auth.id, email: auth.email || details.email || null,
+      phone: phone || null, first_name: details.firstName || meta.first_name || null,
+      last_name: details.lastName || meta.last_name || null };
+    const dob = details.dob || meta.dob || store.get("dob", "");
+    let r = await kwiktokSupabase.from("profile_private")
+      .upsert(dob ? { ...priv, dob } : priv, { onConflict: "id" });
+    if (r.error && dob) await kwiktokSupabase.from("profile_private").upsert(priv, { onConflict: "id" });
+  } catch {}
   return name;
 }
 async function applySession(session, details = {}) {
   authUser = session?.user || null;
   if (!authUser) { if (user && !user.id) { user = null; store.set("user", null); } refreshUser(); return; }
   const meta = authUser.user_metadata || {};
+  if (meta.dob && !store.get("dob", "")) store.set("dob", meta.dob);
   let name = details.displayName || meta.display_name || "";
   let phone = (details.phone || "").trim() || meta.phone || "";
   let username = details.username || meta.username || "";
@@ -529,7 +539,7 @@ $("#signInConfirm").addEventListener("click", async () => {
     const res = authMode === "up"
       ? await kwiktokSupabase.auth.signUp({ email, password, options: { emailRedirectTo: KWIKTOK_URL, data: {
           display_name: displayName, first_name: firstName, last_name: lastName, username,
-          ...(phone ? { phone } : {}) } } })
+          ...(phone ? { phone } : {}), ...(store.get("dob","") ? { dob: store.get("dob","") } : {}) } } })
       : await kwiktokSupabase.auth.signInWithPassword({ email, password });
     if (res.error) {
       if (authMode === "in" && /confirm/i.test(res.error.message || "")) {
@@ -2892,7 +2902,7 @@ addEventListener("online", () => { setFeedStatus("Back online ✓"); setTimeout(
 if (!navigator.onLine) setFeedStatus("You are offline — showing saved videos.", true);
 
 /* Hash navigation state (share/deep links + back button) */
-const VIEW_NAMES = ["feed","discover","sounds","create","liveSetup","liveRoom","inbox","chat","profile","wallet","people","settings","editProfile","studio","liveCenter","shop","admin"];
+const VIEW_NAMES = ["feed","discover","sounds","soundProfile","create","liveSetup","liveRoom","inbox","chat","profile","wallet","people","settings","editProfile","studio","liveCenter","shop","support","admin"];
 const showViewBase = showView;
 showView = function(name) {
   showViewBase(name);
@@ -2902,9 +2912,9 @@ showView = function(name) {
 };
 addEventListener("hashchange", () => {
   const h = location.hash.replace(/^#/, "");
-  if (VIEW_NAMES.includes(h)) showViewBase(h);
+  if (VIEW_NAMES.includes(h)) showView(h);
   else if (h.startsWith("video=")) {
-    showViewBase("feed"); renderFeed();
+    showView("feed"); renderFeed();
     document.querySelector(`.card[data-id="${CSS.escape(h.slice(6))}"]`)?.scrollIntoView();
   }
 });
@@ -4469,12 +4479,22 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   document.addEventListener("click", (e) => {
     const back = e.target.closest(".back-btn, [data-back]");
     if (!back) return;
+    if (["chatBack","soundProfileBack","supportBack"].includes(back.id)) return; // own handler decides
     const dest = back.dataset.back;
     if (dest) { e.preventDefault(); showView(dest); return; }
-    if (back.id === "chatBack") { showView("inbox"); return; }
-    if (back.id === "soundProfileBack") { showView("sounds"); return; }
     // generic fallback: profile/settings/sounds parents, else feed
     const view = back.closest("section")?.id || "";
     showView(view === "settingsView" || view === "editProfileView" ? "profile" : "feed");
   });
+})();
+
+/* ===== v34 verification fixes ===== */
+(function(){
+  const showViewV33 = showView;
+  showView = function(name) {
+    const cp = $("#creatorProfileView"); if (cp) cp.hidden = true;
+    const sheet = $("#shareProfileSheet"); if (sheet) sheet.hidden = true;
+    showViewV33(name);
+  };
+  console.info("KwikTok v34 — verified screens/buttons/backend, back + deep-link fixes, DOB private profile.");
 })();

@@ -598,3 +598,23 @@ create policy "own repost insert" on public.reposts for insert with check (auth.
 drop policy if exists "own repost delete" on public.reposts;
 create policy "own repost delete" on public.reposts for delete using (auth.uid() = user_id);
 create index if not exists reposts_video_idx on public.reposts(video_id);
+
+-- ===== v34 verification (run in SQL editor; additive, no data deleted) =====
+-- DOB lives only in own-row profile_private (teen safety follows the account):
+alter table public.profile_private add column if not exists dob date;
+-- Fresh installs: videos.storage_path was NOT NULL in the original head but the
+-- app publishes with video_url; make it nullable where it exists (live DB has no such column):
+do $$ begin
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='videos' and column_name='storage_path') then
+    alter table public.videos alter column storage_path drop not null;
+  end if;
+end $$;
+-- Server-side teen guard: under-18 accounts cannot create Shop listings.
+-- Accounts with no DOB on file (existing founder) are unaffected.
+drop policy if exists "own products insert" on public.products;
+create policy "own products insert" on public.products for insert
+  with check (auth.uid() = seller_id and not exists (
+    select 1 from public.profile_private pp
+    where pp.id = auth.uid() and pp.dob is not null
+      and pp.dob > (current_date - interval '18 years')::date));

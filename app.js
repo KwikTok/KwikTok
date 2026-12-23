@@ -382,7 +382,7 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
 
 /* ===== Create camera (real getUserMedia + MediaRecorder) ===== */
 let camStream = null, facing = "user", flashOn = false, timerSecs = 0;
-let speed = 1, currentFilter = "none", beauty = 0;
+let speed = 1, currentFilter = "none", beauty = 0, smoothLevel = 0;
 let recorder = null, recordedChunks = [], recordedBlob = null, recordStart = 0, recordTick = null;
 const FILTERS = [
   ["None", "none"], ["Vivid", "saturate(1.6) contrast(1.1)"], ["Warm", "sepia(.45) saturate(1.3)"],
@@ -391,8 +391,9 @@ const FILTERS = [
 ];
 function applyCameraLook() {
   const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
+  const smoothCss = smoothLevel ? ` blur(${smoothLevel * 0.6}px) brightness(${1 + smoothLevel * 0.05}) contrast(${1 - smoothLevel * 0.04}) saturate(${1 + smoothLevel * 0.08})` : "";
   ["#cameraPreview", "#liveSetupPreview", "#liveHostVideo"].forEach((sel) => {
-    const el = $(sel); if (el) el.style.filter = (currentFilter === "none" ? "" : currentFilter) + beautyCss;
+    const el = $(sel); if (el) el.style.filter = (currentFilter === "none" ? "" : currentFilter) + beautyCss + smoothCss;
   });
 }
 async function startCamera(target) {
@@ -457,6 +458,7 @@ function buildFilterTray() {
 }
 $("#filterBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = !$("#filterTray").hidden; $("#beautyTray").hidden = true; });
 $("#effectsBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = false; });
+$("#smoothBtn")?.addEventListener("click", (e) => { smoothLevel = (smoothLevel + 1) % 4; e.currentTarget.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; e.currentTarget.classList.toggle("on", !!smoothLevel); applyCameraLook(); });
 $("#beautyBtn").addEventListener("click", () => { $("#beautyTray").hidden = !$("#beautyTray").hidden; $("#filterTray").hidden = true; });
 $("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); applyCameraLook(); });
 $("#uploadBtn").addEventListener("click", () => $("#uploadInput").click());

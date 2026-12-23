@@ -223,6 +223,11 @@ function refreshUser() {
   $("#signInBtn").hidden = !!user;
   $("#signOutBtn").hidden = !user;
   if (user) $("#profileName").textContent = user.name;
+  const phone = user?.phone || "";
+  $("#profilePhone").hidden = !phone;
+  $("#profilePhone").textContent = phone ? "📱 " + phone : "";
+  $("#settingsPhoneRow").hidden = !phone;
+  $("#settingsPhone").textContent = phone;
   updateStats();
 }
 function updateStats() {
@@ -242,49 +247,66 @@ $("#signInToggle").addEventListener("click", () => {
   $("#signInPassword").autocomplete = authMode === "in" ? "current-password" : "new-password";
   $("#signInStatus").textContent = "";
 });
-async function saveProfile(auth, displayName) {
+$("#signInUsePhone").addEventListener("click", () => {
+  const note = $("#signInPhoneNote");
+  note.hidden = !note.hidden;
+  $("#signInUsePhone").setAttribute("aria-pressed", String(!note.hidden));
+  if (!note.hidden) $("#signInPhone").focus();
+});
+async function saveProfile(auth, displayName, phone) {
   if (!kwiktokSupabase || !auth) return;
   const name = displayName || auth.user_metadata?.display_name || (auth.email || "KwikTok user").split("@")[0];
   const username = (name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "kwiktok") + "-" + auth.id.slice(0, 6);
-  const { error } = await kwiktokSupabase.from("profiles")
-    .upsert({ id: auth.id, username, display_name: name }, { onConflict: "id" });
+  const row = { id: auth.id, username, display_name: name };
+  let { error } = await kwiktokSupabase.from("profiles")
+    .upsert(phone ? { ...row, phone } : row, { onConflict: "id" });
+  if (error && phone) {
+    // profiles.phone may not exist yet — retry without it so sign-in still works.
+    ({ error } = await kwiktokSupabase.from("profiles").upsert(row, { onConflict: "id" }));
+    if (!error) toast("Phone saved on this phone — online phone column not ready yet.");
+  }
   if (error) toast("Signed in, but profile save failed: " + error.message);
   return name;
 }
-async function applySession(session, displayName) {
+async function applySession(session, displayName, phoneInput) {
   authUser = session?.user || null;
   if (!authUser) { if (user && !user.id) { user = null; store.set("user", null); } refreshUser(); return; }
   let name = displayName || authUser.user_metadata?.display_name || "";
+  let phone = (phoneInput || "").trim() || authUser.user_metadata?.phone || "";
   try {
-    const { data } = await kwiktokSupabase.from("profiles").select("display_name").eq("id", authUser.id).maybeSingle();
+    let { data, error } = await kwiktokSupabase.from("profiles").select("display_name,phone").eq("id", authUser.id).maybeSingle();
+    if (error) ({ data } = await kwiktokSupabase.from("profiles").select("display_name").eq("id", authUser.id).maybeSingle());
     if (data?.display_name) name = data.display_name;
-    else name = await saveProfile(authUser, name) || name;
+    if (!phone && data?.phone) phone = data.phone;
+    if (!data?.display_name || phoneInput) name = await saveProfile(authUser, name, phone) || name;
   } catch {}
-  user = { id: authUser.id, email: authUser.email, name: name || "KwikTok user" };
+  user = { id: authUser.id, email: authUser.email, name: name || "KwikTok user", phone };
   store.set("user", user); refreshUser();
 }
 $("#signInConfirm").addEventListener("click", async () => {
   const name = $("#signInName").value.trim();
+  const phone = $("#signInPhone").value.trim();
   const email = $("#signInEmail").value.trim();
   const password = $("#signInPassword").value;
   const status = $("#signInStatus");
   if (!kwiktokSupabase) { // CDN/offline fallback: local-only session
-    user = { name: name || "KwikTok user" }; store.set("user", user);
+    user = { name: name || "KwikTok user", phone }; store.set("user", user);
     $("#signInPrompt").hidden = true; refreshUser();
     toast("Backend unreachable — signed in on this phone only.");
     if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
     return;
   }
+  if (phone && phone.replace(/\D/g, "").length < 7) { status.textContent = "Check the phone number, or leave it empty."; return; }
   if (!email || !password) { status.textContent = "Enter your email and password."; return; }
   if (authMode === "up" && password.length < 6) { status.textContent = "Password needs at least 6 characters."; return; }
   const btn = $("#signInConfirm"); btn.disabled = true; status.textContent = "Please wait…";
   try {
     const res = authMode === "up"
-      ? await kwiktokSupabase.auth.signUp({ email, password, options: { data: { display_name: name || email.split("@")[0] } } })
+      ? await kwiktokSupabase.auth.signUp({ email, password, options: { data: { display_name: name || email.split("@")[0], ...(phone ? { phone } : {}) } } })
       : await kwiktokSupabase.auth.signInWithPassword({ email, password });
     if (res.error) throw res.error;
     if (!res.data.session) { status.textContent = "Account created — check your email to confirm, then sign in."; toast("Check your email to confirm your account."); return; }
-    await applySession(res.data.session, name);
+    await applySession(res.data.session, name, phone);
     $("#signInPrompt").hidden = true; status.textContent = "";
     toast("Welcome, " + user.name + " 🎉");
     if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }

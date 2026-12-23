@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <header id="topbar">
@@ -90,8 +90,11 @@
   <div id="postPanel" class="post-panel" hidden>
     <video id="recordedPreview" controls playsinline loop></video>
     <input type="text" id="postCaption" placeholder="Describe your video #kwiktok">
+    <label class="muted small">Who can watch
+      <select id="postVisibility"><option value="public">🌍 Public</option><option value="private">🔒 Private (only me)</option></select></label>
     <div class="row">
       <button id="discardBtn">Discard</button>
+      <button id="saveDraftBtn" type="button">💾 Save draft</button>
       <button id="postBtn" class="primary" data-i18n="publish">Publish</button>
     </div>
     <p id="postStatus" role="status"></p>
@@ -118,7 +121,7 @@
   <button class="cam-tool" data-smooth style="position:absolute;right:16px;top:110px;z-index:5">🧴<span>Smooth</span></button>
   <div class="live-top">
     <div class="live-host"><div class="avatar" id="liveHostAvatar">D</div>
-      <div><strong id="liveHostName">it's Davincci</strong> <span class="k-badge small">K</span>
+      <div><strong id="liveHostName">it's Davincci</strong> <span id="liveHostBadge"></span>
       <div class="muted small" id="liveRoomTitle"></div></div>
     </div>
     <span class="live-badge">LIVE</span>
@@ -198,11 +201,16 @@
 
 <section id="profileView" class="view" hidden>
   <div class="profile-head">
-    <div class="avatar big" id="profileAvatar">D</div>
-    <div>
-      <h2><span id="profileName">it's Davincci</span> <span class="k-badge small" title="Verified">K</span></h2>
-      <p class="muted">@itsdavincci · Dah-Master Studios</p>
+    <button class="avatar big avatar-btn" id="profileAvatar" aria-label="Change profile picture">D</button>
+    <input type="file" id="avatarInput" accept="image/*" hidden>
+    <div class="grow">
+      <h2><span id="profileName">Guest</span> <span id="profileBadge"></span></h2>
+      <p class="muted" id="profileHandle">@kwiktok</p>
+      <p id="profileStatus" class="profile-status" hidden></p>
+      <p id="profileBio" hidden></p>
+      <p><a id="profileLink" target="_blank" rel="noopener" hidden></a></p>
       <p class="muted" id="profilePhone" hidden></p>
+      <p class="muted small" id="profilePrivateNote" hidden>🔒 Private account</p>
     </div>
     <button class="cam-btn dark" id="settingsBtn" aria-label="Settings">⚙</button>
   </div>
@@ -211,17 +219,45 @@
     <div><strong id="statFollowers">0</strong><span data-i18n="followers">Followers</span></div>
     <div><strong id="statLikes">0</strong><span data-i18n="likes">Likes</span></div>
   </div>
-  <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin:10px 0">
+  <div class="row wrap-row">
+    <button id="editProfileBtn" class="primary">✏️ Edit profile</button>
+    <button id="shareProfileBtn" class="chip">↗ Share profile</button>
+    <button id="qrProfileBtn" class="chip">▦ QR code</button>
+  </div>
+  <div id="profileQr" class="qr-box" hidden>
+    <img id="profileQrImg" alt="Profile QR code" width="180" height="180">
+    <p class="muted small" id="profileQrUrl"></p>
+    <button id="copyProfileLinkBtn" class="chip" type="button">🔗 Copy profile link</button>
+  </div>
+  <div class="row wrap-row">
+    <button id="profileRecordBtn" class="primary">🎥 Record video</button>
+    <button id="profileUploadBtn" class="primary">⬆️ Upload video</button>
+    <input type="file" id="profileUploadInput" accept="video/*" hidden>
+  </div>
+  <div class="row wrap-row">
+    <button id="studioBtn" class="primary">🎬 Creator Studio</button>
+    <button id="liveCenterBtn" class="primary">🔴 LIVE Center</button>
     <button id="walletBtn" class="primary">👛 Wallet · <span id="walletCoinsMini">0</span> coins</button>
     <button id="peopleBtn" class="primary">👥 Following / Followers / Friends</button>
+    <button id="shopBtn" class="primary">🛍️ Shop &amp; orders</button>
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <button id="signOutBtn" hidden data-i18n="signOut">Sign out</button>
-  <div class="profile-tabs">
+  <div class="profile-tabs scroll-tabs">
     <button class="ptab active" data-ptab="videos">▦ Videos</button>
     <button class="ptab" data-ptab="liked">❤️ Liked</button>
+    <button class="ptab" data-ptab="saved">🔖 Saved</button>
+    <button class="ptab" data-ptab="private">🔒 Private</button>
+    <button class="ptab" data-ptab="drafts">💾 Drafts</button>
+    <button class="ptab" data-ptab="playlists">🎞️ Playlists</button>
+  </div>
+  <div id="playlistTools" hidden>
+    <div class="row wrap-row"><input type="text" id="playlistName" placeholder="New playlist name" maxlength="60">
+    <button id="createPlaylistBtn" class="primary" type="button">Create playlist</button></div>
+    <div id="playlistList"></div>
   </div>
   <div id="profileGrid" class="grid"></div>
+  <p class="muted small" id="profileGridNote"></p>
   <nav class="policy-links">
     <a href="child-safety-standards.html">Child Safety Standards</a>
     <a href="privacy-policy.html">Privacy Policy</a>
@@ -278,10 +314,48 @@
     <li><span class="muted" id="faceIdStatus">Free device unlock (WebAuthn) where your phone supports it.</span></li>
     <li><span>2-step verification</span><button id="twoStepBtn" type="button">Set up</button></li>
     <li><span class="muted" id="twoStepStatus">Free authenticator app code (TOTP). No SMS, no paid provider.</span></li>
-    <li><a href="privacy-policy.html">Privacy Policy</a></li>
+    <li><button id="settingsEditProfile" type="button">✏️ Edit profile</button></li>
+    <li><span>🔒 Private account</span><button id="privateToggleBtn" type="button" aria-pressed="false">Off</button></li>
+    <li><button id="settingsStudio" type="button">🎬 Creator Studio</button></li>
+    <li><button id="settingsLiveCenter" type="button">🔴 LIVE Center</button></li>
+    <li><button id="settingsWallet" type="button">👛 Wallet &amp; gifts</button></li>
+    <li><button id="settingsShop" type="button">🛍️ Shop &amp; orders</button></li>
+  </ul>
+  <h3>🔔 Notifications</h3>
+  <ul class="list settings-list" id="notifSettings"></ul>
+  <h3>🛡️ Privacy &amp; safety</h3>
+  <ul class="list settings-list">
+    <li><span>Blocked accounts</span><span class="muted" id="blockedCount">0</span></li>
+  </ul>
+  <ul class="list" id="blockedList"></ul>
+  <h3>🎯 Content preferences</h3>
+  <ul class="list settings-list">
+    <li><span>Language</span><select id="settingsLangSelect" aria-label="Content language"></select></li>
+    <li><span>Reduce motion</span><button id="reduceMotionBtn" type="button" aria-pressed="false">Off</button></li>
+  </ul>
+  <p class="muted small">Interests (saved on this phone, shapes nothing until recommendations connect):</p>
+  <div class="chip-row" id="interestChips"></div>
+  <h3>💾 Storage &amp; about</h3>
+  <ul class="list settings-list">
+    <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
+    <li><span>Version</span><span class="muted">KwikTok v20 · Dah-Master Studios</span></li>
+    <li><span>About</span><span class="muted">Multilingual short-video &amp; LIVE app by Dah-Master Studios. dah one yah name</span></li>
+    <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
+  </ul>
+  <h3>📜 Policies</h3>
+  <ul class="list settings-list">
     <li><a href="child-safety-standards.html">Child Safety Standards</a></li>
+    <li><a href="privacy-policy.html">Privacy Policy</a></li>
+    <li><a href="terms.html">Terms of Service</a></li>
+    <li><a href="guidelines.html">Community Guidelines</a></li>
+    <li><a href="contact.html">Contact</a></li>
     <li><a href="delete-account.html">Delete account</a></li>
-    <li><span>Version</span><span class="muted">KwikTok PWA 1.0 · Dah-Master Studios</span></li>
+  </ul>
+  <h3>👤 Account</h3>
+  <ul class="list settings-list">
+    <li><button id="switchAccountBtn" type="button">🔄 Switch / add account</button></li>
+    <li><button id="settingsSignOutBtn" type="button">Sign out</button></li>
+  </ul>
   </ul>
   <div id="twoStepSetup" hidden>
     <p class="muted">Scan with your authenticator app, or enter the secret key, then type the 6-digit code.</p>
@@ -290,6 +364,68 @@
     <input type="text" id="twoStepCode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
     <button id="twoStepVerify" class="primary" type="button">Verify 2-step</button>
   </div>
+</section>
+
+<section id="editProfileView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>✏️ Edit profile</h2>
+  <div class="profile-head"><button class="avatar big avatar-btn" id="editAvatar" aria-label="Change profile picture">D</button>
+  <div><button id="editAvatarBtn" class="primary" type="button">📷 Change picture</button>
+  <p class="muted small">Uploads to your KwikTok storage when signed in.</p></div></div>
+  <label>Name<input type="text" id="editName" maxlength="60" placeholder="Display name"></label>
+  <label>Username<input type="text" id="editUsername" maxlength="30" placeholder="username" autocapitalize="none"></label>
+  <label>Status<input type="text" id="editStatus" maxlength="80" placeholder="e.g. 🔥 New music soon"></label>
+  <label>Bio<textarea id="editBio" maxlength="300" rows="3" placeholder="Tell people about you"></textarea></label>
+  <label>Link<input type="url" id="editLink" maxlength="200" placeholder="https://your-link.com"></label>
+  <div class="row wrap-row"><span>🔒 Private account</span><button id="editPrivateBtn" type="button" aria-pressed="false">Off</button></div>
+  <p class="muted small">Private is saved to your profile when the backend column is ready, and always on this phone. Full private-account enforcement connects with the backend step.</p>
+  <button id="saveProfileBtn" class="primary big" type="button">Save profile</button>
+  <p id="editProfileStatus" role="status"></p>
+</section>
+
+<section id="studioView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>🎬 Creator Studio</h2>
+  <p class="muted">Real numbers from your KwikTok account. No fake analytics — views appear when view counting connects.</p>
+  <div class="wallet-cards">
+    <div class="wallet-card"><span>🎥 Videos</span><strong id="studioVideos">0</strong><small>Published by you</small></div>
+    <div class="wallet-card"><span>👥 Followers</span><strong id="studioFollowers">0</strong><small>Real follows</small></div>
+    <div class="wallet-card"><span>❤️ Likes received</span><strong id="studioLikes">0</strong><small>On your videos</small></div>
+    <div class="wallet-card"><span>➡️ Following</span><strong id="studioFollowing">0</strong><small>Accounts you follow</small></div>
+    <div class="wallet-card"><span>👁 Views</span><strong>—</strong><small>Connects with view counting</small></div>
+    <div class="wallet-card"><span>💎 Diamonds</span><strong id="studioDiamonds">0</strong><small>From LIVE gifts</small></div>
+  </div>
+  <h3>📊 Likes per video</h3><div id="studioChart"></div>
+  <h3>⚡ Creator tools</h3>
+  <div class="row wrap-row">
+    <button id="studioRecordBtn" class="primary" type="button">🎥 Record</button>
+    <button id="studioUploadBtn" class="primary" type="button">⬆️ Upload</button>
+    <button id="studioLiveBtn" class="primary" type="button">🔴 Go LIVE</button>
+    <button id="studioWalletBtn" class="primary" type="button">👛 Wallet &amp; gifts</button>
+  </div>
+  <button class="primary big" type="button" disabled title="Needs payment provider">🚀 Promote — opens with payment provider</button>
+  <p class="muted small" id="studioNote"></p>
+</section>
+
+<section id="liveCenterView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>🔴 LIVE Center</h2>
+  <p class="muted">Your camera, Smooth filter, backgrounds, gifts and host controls are real on this device. Broadcasting to other people connects with the streaming backend — no fake viewers.</p>
+  <div class="row wrap-row">
+    <button id="liveCenterGoBtn" class="primary" type="button">🔴 Go LIVE</button>
+    <button id="liveCenterWalletBtn" class="primary" type="button">🎁 Gifts &amp; wallet</button>
+  </div>
+  <h3>LIVE settings (this phone)</h3>
+  <ul class="list settings-list" id="liveSettings"></ul>
+</section>
+
+<section id="shopView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>🛍️ Shop &amp; orders</h2>
+  <p class="muted">KwikTok Shop opens when Dah-Master Studios connects sellers and a payment provider. No fake products, no fake orders.</p>
+  <h3>📦 Your orders</h3>
+  <ul class="list"><li><span class="muted">No orders yet — shopping is not open yet.</span></li></ul>
+  <button class="primary big" type="button" disabled>🛒 Shop — opens with payment provider</button>
 </section>
 
 <section id="adminView" class="view" hidden>
@@ -368,7 +504,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

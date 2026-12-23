@@ -240,3 +240,24 @@ input,select{outline:none}input:focus,select:focus{border-color:var(--accent)!im
 .incoming-actions button span{font-size:12px;font-weight:800}
 .call-decline{background:#e0245e;transform:rotate(135deg)}.call-decline span{transform:rotate(-135deg)}
 .call-accept{background:#22c55e;animation:ringPulse 1.1s ease-in-out infinite}
+
+/* v20 profile/settings/studio */
+.founder-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#ffd700,#ff8a00);color:#231400;font-weight:900;font-size:12px;padding:3px 9px;border-radius:999px;box-shadow:0 4px 16px rgba(255,170,0,.45);vertical-align:middle}
+.avatar-btn{border:2px solid var(--border);cursor:pointer;overflow:hidden;padding:0;background-size:cover;background-position:center}
+.wrap-row{justify-content:flex-start;flex-wrap:wrap;margin:10px 0;gap:8px}
+.grow{flex:1;min-width:0}
+.profile-status{font-weight:700}
+.scroll-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+.scroll-tabs .ptab{flex:none}
+.qr-box{text-align:center;background:#fff;color:#111;border-radius:16px;padding:16px;margin:12px 0}
+.qr-box .muted{color:#444}
+.view textarea,.view select{width:100%;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
+.view label{display:block;margin-top:8px}
+.tile .pin-btn{position:absolute;top:6px;right:6px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:4px 8px;font-size:12px;cursor:pointer}
+.tile .tile-badge{position:absolute;left:8px;top:8px;color:#fff;font-size:12px;text-shadow:0 1px 4px #000}
+.chart-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.chart-row .bar{height:14px;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--violet),var(--accent));min-width:4px}
+.chart-row .cap{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toggle-on{background:linear-gradient(135deg,var(--accent2),var(--violet))!important;color:#fff!important;border-radius:999px;padding:4px 12px!important}
+.playlist-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+body.reduce-motion *{animation:none!important;transition:none!important}

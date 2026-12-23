@@ -172,3 +172,21 @@ create policy "own messages insert" on public.messages for insert with check (au
 create policy "own notifications read" on public.notifications for select using (auth.uid() = user_id);
 create policy "own notifications update" on public.notifications for update using (auth.uid() = user_id);
 -- Optional realtime: alter publication supabase_realtime add table public.messages, public.notifications;
+
+-- ===== v20 profile/settings (run in SQL editor; app degrades gracefully until then) =====
+alter table public.profiles add column if not exists bio text;
+alter table public.profiles add column if not exists status text;
+alter table public.profiles add column if not exists link text;
+alter table public.profiles add column if not exists is_private boolean not null default false;
+-- avatar_url already exists. Verified blue-K is computed in-app: followers >= 5000.
+-- Founder badge is app-side for the founder account only (kwiktokapp@gmail.com / @kwiktokfounder).
+create table if not exists public.saved_videos (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  video_id uuid not null references public.videos(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, video_id)
+);
+alter table public.saved_videos enable row level security;
+create policy "own saved read" on public.saved_videos for select using (auth.uid() = user_id);
+create policy "own saved insert" on public.saved_videos for insert with check (auth.uid() = user_id);
+create policy "own saved delete" on public.saved_videos for delete using (auth.uid() = user_id);

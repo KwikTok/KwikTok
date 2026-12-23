@@ -222,7 +222,7 @@ $("#commentForm").addEventListener("submit", (e) => {
   });
 });
 
-/* Sign-in (real Supabase Auth, free tier) */
+/* Sign-in (real KwikTok account, free tier) */
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
   $("#signOutBtn").hidden = !user;
@@ -244,9 +244,11 @@ $("#signOutBtn").addEventListener("click", async () => {
   try { if (kwiktokSupabase) await kwiktokSupabase.auth.signOut(); } catch {}
   authUser = null; user = null; store.set("user", null); refreshUser(); toast("Signed out.");
 });
-$("#signInCancel").addEventListener("click", () => { $("#signInPrompt").hidden = true; pendingAction = null; });
+$("#signInCancel").addEventListener("click", () => { $("#signInPrompt").hidden = true; pendingAction = null; hideOtp(); });
 function setAuthMode(mode) {
   authMode = mode;
+  hideOtp();
+  $("#emailCodeBtn").hidden = mode !== "in";
   const up = mode === "up";
   ["#signInFirstName", "#signInLastName", "#signInUsername", "#signInPhone", "#signInPasswordConfirm"]
     .forEach((id) => { $(id).hidden = !up; });
@@ -304,6 +306,91 @@ async function applySession(session, details = {}) {
   user = { id: authUser.id, email: authUser.email, name: name || "KwikTok user", phone, username };
   store.set("user", user); refreshUser(); refreshSecurity();
 }
+
+/* Email code verification (KwikTok code, no link needed) */
+const KWIKTOK_URL = "https://kwiktok.github.io/KwikTok/";
+let pendingOtp = null;
+function hideOtp() {
+  pendingOtp = null;
+  const sec = $("#otpSection"); if (sec) sec.hidden = true;
+  const code = $("#otpCode"); if (code) code.value = "";
+}
+function showOtp(email, type, details = {}) {
+  pendingOtp = { email, type, details };
+  $("#otpEmailLabel").textContent = email;
+  $("#otpSection").hidden = false;
+  $("#signInStatus").textContent = "Enter the 6-digit code from your KwikTok email.";
+  setTimeout(() => $("#otpCode").focus(), 50);
+}
+async function finishSignIn(session, details = {}) {
+  await applySession(session, details);
+  hideOtp();
+  $("#signInPrompt").hidden = true; $("#signInStatus").textContent = "";
+  toast("Welcome, " + user.name + " 🎉");
+  if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+}
+$("#otpBack").addEventListener("click", () => { hideOtp(); $("#signInStatus").textContent = ""; $("#signInEmail").focus(); });
+$("#otpVerify").addEventListener("click", async () => {
+  const status = $("#signInStatus"), btn = $("#otpVerify");
+  const token = $("#otpCode").value.replace(/\D/g, "");
+  if (!pendingOtp) { status.textContent = "Request a new KwikTok code first."; return; }
+  if (token.length !== 6) { status.textContent = "Enter the 6-digit code from your email."; return; }
+  if (!kwiktokSupabase) { status.textContent = "KwikTok is unreachable right now. Try again."; return; }
+  btn.disabled = true; status.textContent = "Checking your code…";
+  try {
+    const { data, error } = await kwiktokSupabase.auth.verifyOtp({ email: pendingOtp.email, token, type: pendingOtp.type });
+    if (error) throw error;
+    if (!data.session) throw new Error("Code accepted, but no session. Sign in with your password.");
+    await finishSignIn(data.session, pendingOtp.details || {});
+  } catch (e) {
+    status.textContent = "Code did not work: " + (e.message || e) + " Check the code or tap Resend code.";
+  } finally { btn.disabled = false; }
+});
+$("#otpResend").addEventListener("click", async () => {
+  const status = $("#signInStatus"), btn = $("#otpResend");
+  if (!pendingOtp || !kwiktokSupabase) { status.textContent = "Request a new KwikTok code first."; return; }
+  btn.disabled = true; status.textContent = "Sending a new code…";
+  try {
+    const res = pendingOtp.type === "signup"
+      ? await kwiktokSupabase.auth.resend({ type: "signup", email: pendingOtp.email, options: { emailRedirectTo: KWIKTOK_URL } })
+      : await kwiktokSupabase.auth.signInWithOtp({ email: pendingOtp.email, options: { shouldCreateUser: false, emailRedirectTo: KWIKTOK_URL } });
+    if (res.error) {
+      if (authMode === "in" && /confirm/i.test(res.error.message || "")) {
+        showOtp(email, "signup", {});
+        toast("Confirm your KwikTok account with the email code 📧");
+        return;
+      }
+      throw res.error;
+    }
+    status.textContent = "New KwikTok code sent to " + pendingOtp.email + ".";
+    toast("New code sent 📧");
+  } catch (e) {
+    status.textContent = "Could not resend: " + (e.message || e);
+  } finally { btn.disabled = false; }
+});
+$("#emailCodeBtn").addEventListener("click", async () => {
+  const status = $("#signInStatus"), btn = $("#emailCodeBtn");
+  const identifier = $("#signInEmail").value.trim();
+  if (!kwiktokSupabase) { status.textContent = "KwikTok is unreachable right now. Try again."; return; }
+  if (!identifier) { status.textContent = "Enter your username or email first, then tap Email me a code."; return; }
+  btn.disabled = true; status.textContent = "Sending your KwikTok code…";
+  try {
+    let email = identifier;
+    if (!identifier.includes("@")) {
+      const { data, error } = await kwiktokSupabase.from("profiles")
+        .select("email").eq("username", identifier.toLowerCase().replace(/^@/, "")).maybeSingle();
+      if (error || !data?.email) throw new Error("Username not found. Try your email instead.");
+      email = data.email;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Enter a valid email.");
+    const { error } = await kwiktokSupabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: KWIKTOK_URL } });
+    if (error) throw error;
+    showOtp(email, "email", {});
+    toast("KwikTok code sent 📧");
+  } catch (e) {
+    status.textContent = e.message || "Could not send a code. Try again.";
+  } finally { btn.disabled = false; }
+});
 $("#signInConfirm").addEventListener("click", async () => {
   const firstName = $("#signInFirstName").value.trim();
   const lastName = $("#signInLastName").value.trim();
@@ -340,23 +427,27 @@ $("#signInConfirm").addEventListener("click", async () => {
     }
     const details = { firstName, lastName, username, phone, email, displayName };
     const res = authMode === "up"
-      ? await kwiktokSupabase.auth.signUp({ email, password, options: { data: {
+      ? await kwiktokSupabase.auth.signUp({ email, password, options: { emailRedirectTo: KWIKTOK_URL, data: {
           display_name: displayName, first_name: firstName, last_name: lastName, username,
           ...(phone ? { phone } : {}) } } })
       : await kwiktokSupabase.auth.signInWithPassword({ email, password });
-    if (res.error) throw res.error;
-    if (!res.data.session) { status.textContent = "Account created — check your email to confirm, then sign in."; toast("Check your email to confirm your account."); return; }
-    await applySession(res.data.session, authMode === "up" ? details : {});
-    $("#signInPrompt").hidden = true; status.textContent = "";
-    toast("Welcome, " + user.name + " 🎉");
-    if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+    if (res.error) {
+      if (authMode === "in" && /confirm/i.test(res.error.message || "")) {
+        showOtp(email, "signup", {});
+        toast("Confirm your KwikTok account with the email code 📧");
+        return;
+      }
+      throw res.error;
+    }
+    if (!res.data.session) { showOtp(email, "signup", details); toast("KwikTok code sent to your email 📧"); return; }
+    await finishSignIn(res.data.session, authMode === "up" ? details : {});
   } catch (e) {
     status.textContent = e.message || "Sign-in failed. Try again.";
     toast("Sign-in failed: " + (e.message || e));
   } finally { btn.disabled = false; }
 });
 
-/* Security settings: Face ID/passkey (WebAuthn) + 2-step (Supabase MFA TOTP), free */
+/* Security settings: Face ID/passkey (WebAuthn) + 2-step (authenticator TOTP), free */
 let mfaFactorId = null;
 function refreshSecurity() {
   const hasPasskey = !!store.get("passkey", null);
@@ -1093,7 +1184,7 @@ $("#inboxSoundBtn")?.addEventListener("click", toggleSound);
 $("#settingsSoundBtn")?.addEventListener("click", toggleSound);
 refreshSoundButtons();
 
-/* Notifications: local + Supabase notifications table when present */
+/* Notifications: local + backend notifications table when present */
 let localNotifs = store.get("notifications", []);
 let remoteNotifs = [];
 function allNotifs() {

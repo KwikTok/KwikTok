@@ -289,7 +289,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=22#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=23#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;

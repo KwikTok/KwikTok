@@ -612,8 +612,10 @@ refreshSecurity();
 async function loadRemoteVideos() {
   if (!kwiktokSupabase) return;
   try {
-    const { data, error } = await kwiktokSupabase.from("videos")
-      .select("id,author_id,title,video_url,created_at").order("created_at", { ascending: false }).limit(50);
+    let { data, error } = await kwiktokSupabase.from("videos")
+      .select("id,author_id,title,video_url,created_at,allow_download").order("created_at", { ascending: false }).limit(50);
+    if (error) ({ data, error } = await kwiktokSupabase.from("videos")
+      .select("id,author_id,title,video_url,created_at").order("created_at", { ascending: false }).limit(50));
     if (error) throw error;
     if (!data?.length) return; // keep seed videos
     const authorIds = [...new Set(data.map((v) => v.author_id).filter(Boolean))];
@@ -630,7 +632,7 @@ async function loadRemoteVideos() {
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
       email: byId[v.author_id]?.email || "", avatarUrl: byId[v.author_id]?.avatar_url || "",
-      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0
+      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false
     }));
     if (remoteVideos.length) renderFeed();
   } catch (e) { toast("Could not load online videos — showing seed videos."); }
@@ -812,12 +814,41 @@ $("#tabLive").addEventListener("click", () => requireSignIn(() => { showView("li
 
 /* ===== Share sheet / Duet / Stitch / Report / Block ===== */
 let shareVideo = null;
-function openShare(v) { shareVideo = v; $("#shareStatus").textContent = ""; $("#shareSheet").hidden = false; }
+function canDownloadVideo(v) {
+  if (!v) return false;
+  const mine = v.mine || (authUser && v.authorId === authUser.id) ||
+    (user?.username && v.author === user.username.toLowerCase());
+  return mine || v.allowDownload !== false;
+}
+async function downloadVideoFile(v) {
+  const ext = (v.src.split("?")[0].split(".").pop() || "mp4").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "mp4";
+  const name = "kwiktok-" + (v.author || "video") + "-" + String(v.id).slice(0, 8) + "." + ext;
+  try {
+    $("#shareStatus").textContent = "Downloading…";
+    const res = await fetch(v.src);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("#shareStatus").textContent = "Downloaded ⬇ " + name;
+  } catch {
+    window.open(v.src, "_blank");
+    $("#shareStatus").textContent = "Opened the video file — use your browser Save/Download.";
+  }
+}
+function openShare(v) {
+  shareVideo = v; $("#shareStatus").textContent = "";
+  $("#shareDownloadBtn").hidden = !canDownloadVideo(v);
+  $("#shareSheet").hidden = false;
+}
 $("#shareClose").addEventListener("click", () => { $("#shareSheet").hidden = true; });
 document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("click", async () => {
   const url = location.href.split("#")[0] + "#video=" + (shareVideo ? shareVideo.id : "");
   const kind = b.dataset.share;
-  if (kind === "copy") {
+  if (kind === "download") { if (canDownloadVideo(shareVideo)) await downloadVideoFile(shareVideo); }
+  else if (kind === "copy") {
     try { await navigator.clipboard.writeText(url); $("#shareStatus").textContent = "Link copied."; }
     catch { $("#shareStatus").textContent = url; }
   } else if (kind === "whatsapp") window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank");
@@ -1226,6 +1257,18 @@ $("#bgUpload")?.addEventListener("change", (e) => {
   img.src = URL.createObjectURL(f);
 });
 syncSmoothLabels();
+let allowDownloadDefault = store.get("allowDownloadDefault", true) !== false;
+function syncDownloadDefault() {
+  const b = $("#downloadDefaultBtn");
+  if (b) { b.textContent = allowDownloadDefault ? "On" : "Off"; b.setAttribute("aria-pressed", String(allowDownloadDefault)); }
+  const cb = $("#postAllowDownload"); if (cb && $("#postPanel").hidden) cb.checked = allowDownloadDefault;
+}
+$("#downloadDefaultBtn")?.addEventListener("click", () => {
+  allowDownloadDefault = !allowDownloadDefault;
+  store.set("allowDownloadDefault", allowDownloadDefault); syncDownloadDefault();
+  toast(allowDownloadDefault ? "⬇ Downloads allowed by default on your new videos." : "⬇ Downloads off by default on your new videos.");
+});
+syncDownloadDefault();
 
 /* ---- Sound library: free KwikTok original beats + upload your own ---- */
 const BEATS = [
@@ -1452,6 +1495,7 @@ async function finishRecording(blob) {
   recordedBlob = out;
   const preview = $("#recordedPreview");
   preview.src = URL.createObjectURL(out); preview.playbackRate = 1;
+  $("#postAllowDownload").checked = allowDownloadDefault;
   $("#postPanel").hidden = false;
   updateOverlayPreview();
 }
@@ -1518,6 +1562,7 @@ $("#uploadInput").addEventListener("change", (e) => {
   const file = e.target.files[0]; if (!file) return;
   recordedBlob = file;
   $("#recordedPreview").src = URL.createObjectURL(file);
+  $("#postAllowDownload").checked = allowDownloadDefault;
   $("#postPanel").hidden = false; updateOverlayPreview();
 });
 /* ---- Post render: speed, text/stickers, stitch (baked into file) ---- */
@@ -1627,7 +1672,7 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
   const finishLocal = (msg) => {
     const v = { id: "local-" + Date.now(), author: (user.username || "kwiktok").toLowerCase(),
       name: user.name, email: user.email || "", mine: true, caption,
-      private: $("#postVisibility").value === "private",
+      private: $("#postVisibility").value === "private", allowDownload: $("#postAllowDownload").checked,
       src: URL.createObjectURL(recordedBlob), likes: 0 };
     localVideos = [v, ...localVideos];
     store.set("localVideos", localVideos.filter((x) => !x.src.startsWith("blob:")));
@@ -1644,14 +1689,20 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
       .upload(path, recordedBlob, { contentType: recordedBlob.type || "video/mp4", upsert: false });
     if (up.error) throw up.error;
     const videoUrl = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
-    const ins = await kwiktokSupabase.from("videos")
+    let ins = await kwiktokSupabase.from("videos")
+      .insert({ author_id: authUser.id, title: caption, video_url: videoUrl,
+        allow_download: $("#postAllowDownload").checked }).select().single();
+    let downloadSettingSaved = !ins.error;
+    if (ins.error) ins = await kwiktokSupabase.from("videos")
       .insert({ author_id: authUser.id, title: caption, video_url: videoUrl }).select().single();
     if (ins.error) throw ins.error;
     remoteVideos = [{ id: ins.data.id, authorId: authUser.id,
       author: (user.username || "kwiktok").toLowerCase(), email: user.email || "",
-      name: user.name, mine: true, caption, src: videoUrl, likes: 0 }, ...remoteVideos];
+      name: user.name, mine: true, caption, src: videoUrl, likes: 0, allowDownload: $("#postAllowDownload").checked }, ...remoteVideos];
     $("#postPanel").hidden = true; $("#postStatus").textContent = "";
-    showView("feed"); renderFeed(); toast("Published online 🎉 Everybody can see it now.");
+    showView("feed"); renderFeed();
+    toast(downloadSettingSaved ? "Published online 🎉 Everybody can see it now."
+      : "Published online 🎉 Download choice applies after the database update.");
   } catch (e) {
     $("#postStatus").textContent = "";
     finishLocal("Online upload failed: " + (e.message || e) + " Posted on this phone only.");

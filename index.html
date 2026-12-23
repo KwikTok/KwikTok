@@ -125,6 +125,7 @@
     <input type="text" id="postCaption" placeholder="Describe your video #kwiktok">
     <label class="muted small">Who can watch
       <select id="postVisibility"><option value="public">🌍 Public</option><option value="private">🔒 Private (only me)</option></select></label>
+    <label class="muted small"><input type="checkbox" id="postAllowDownload" checked> ⬇ Allow people to download this video</label>
     <div class="row">
       <button id="discardBtn">Discard</button>
       <button id="saveDraftBtn" type="button">💾 Save draft</button>
@@ -359,6 +360,7 @@
     <li><span class="muted" id="twoStepStatus">Free authenticator app code (TOTP). No SMS, no paid provider.</span></li>
     <li><button id="settingsEditProfile" type="button">✏️ Edit profile</button></li>
     <li><span>🔒 Private account</span><button id="privateToggleBtn" type="button" aria-pressed="false">Off</button></li>
+    <li><span>⬇ Allow downloads of my videos (default)</span><button id="downloadDefaultBtn" type="button" aria-pressed="true">On</button></li>
     <li><button id="settingsStudio" type="button">🎬 Creator Studio</button></li>
     <li><button id="settingsLiveCenter" type="button">🔴 LIVE Center</button></li>
     <li><button id="settingsWallet" type="button">👛 Wallet &amp; gifts</button></li>
@@ -502,6 +504,7 @@
     <button data-share="whatsapp">💬<span>WhatsApp</span></button>
     <button data-share="x">𝕏<span>X</span></button>
     <button data-share="facebook">f<span>Facebook</span></button>
+    <button data-share="download" id="shareDownloadBtn" hidden>⬇<span>Download</span></button>
     <button data-share="duet">🎭<span>Duet</span></button>
     <button data-share="stitch">✂️<span>Stitch</span></button>
     <button data-share="report">⚑<span>Report</span></button>

@@ -21,6 +21,7 @@ create table public.videos (
   storage_path text not null,                    -- Supabase Storage bucket "videos"
   caption text default '',
   status text not null default 'published' check (status in ('published','hidden','removed')),
+  allow_download boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -37,6 +38,7 @@ create table public.comments (
   video_id uuid not null references public.videos(id) on delete cascade,
   body text not null check (char_length(body) between 1 and 300),
   status text not null default 'published' check (status in ('published','hidden','removed')),
+  allow_download boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -190,3 +192,6 @@ alter table public.saved_videos enable row level security;
 create policy "own saved read" on public.saved_videos for select using (auth.uid() = user_id);
 create policy "own saved insert" on public.saved_videos for insert with check (auth.uid() = user_id);
 create policy "own saved delete" on public.saved_videos for delete using (auth.uid() = user_id);
+
+-- ===== v21 download permission (run in SQL editor; app degrades gracefully until then) =====
+alter table public.videos add column if not exists allow_download boolean not null default true;

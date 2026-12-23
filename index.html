@@ -8,15 +8,15 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <header id="topbar">
   <div class="brand"><span class="k-badge" aria-hidden="true">K</span> KwikTok</div>
   <nav class="tabs" role="tablist">
     <button class="tab" id="tabLive">LIVE</button>
-    <button class="tab active" data-i18n="forYou">For You</button>
-    <button class="tab" data-i18n="following">Following</button>
+    <button class="tab active" id="tabForYou" data-i18n="forYou">For You</button>
+    <button class="tab" id="tabFollowing" data-i18n="following">Following</button>
   </nav>
   <label class="lang-wrap"><span class="sr-only">Language</span>
     <select id="langSelect" aria-label="Language">
@@ -130,30 +130,17 @@
   <div id="guestGrid" aria-label="Live guests"></div>
   <div id="guestPanel" class="drawer" hidden>
     <div class="drawer-head"><strong>👥 Guests &amp; requests</strong><button id="guestPanelClose" aria-label="Close">×</button></div>
-    <p class="muted small">Demo guests on this device. Real multi-user LIVE needs LiveKit later.</p>
+    <p class="muted small">Guests join here when real viewers request. Multi-user broadcast connects with the streaming backend.</p>
     <h4>🙋 Requests to join</h4><ul id="joinRequests" class="list"></ul>
-    <h4>✉️ Invite viewers</h4><ul id="inviteList" class="list"></ul>
+    <h4>✉️ Invite viewers</h4><button id="inviteLinkBtn" class="primary" type="button">Copy LIVE invite link</button><ul id="inviteList" class="list"></ul>
   </div>
   <div id="liveHearts"></div>
   <div id="giftFx" aria-hidden="true"></div>
-  <div id="pkPanel" hidden>
-    <div class="pk-head"><strong>⚔️ LIVE Battle</strong><span id="pkTimer">5:00</span>
-      <button id="pkClose" aria-label="Close battle">×</button></div>
-    <div class="pk-hosts">
-      <div class="pk-host me"><div class="avatar">D</div><strong id="pkMeName">You</strong>
-        <span class="pk-points" id="pkMePoints">0 pts</span></div>
-      <div class="pk-vs">VS</div>
-      <div class="pk-host rival"><div class="avatar">M</div><strong>Maya</strong>
-        <span class="pk-points" id="pkRivalPoints">0 pts</span></div>
-    </div>
-    <div class="pk-bar"><div id="pkMeBar"></div><div id="pkRivalBar"></div></div>
-    <p class="muted small" id="pkStatus">Send gifts — every coin = 1 battle point for your host.</p>
-  </div>
   <ul id="liveComments"></ul>
   <div class="live-bottom">
     <form id="liveCommentForm"><input id="liveCommentInput" placeholder="Say something…" maxlength="200" autocomplete="off"></form>
     <button id="liveHeartBtn" aria-label="Send heart">❤️</button>
-    <button id="pkBtn" aria-label="Live battle">⚔️</button>
+    
     <button id="giftBtn" aria-label="Send gift">🎁</button>
     <button id="guestsBtn" aria-label="Guests and requests">👥</button>
     <button id="requestJoinBtn" aria-label="Request to join">🙋</button>
@@ -164,7 +151,7 @@
 
 <section id="inboxView" class="view" hidden>
   <h2 data-i18n="inbox">Inbox</h2>
-  <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video call</button><button class="primary" data-call="voice">📞 Voice call</button></div>
+  <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video preview</button><button class="primary" data-call="voice">🎤 Mic check</button></div>
   <ul id="inboxList" class="list"></ul>
 </section>
 
@@ -207,20 +194,20 @@
 <section id="walletView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2>👛 Wallet</h2>
-  <p class="muted">Preview only — no real money moves yet. Real payouts need a payment provider connected by Dah-Master Studios.</p>
+  <p class="muted">Balances are tracked here. Purchases and withdrawals stay disabled until Dah-Master Studios connects a payment provider — no fake money.</p>
   <div class="wallet-cards">
     <div class="wallet-card"><span>🪙 Coins</span><strong id="walletCoins">0</strong><small>Buy coins to send gifts</small></div>
     <div class="wallet-card"><span>💎 Diamonds</span><strong id="walletDiamonds">0</strong><small>Earned from gifts on your LIVE</small></div>
     <div class="wallet-card"><span>💵 Earnings</span><strong id="walletEarnings">$0.00</strong><small>100 diamonds = $1.00</small></div>
   </div>
-  <h3>Recharge coins (preview)</h3>
+  <h3>Recharge coins</h3><p class="muted">Coin purchases open when the payment provider is connected. No fake charges.</p>
   <div class="chip-row" id="coinPacks"></div>
   <h3>Withdraw money</h3>
   <label>Method
     <select id="withdrawMethod"><option value="PayPal">PayPal</option><option value="Bank">Bank account</option></select></label>
   <input type="text" id="withdrawAccount" placeholder="PayPal email or bank account / IBAN">
   <input type="number" id="withdrawAmount" placeholder="Amount USD (minimum $10)" min="10" step="0.01">
-  <button id="withdrawBtn" class="primary big">Request withdrawal</button>
+  <button id="withdrawBtn" class="primary big" disabled>Withdrawals open with payment provider</button>
   <p id="withdrawStatus" role="status"></p>
   <h3>History</h3>
   <ul id="walletHistory" class="list"></ul>
@@ -265,7 +252,7 @@
 <section id="adminView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2 data-i18n="admin">Admin</h2>
-  <p class="muted" data-i18n="adminHint">Local demo controls. Real moderation runs on the backend with staff roles.</p>
+  <p class="muted" data-i18n="adminHint">Owner controls. Announcements publish to the backend when signed in as the app owner.</p>
   <label><span data-i18n="announcementTextLabel">Announcement text</span>
     <input type="text" id="adminAnnouncement" placeholder="Welcome to KwikTok"></label>
   <button id="adminPublishAnnouncement" class="primary" data-i18n="publishAnnouncement">Publish announcement</button>
@@ -315,8 +302,6 @@
     <p id="signInStatus" class="muted" role="status"></p>
     <button id="signInConfirm" class="primary">Sign in</button>
     <button id="signInToggle" type="button">New here? Create account</button>
-    <button id="signInUsePhone" type="button" aria-pressed="false">📱 Use phone</button>
-    <p id="signInPhoneNote" class="muted" role="status" hidden>SMS code login is coming soon. For now, add your phone number (optional) when you create your account, and sign in with your username or email and password.</p>
     <button id="signInCancel" data-i18n="notNow">Not now</button>
   </div>
 </div>
@@ -332,13 +317,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>
   <div style="position:absolute;bottom:40px;left:0;right:0;display:flex;gap:18px;justify-content:center">
     <button class="cam-tool" id="callMute">🎤<span>Mute</span></button>
-    <button class="cam-tool" id="callSpeaker">🔊<span>Speaker</span></button>
+    
     <button class="cam-tool" id="callFlip">🔄<span>Flip</span></button>
     <button class="cam-tool" id="callEnd" style="background:#e0245e">📞<span>End</span></button>
   </div>

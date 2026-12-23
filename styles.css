@@ -179,3 +179,32 @@ button.primary.big{width:100%;padding:16px;font-size:18px;background:#ff2e63}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:200;max-width:92vw;background:#111;color:#fff;border:1px solid #00c2ff;border-radius:14px;padding:12px 16px;font-size:15px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .modal-card input{width:100%;box-sizing:border-box;margin:6px 0;padding:13px;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:#fff;font-size:16px}
 #signInStatus{min-height:20px}
+
+/* Premium neon polish v16 */
+:root{--bg:#07070d;--surface:#12121e;--surface2:#1a1a2b;--text:#f7f7ff;--muted:#a9a9c3;--accent:#00d4ff;--accent2:#ff2e7e;--violet:#8b5cff;--border:rgba(255,255,255,.1);--glow:0 0 24px rgba(0,212,255,.35),0 0 48px rgba(255,46,126,.18)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.01em}
+#topbar,#bottomNav{background:rgba(7,7,13,.82);backdrop-filter:blur(18px) saturate(1.4);border-color:var(--border)}
+.brand{letter-spacing:.02em}.k-badge{background:linear-gradient(135deg,var(--accent),var(--violet),var(--accent2));box-shadow:var(--glow)}
+.tab{transition:color .25s,transform .25s}.tab:active{transform:scale(.96)}
+.tab.active{border:0;color:#fff;text-shadow:0 0 16px rgba(0,212,255,.8);position:relative}
+.tab.active::after{content:"";position:absolute;left:18%;right:18%;bottom:2px;height:3px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:var(--glow)}
+button{font-family:inherit;transition:transform .18s,box-shadow .25s,background .25s,opacity .25s}button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,var(--accent2),var(--violet));box-shadow:0 8px 28px rgba(255,46,126,.35);border-radius:14px}
+button.primary:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.chip,.cam-btn,.cam-tool,.action .icon{background:rgba(18,18,30,.72);backdrop-filter:blur(12px);border:1px solid var(--border)}
+.chip:disabled{opacity:.5;cursor:not-allowed}
+.view{animation:viewIn .35s ease both}@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view h2{font-size:28px;letter-spacing:-.02em;margin:10px 0 16px}
+input,select{outline:none}input:focus,select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(0,212,255,.18)}
+.drawer,.modal-card{background:linear-gradient(180deg,#191928,#10101b);border:1px solid var(--border);box-shadow:0 -18px 60px rgba(0,0,0,.55)}
+.modal-card{border-radius:24px;padding:28px}
+#bottomNav button.active{color:#fff;text-shadow:0 0 14px rgba(0,212,255,.9)}
+.create-plus{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:var(--glow);border-radius:12px;padding:2px 14px;color:#fff}
+.wallet-card,.list li{border-color:var(--border)}
+.avatar{background:linear-gradient(135deg,var(--accent),var(--violet),var(--accent2));box-shadow:var(--glow)}
+.empty-feed{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;color:var(--muted)}
+.effect-sticker{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:84px;pointer-events:none;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5));animation:pop .6s ease}
+#toast{background:linear-gradient(135deg,#191928,#24122b);border:1px solid rgba(0,212,255,.35);box-shadow:var(--glow);border-radius:14px}
+.meta .author{font-size:17px}.follow-btn{background:linear-gradient(135deg,var(--accent2),var(--violet));box-shadow:0 6px 20px rgba(255,46,126,.35);border-radius:10px}
+.grid .tile{border-radius:6px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

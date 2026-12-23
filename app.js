@@ -31,7 +31,7 @@ const I18N = {
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem("kwiktok:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("kwiktok:" + k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem("kwiktok:" + k, JSON.stringify(v)); } catch { toast("Flash is not supported on this camera."); } }
 };
 
 let lang = store.get("lang", "en");
@@ -42,7 +42,9 @@ let comments = store.get("comments", {});         // videoId -> [{who,text}]
 let reports = store.get("reports", []);
 let muted = true;
 let currentVideoId = null;
+let feedTab = "forYou";
 let pendingAction = null;
+let blockedAuthors = new Set(store.get("blocked", []));
 
 const $ = (s) => document.querySelector(s);
 const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
@@ -105,7 +107,9 @@ function allVideos() { return [...remoteVideos, ...localVideos, ...SEED_VIDEOS];
 function renderFeed() {
   const feed = $("#feed");
   feed.innerHTML = "";
-  allVideos().forEach((v) => {
+  const feedVideos = allVideos().filter((v) => !blockedAuthors.has(v.author) && (feedTab === "forYou" || follows.has(v.author)));
+  if (!feedVideos.length) feed.innerHTML = '<div class="empty-feed"><h2>Following</h2><p>Follow creators and their videos will appear here.</p></div>';
+  feedVideos.forEach((v) => {
     const card = document.createElement("article");
     card.className = "card"; card.dataset.id = v.id;
     card.innerHTML = `
@@ -141,7 +145,7 @@ function renderFeed() {
     card.querySelector(".comment-btn").addEventListener("click", () => openComments(v.id));
     card.querySelector(".report-btn").addEventListener("click", () => requireSignIn(() => {
       reports.push({ videoId: v.id, at: new Date().toISOString(), reason: "user report" });
-      store.set("reports", reports); renderAdmin(); alert("Reported. Thank you — our team will review.");
+      store.set("reports", reports); if(authUser&&kwiktokSupabase&&isUuid(v.id)) sbWrite("Report",kwiktokSupabase.from("reports").insert({reporter_id:authUser.id,video_id:v.id,reason:"user report"})); renderAdmin(); toast("Reported. Thank you — our team will review.");
     }));
     card.querySelector(".follow-btn").addEventListener("click", (e) => requireSignIn(() => {
       if (follows.has(v.author)) follows.delete(v.author); else follows.add(v.author);
@@ -222,7 +226,8 @@ $("#commentForm").addEventListener("submit", (e) => {
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
   $("#signOutBtn").hidden = !user;
-  if (user) $("#profileName").textContent = user.name;
+  $("#profileName").textContent = user ? user.name : "Guest";
+  $("#profileAvatar").textContent = user ? user.name.trim()[0].toUpperCase() : "K";
   const phone = user?.phone || "";
   $("#profilePhone").hidden = !phone;
   $("#profilePhone").textContent = phone ? "📱 " + phone : "";
@@ -254,12 +259,6 @@ function setAuthMode(mode) {
   $("#signInStatus").textContent = "";
 }
 $("#signInToggle").addEventListener("click", () => setAuthMode(authMode === "in" ? "up" : "in"));
-$("#signInUsePhone").addEventListener("click", () => {
-  const note = $("#signInPhoneNote");
-  note.hidden = !note.hidden;
-  $("#signInUsePhone").setAttribute("aria-pressed", String(!note.hidden));
-  if (!note.hidden) { if (authMode !== "up") setAuthMode("up"); $("#signInPhone").focus(); }
-});
 async function saveProfile(auth, details = {}) {
   if (!kwiktokSupabase || !auth) return details.displayName || "";
   const meta = auth.user_metadata || {};
@@ -442,7 +441,7 @@ async function loadRemoteVideos() {
 if (kwiktokSupabase) {
   kwiktokSupabase.auth.getSession().then(({ data }) => applySession(data.session)).catch(() => {});
   kwiktokSupabase.auth.onAuthStateChange((_e, session) => { if (!session) applySession(null); });
-  loadRemoteVideos();
+  loadRemoteVideos(); kwiktokSupabase.from("announcements").select("body").eq("active",true).order("created_at",{ascending:false}).limit(1).then(({data})=>{if(data?.[0]?.body)showAnnouncement(data[0].body);}).catch(()=>{});
 }
 
 /* Views */
@@ -487,10 +486,10 @@ function showAnnouncement(text) {
   $("#announcement").hidden = false;
 }
 $("#announcementClose").addEventListener("click", () => { $("#announcement").hidden = true; });
-$("#adminPublishAnnouncement").addEventListener("click", () => {
-  const text = $("#adminAnnouncement").value.trim();
-  store.set("announcement", text);
-  showAnnouncement(text);
+$("#adminPublishAnnouncement").addEventListener("click", async () => {
+  const text = $("#adminAnnouncement").value.trim(); if (!text) { toast("Write an announcement first."); return; }
+  store.set("announcement", text); showAnnouncement(text);
+  if (kwiktokSupabase && authUser) { const {error}=await kwiktokSupabase.from("announcements").insert({body:text,active:true}); toast(error ? "Saved on this phone: "+error.message : "Announcement published ✓"); }
 });
 function renderAdmin() {
   const rl = $("#reportList"); rl.innerHTML = reports.length ? "" : "<li>No reports</li>";
@@ -512,19 +511,19 @@ if ("serviceWorker" in navigator) {
 /* ===== Discover / Sounds / Inbox / Profile grid ===== */
 const TRENDS = ["#kwiktok", "#dancehall", "#dahmaster", "#live", "#comedy", "#music"];
 const SOUNDS = [
-  { name: "Island Vibe — it's Davincci", uses: "12.4K" },
-  { name: "DEMON TIME — it's Davincci", uses: "9.1K" },
-  { name: "Original sound — Dah-Master Studios", uses: "3.7K" },
-  { name: "Dancehall riddim 2026", uses: "21K" }
+  { name: "Island Vibe — it's Davincci", uses: "Dah-Master" },
+  { name: "DEMON TIME — it's Davincci", uses: "Dah-Master" },
+  { name: "Original sound — Dah-Master Studios", uses: "Dah-Master" },
+  { name: "Dancehall riddim 2026", uses: "KwikTok" }
 ];
-let blocked = new Set(store.get("blocked", []));
+let blocked = blockedAuthors;
 let profileTab = "videos";
 
 function tile(v) {
   const b = document.createElement("button");
   b.className = "tile";
   b.innerHTML = `<video src="${v.src}" muted playsinline preload="metadata"></video><span>❤️ ${likeCount(v)}</span>`;
-  b.addEventListener("click", () => { showView("feed"); });
+  b.addEventListener("click", () => { feedTab="forYou"; showView("feed"); renderFeed(); document.querySelector(`.card[data-id="${v.id}"]`)?.scrollIntoView(); });
   return b;
 }
 function renderDiscover() {
@@ -547,29 +546,18 @@ function renderSounds() {
   const list = $("#soundList"); list.innerHTML = "";
   SOUNDS.forEach((s) => {
     const li = document.createElement("li"); li.className = "sound-row";
-    li.innerHTML = `<span>🎵 <strong></strong><br><span class="muted">${s.uses} videos</span></span>`;
+    li.innerHTML = `<span>🎵 <strong></strong><br><span class="muted">${s.uses}</span></span>`;
     li.querySelector("strong").textContent = s.name;
     const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use sound";
-    use.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); }));
+    use.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); $("#postCaption").value = "🎵 " + s.name + " "; toast("Sound selected: " + s.name); }));
     li.appendChild(use); list.appendChild(li);
   });
 }
 function renderInbox() {
-  const items = store.get("inbox", [
-    { icon: "❤️", text: "Dah-Master Studios liked your video", when: "2h" },
-    { icon: "💬", text: "New comment: \"🔥🔥🔥\"", when: "5h" },
-    { icon: "👤", text: "KwikTok Official started following you", when: "1d" },
-    { icon: "🔴", text: "it's Davincci is planning a LIVE soon", when: "2d" }
-  ]);
-  const list = $("#inboxList"); list.innerHTML = "";
-  items.forEach((n) => {
-    const li = document.createElement("li");
-    li.innerHTML = `<span>${n.icon} </span><span class="muted">${n.when}</span>`;
-    li.firstChild.append(document.createTextNode(n.text));
-    list.appendChild(li);
-  });
-  const badge = $("#inboxBadge");
-  badge.textContent = items.length; badge.hidden = items.length === 0;
+  const items = store.get("inbox", []);
+  const list = $("#inboxList"); list.innerHTML = items.length ? "" : '<li class="muted">No notifications yet. Likes, comments and followers will appear here.</li>';
+  items.forEach((n) => { const li=document.createElement("li"); li.textContent=(n.icon||"🔔")+" "+n.text+" · "+(n.when||""); list.appendChild(li); });
+  const badge=$("#inboxBadge"); badge.textContent=items.length; badge.hidden=items.length===0;
 }
 function renderProfileGrid() {
   const grid = $("#profileGrid"); grid.innerHTML = "";
@@ -585,9 +573,12 @@ document.querySelectorAll(".ptab").forEach((b) => b.addEventListener("click", ()
   renderProfileGrid();
 }));
 $("#settingsBtn").addEventListener("click", () => showView("settings"));
-$("#settingsAdmin").addEventListener("click", () => showView("admin"));
+$("#settingsAdmin").addEventListener("click", () => { if (user?.email !== "kwiktokapp@gmail.com") { toast("Admin is for the app owner account only."); return; } showView("admin"); });
 document.querySelectorAll("[data-back]").forEach((b) =>
   b.addEventListener("click", () => showView(b.dataset.back)));
+function setFeedTab(tab){feedTab=tab;$("#tabForYou").classList.toggle("active",tab==="forYou");$("#tabFollowing").classList.toggle("active",tab==="following");showView("feed");renderFeed();}
+$("#tabForYou").addEventListener("click",()=>setFeedTab("forYou"));
+$("#tabFollowing").addEventListener("click",()=>setFeedTab("following"));
 $("#tabLive").addEventListener("click", () => requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); }));
 
 /* ===== Share sheet / Duet / Stitch / Report / Block ===== */
@@ -614,7 +605,7 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
   else if (kind === "block") requireSignIn(() => {
     blocked.add(shareVideo.author); store.set("blocked", [...blocked]);
     $("#shareSheet").hidden = true; renderFeed();
-    alert("Blocked @" + shareVideo.author + ". You will not see their videos.");
+    toast("Blocked @" + shareVideo.author + ". You will not see their videos.");
   });
 }));
 
@@ -666,8 +657,9 @@ $("#flipBtn").addEventListener("click", () => { facing = facing === "user" ? "en
 $("#flashBtn").addEventListener("click", async (e) => {
   flashOn = !flashOn; e.currentTarget.classList.toggle("on", flashOn);
   const track = camStream && camStream.getVideoTracks()[0];
-  if (track && track.getCapabilities && track.getCapabilities().torch) {
-    try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); } catch {}
+  if (!(track && track.getCapabilities && track.getCapabilities().torch)) { toast("Flash is not supported on this camera."); flashOn=false; e.currentTarget.classList.remove("on"); return; }
+  if (track) {
+    try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); } catch { toast("Flash is not supported on this camera."); }
   }
 });
 $("#timerBtn").addEventListener("click", () => {
@@ -697,7 +689,7 @@ function buildFilterTray() {
   });
 }
 $("#filterBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = !$("#filterTray").hidden; $("#beautyTray").hidden = true; });
-$("#effectsBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = false; });
+$("#effectsBtn").addEventListener("click", () => { const tray=$("#filterTray"); tray.innerHTML=""; ["✨","🔥","❤️","⭐","🌺","👑"].forEach((e)=>{const b=document.createElement("button");b.className="chip";b.textContent=e;b.addEventListener("click",()=>{let s=$("#effectSticker");if(!s){s=document.createElement("div");s.id="effectSticker";s.className="effect-sticker";$("#createView").appendChild(s);}s.textContent=e;s.hidden=false;});tray.appendChild(b);}); const off=document.createElement("button");off.className="chip";off.textContent="Off";off.addEventListener("click",()=>{const s=$("#effectSticker");if(s)s.hidden=true;});tray.appendChild(off); tray.hidden=false; $("#beautyTray").hidden=true; });
 document.querySelectorAll("[data-smooth]").forEach((b) => b.addEventListener("click", () => { smoothLevel = (smoothLevel + 1) % 4; b.textContent = smoothLevel ? "🧴 Smooth " + smoothLevel : "🧴 Smooth"; applyCameraLook(); }));
 $("#bgUpload")?.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); document.querySelectorAll(".bg-overlay").forEach((o) => { o.style.background = `url(${url}) center/cover no-repeat`; o.style.mixBlendMode = "soft-light"; o.style.opacity = "0.9"; }); });
 $("#smoothBtn")?.addEventListener("click", (e) => { smoothLevel = (smoothLevel + 1) % 4; e.currentTarget.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; e.currentTarget.classList.toggle("on", !!smoothLevel); applyCameraLook(); });
@@ -778,8 +770,6 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
 
 /* ===== LIVE (real local camera + full room UI; broadcast needs backend) ===== */
 let liveTimer = null, viewers = 0;
-const LIVE_BOTS = ["Maya", "Fatal", "Wadner", "Lynn", "Maude", "Francelis", "Juicy", "Talie"];
-const LIVE_LINES = ["🔥🔥🔥", "Dah-Master!", "big up Davincci", "sound clear bredrin", "❤️❤️", "from Miami 🇺🇸", "KwikTok to di world", "bless up 🙏"];
 const GIFTS = [["🌹","Rose",1],["❤️","Heart",5],["🎵","Music note",10],["💎","Diamond",30],["👑","Crown",50],["🦁","Lion",299],["🚀","Rocket",500],["🏰","Castle",1000]];
 $("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
 $("#liveCover").addEventListener("change", (e) => {
@@ -807,26 +797,19 @@ $("#startLiveBtn").addEventListener("click", () => requireSignIn(async () => {
   await startCamera($("#liveHostVideo"));
   $("#liveHostName").textContent = user.name;
   $("#liveRoomTitle").textContent = $("#liveTitle").value.trim() || "KwikTok LIVE";
-  viewers = 12 + Math.floor(Math.random() * 40);
+  viewers = 0;
   $("#viewerCount").textContent = viewers;
   $("#liveComments").innerHTML = "";
-  addLiveComment("KwikTok", "Welcome to the LIVE room ❤️");
+  addLiveComment("KwikTok", "You are LIVE on this device. Share your invite link.");
   startGuestDemo();
   clearInterval(liveTimer);
-  liveTimer = setInterval(() => {
-    viewers = Math.max(3, viewers + Math.floor(Math.random() * 15) - 5);
-    $("#viewerCount").textContent = viewers;
-    addLiveComment(LIVE_BOTS[Math.floor(Math.random() * LIVE_BOTS.length)],
-      LIVE_LINES[Math.floor(Math.random() * LIVE_LINES.length)]);
-    floatHeart();
-  }, 2600);
 }));
 function endLive() {
   clearInterval(liveTimer); liveTimer = null;
   stopGuestDemo();
   stopCamera();
   showView("feed");
-  alert("LIVE ended. Viewers reached: " + viewers + " (demo room — connect streaming backend for real broadcast).");
+  toast("LIVE ended.");
 }
 $("#endLiveBtn").addEventListener("click", endLive);
 $("#liveHeartBtn").addEventListener("click", floatHeart);
@@ -861,8 +844,8 @@ let callStream = null;
 document.querySelectorAll("[data-call]").forEach((b) => b.addEventListener("click", async () => {
   const video = b.dataset.call === "video";
   $("#callView").hidden = false;
-  $("#callTitle").textContent = video ? "📹 Video call" : "📞 Voice call";
-  $("#callStatus").textContent = "Calling… waiting for the other person";
+  $("#callTitle").textContent = video ? "📹 Video preview" : "🎤 Mic check";
+  $("#callStatus").textContent = "Local preview — real person-to-person calls connect with the streaming backend.";
   try {
     callStream = await navigator.mediaDevices.getUserMedia({ video: video ? { facingMode: "user" } : false, audio: true });
     const v = $("#callVideo"); v.srcObject = callStream; v.style.display = video ? "" : "none";
@@ -871,8 +854,7 @@ document.querySelectorAll("[data-call]").forEach((b) => b.addEventListener("clic
 }));
 $("#callEnd")?.addEventListener("click", () => { callStream?.getTracks().forEach((tr) => tr.stop()); callStream = null; $("#callView").hidden = true; });
 $("#callMute")?.addEventListener("click", (e) => { const tr = callStream?.getAudioTracks()[0]; if (tr) { tr.enabled = !tr.enabled; e.currentTarget.classList.toggle("on", !tr.enabled); } });
-$("#callSpeaker")?.addEventListener("click", (e) => e.currentTarget.classList.toggle("on"));
-$("#callFlip")?.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; });
+$("#callFlip")?.addEventListener("click", async () => { facing = facing === "user" ? "environment" : "user"; callStream?.getTracks().forEach((tr)=>tr.stop()); try{callStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});const v=$("#callVideo");v.srcObject=callStream;v.style.display="";await v.play().catch(()=>{});}catch{$("#callStatus").textContent="Could not flip camera.";} });
 let voiceRec = null, voiceChunks = [];
 $("#voiceCommentBtn")?.addEventListener("click", async (e) => {
   if (voiceRec && voiceRec.state === "recording") { voiceRec.stop(); e.currentTarget.textContent = "🎤 Voice"; return; }
@@ -889,23 +871,15 @@ $("#voiceCommentBtn")?.addEventListener("click", async (e) => {
       $("#commentList")?.appendChild(li);
     };
     voiceRec.start(); e.currentTarget.textContent = "⏹ Stop";
-  } catch { alert("Allow microphone for voice comment."); }
+  } catch { toast("Allow microphone for voice comment."); }
 });
 
 /* ===== Wallet, animated gifts, PK battle, people (UI preview; real payments need provider) ===== */
 let wallet = store.get("wallet", { coins: 500, diamonds: 0, history: [] });
 let peopleTab = "following";
-const PEOPLE = [
-  { name: "Maya", handle: "@mayaempire", verified: true },
-  { name: "Fatal", handle: "@fatalempire", verified: true },
-  { name: "Wadner", handle: "@wadnerempire", verified: true },
-  { name: "Lynn", handle: "@lilineempire", verified: true },
-  { name: "Maude", handle: "@maudeempire", verified: true },
-  { name: "Francelis", handle: "@francelis0311", verified: false },
-  { name: "Juicy", handle: "@juicybridgeport", verified: false },
-  { name: "Talie", handle: "@talieempire", verified: false }
-];
-let followersSet = new Set(store.get("followers", ["Maya", "Fatal", "Lynn", "Francelis", "Juicy"]));
+let PEOPLE = [];
+let followersSet = new Set(store.get("followers", []));
+async function loadPeople(){ if(!kwiktokSupabase) return; try{const {data}=await kwiktokSupabase.from("profiles").select("id,username,display_name,is_verified").limit(50); PEOPLE=(data||[]).filter(x=>x.id!==authUser?.id).map(x=>({id:x.id,name:x.display_name||x.username,handle:"@"+x.username,verified:!!x.is_verified})); renderPeople(peopleTab);}catch{} }
 function saveWallet() { store.set("wallet", wallet); }
 function walletEarn() { return wallet.diamonds / 100; }
 function renderWallet() {
@@ -916,13 +890,8 @@ function renderWallet() {
   const mini = $("#walletCoinsMini"); if (mini) mini.textContent = wallet.coins.toLocaleString();
   const packs = $("#coinPacks"); packs.innerHTML = "";
   [[70, "$0.99"], [350, "$4.99"], [700, "$9.99"], [3500, "$49.99"]].forEach(([coins, price]) => {
-    const b = document.createElement("button"); b.className = "chip";
-    b.textContent = `🪙 ${coins} · ${price}`;
-    b.addEventListener("click", () => {
-      wallet.coins += coins;
-      wallet.history.unshift(`Recharge +${coins} coins (${price}) — preview, no charge`);
-      saveWallet(); renderWallet();
-    });
+    const b = document.createElement("button"); b.className = "chip"; b.disabled = true; b.title = "Payments open with provider";
+    b.textContent = `🪙 ${coins} · ${price} · soon`;
     packs.appendChild(b);
   });
   const hist = $("#walletHistory"); hist.innerHTML = "";
@@ -932,22 +901,9 @@ function renderWallet() {
 }
 $("#walletBtn")?.addEventListener("click", () => requireSignIn(() => showView("wallet")));
 $("#peopleBtn")?.addEventListener("click", () => showView("people"));
-$("#withdrawBtn")?.addEventListener("click", () => {
-  const amount = Number($("#withdrawAmount").value);
-  const account = $("#withdrawAccount").value.trim();
-  const method = $("#withdrawMethod").value;
-  const status = $("#withdrawStatus");
-  if (!account) { status.textContent = "Enter your " + method + " account first."; return; }
-  if (!amount || amount < 10) { status.textContent = "Minimum withdrawal is $10.00."; return; }
-  if (amount > walletEarn()) { status.textContent = "Not enough earnings yet — you have $" + walletEarn().toFixed(2) + ". Earn diamonds from LIVE gifts first."; return; }
-  wallet.diamonds -= Math.round(amount * 100);
-  wallet.history.unshift(`Withdraw $${amount.toFixed(2)} to ${method} (${account}) — requested, preview only`);
-  saveWallet(); renderWallet();
-  status.textContent = "Withdrawal request saved (preview — real payout needs payment provider).";
-});
 function sendGift(emoji, name, coins) {
   if (wallet.coins < coins) {
-    addLiveComment("KwikTok", "Not enough coins — recharge in Wallet 👛");
+    addLiveComment("KwikTok", "Not enough coins. Coin purchases open with the payment provider.");
     showView("wallet"); return;
   }
   wallet.coins -= coins;
@@ -966,53 +922,20 @@ function sendGift(emoji, name, coins) {
   fx.appendChild(banner); setTimeout(() => banner.remove(), 2800);
   floatHeart(); floatHeart();
   $("#giftTray").hidden = true;
-  if (pk.active) { pk.me += coins; renderPk(); }
 }
-/* PK battle */
-let pk = { active: false, me: 0, rival: 0, secs: 300, timer: null };
-function renderPk() {
-  $("#pkMePoints").textContent = pk.me.toLocaleString() + " pts";
-  $("#pkRivalPoints").textContent = pk.rival.toLocaleString() + " pts";
-  const total = Math.max(1, pk.me + pk.rival);
-  $("#pkMeBar").style.width = (pk.me / total * 100) + "%";
-  $("#pkRivalBar").style.width = (pk.rival / total * 100) + "%";
-  $("#pkTimer").textContent = Math.floor(pk.secs / 60) + ":" + String(pk.secs % 60).padStart(2, "0");
-}
-function endPk() {
-  clearInterval(pk.timer); pk.active = false;
-  const result = pk.me > pk.rival ? "🏆 You win the battle!" : pk.me < pk.rival ? "Maya wins this battle — rematch?" : "🤝 Draw!";
-  $("#pkStatus").textContent = result + ` Final: ${pk.me} vs ${pk.rival} pts.`;
-  addLiveComment("KwikTok", result);
-}
-$("#pkBtn")?.addEventListener("click", () => requireSignIn(() => {
-  const panel = $("#pkPanel");
-  if (pk.active) { panel.hidden = !panel.hidden; return; }
-  pk = { active: true, me: 0, rival: 0, secs: 300, timer: null };
-  $("#pkMeName").textContent = user.name;
-  $("#pkStatus").textContent = "Send gifts — every coin = 1 battle point for your host.";
-  panel.hidden = false; renderPk();
-  addLiveComment("KwikTok", "⚔️ LIVE Battle started: " + user.name + " vs Maya — 5 minutes!");
-  pk.timer = setInterval(() => {
-    pk.secs--;
-    if (Math.random() < 0.45) pk.rival += [1, 5, 10, 30][Math.floor(Math.random() * 4)];
-    renderPk();
-    if (pk.secs <= 0) endPk();
-  }, 1000);
-}));
-$("#pkClose")?.addEventListener("click", () => { $("#pkPanel").hidden = true; });
 /* People lists */
 function renderPeople(tab) {
   peopleTab = tab;
   document.querySelectorAll("[data-people]").forEach((b) => b.classList.toggle("active", b.dataset.people === tab));
   const list = $("#peopleList"); list.innerHTML = "";
   const rows = PEOPLE.filter((person) => {
-    if (tab === "following") return follows.has(person.name);
+    if (tab === "following") return follows.has(person.id||person.name);
     if (tab === "followers") return followersSet.has(person.name);
-    return follows.has(person.name) && followersSet.has(person.name);
+    return follows.has(person.id||person.name) && followersSet.has(person.id||person.name);
   });
   if (!rows.length) {
     const li = document.createElement("li");
-    li.textContent = tab === "friends" ? "No friends yet — follow back a follower to become friends." : "Nobody here yet.";
+    li.textContent = PEOPLE.length ? (tab === "friends" ? "No friends yet — follow back a follower to become friends." : "Nobody here yet.") : "No other KwikTok accounts yet. Invite people to join.";
     list.appendChild(li); return;
   }
   rows.forEach((person) => {
@@ -1020,11 +943,11 @@ function renderPeople(tab) {
     const left = document.createElement("span");
     left.innerHTML = `<span class="avatar" style="display:inline-flex;width:40px;height:40px;vertical-align:middle;margin-right:10px">${person.name[0]}</span><span class="who-name">${person.name}</span>${person.verified ? ' <span class="k-badge small">K</span>' : ""}<br><span class="muted small">${person.handle}</span>`;
     const btn = document.createElement("button"); btn.className = "follow-back";
-    const isFollowing = follows.has(person.name);
+    const isFollowing = follows.has(person.id||person.name);
     btn.textContent = isFollowing ? "Following" : (followersSet.has(person.name) ? "Follow back" : "Follow");
     btn.classList.toggle("following", isFollowing);
     btn.addEventListener("click", () => requireSignIn(() => {
-      if (follows.has(person.name)) follows.delete(person.name); else follows.add(person.name);
+      const key=person.id||person.name; if (follows.has(key)) follows.delete(key); else follows.add(key); if(authUser&&kwiktokSupabase&&person.id) sbWrite("Follow",follows.has(key)?kwiktokSupabase.from("follows").insert({follower_id:authUser.id,following_id:person.id}):kwiktokSupabase.from("follows").delete().eq("follower_id",authUser.id).eq("following_id",person.id));
       store.set("follows", [...follows]);
       renderPeople(peopleTab);
     }));
@@ -1033,11 +956,11 @@ function renderPeople(tab) {
 }
 document.querySelectorAll("[data-people]").forEach((b) =>
   b.addEventListener("click", () => renderPeople(b.dataset.people)));
-renderWallet();
+renderWallet(); loadPeople();
 
-/* ===== LIVE host/guest demo (local simulation; real multi-user needs LiveKit) ===== */
+/* ===== LIVE guests (real requests only) ===== */
+/* (local simulation; real multi-user needs LiveKit) ===== */
 let shareCount = 0, joinTimer = null, requestTimer = null;
-const DEMO_PEOPLE = ["Maya","Fatal","Wadner","Lynn","Maude","Francelis","Juicy","Talie","Nosa","Stacy","Alicia","Jean"];
 let liveGuests = [], joinRequests = [];
 function guestBox(g) {
   const box = document.createElement("div");
@@ -1077,15 +1000,7 @@ function renderRequests() {
     no.addEventListener("click", () => { joinRequests = joinRequests.filter((n) => n !== name); renderRequests(); });
     li.append(ok, no); ul.appendChild(li);
   });
-  const inv = $("#inviteList"); inv.innerHTML = "";
-  DEMO_PEOPLE.filter((n) => !liveGuests.some((g) => g.name === n)).slice(0, 6).forEach((name) => {
-    const li = document.createElement("li");
-    li.innerHTML = `<div class="avatar">${name[0]}</div><span class="grow">${name}</span>`;
-    const b = document.createElement("button"); b.className = "mini"; b.textContent = "Invite";
-    b.addEventListener("click", () => { b.textContent = "Invited ✓"; b.disabled = true; addLiveComment("Host", "invited " + name + " ✉️");
-      setTimeout(() => { if (addGuest(name)) renderRequests(); }, 1600); });
-    li.appendChild(b); inv.appendChild(li);
-  });
+  const inv = $("#inviteList"); inv.innerHTML = '<li class="muted">Share your invite link — viewers who join can request a guest box.</li>';
 }
 function joinTicker(name) {
   const t = $("#joinTicker"); if (!t) return;
@@ -1096,17 +1011,9 @@ function joinTicker(name) {
   setTimeout(() => chip.remove(), 4200);
 }
 function startGuestDemo() {
-  liveGuests = [{ name: "Maya", muted: false, main: false }, { name: "Fatal", muted: false, main: false }];
-  joinRequests = ["Wadner", "Lynn"];
-  shareCount = 0; const sc = $("#shareCount"); if (sc) sc.textContent = "0";
+  liveGuests = []; joinRequests = []; shareCount = 0;
+  const sc = $("#shareCount"); if (sc) sc.textContent = "0";
   renderGuests(); renderRequests();
-  clearInterval(joinTimer); clearInterval(requestTimer);
-  joinTimer = setInterval(() => joinTicker(DEMO_PEOPLE[Math.floor(Math.random() * DEMO_PEOPLE.length)]), 3400);
-  requestTimer = setInterval(() => {
-    const cands = DEMO_PEOPLE.filter((n) => !liveGuests.some((g) => g.name === n) && !joinRequests.includes(n));
-    if (cands.length && joinRequests.length < 5) { joinRequests.push(cands[Math.floor(Math.random() * cands.length)]); renderRequests(); }
-  }, 9000);
-  joinTicker("Maya"); setTimeout(() => joinTicker("Fatal"), 700);
 }
 function stopGuestDemo() {
   clearInterval(joinTimer); clearInterval(requestTimer); joinTimer = requestTimer = null;
@@ -1117,6 +1024,12 @@ function stopGuestDemo() {
 $("#guestsBtn")?.addEventListener("click", () => { renderRequests(); const p = $("#guestPanel"); p.hidden = !p.hidden; });
 $("#guestPanelClose")?.addEventListener("click", () => { $("#guestPanel").hidden = true; });
 $("#requestJoinBtn")?.addEventListener("click", () => requireSignIn(() => {
-  addLiveComment(user.name, "requested to join 🙋");
-  setTimeout(() => { if (addGuest(user.name)) addLiveComment("Host", "accepted " + user.name + " 🎉"); }, 1200);
+  if (!joinRequests.includes(user.name)) joinRequests.push(user.name);
+  renderRequests(); $("#guestPanel").hidden = false;
+  addLiveComment(user.name, "requested to join 🙋 — host can accept in Guests");
 }));
+$("#inviteLinkBtn")?.addEventListener("click", async () => {
+  const url = location.href.split("#")[0] + "#live";
+  try { await navigator.clipboard.writeText(url); toast("LIVE invite link copied ✓"); }
+  catch { toast(url); }
+});

@@ -31,12 +31,6 @@
   </label>
 </header>
 
-<div id="announcement" class="announcement" hidden>
-  <strong data-i18n="announcement">Announcement</strong>
-  <span id="announcementText"></span>
-  <button id="announcementClose" aria-label="Close">×</button>
-</div>
-
 <div id="feedStatus" class="feed-status" role="status" hidden><span id="feedStatusText">Loading KwikTok…</span><button id="feedRetryBtn" class="chip" type="button">Retry</button></div>
 <main id="feed" aria-label="Video feed"></main>
 
@@ -438,7 +432,7 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v29 · Dah-Master Studios</span></li>
+    <li><span>Version</span><span class="muted">KwikTok v30 · Dah-Master Studios</span></li>
     <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=29" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
@@ -617,7 +611,7 @@
 <section id="adminView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2 data-i18n="admin">Admin</h2>
-  <p class="muted" data-i18n="adminHint">Owner controls. Announcements publish to the backend when signed in as the app owner.</p>
+  <p class="muted" data-i18n="adminHint">Owner controls. Announcements go to every user's Inbox only — never on the For You feed.</p>
   <label><span data-i18n="announcementTextLabel">Announcement text</span>
     <input type="text" id="adminAnnouncement" placeholder="Welcome to KwikTok"></label>
   <button id="adminPublishAnnouncement" class="primary" data-i18n="publishAnnouncement">Publish announcement</button>

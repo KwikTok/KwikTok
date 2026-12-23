@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=29#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=30#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -637,7 +637,7 @@ async function loadRemoteVideos() {
 if (kwiktokSupabase) {
   kwiktokSupabase.auth.getSession().then(({ data }) => applySession(data.session)).catch(() => {});
   kwiktokSupabase.auth.onAuthStateChange((_e, session) => { if (!session) applySession(null); });
-  loadRemoteVideos(); kwiktokSupabase.from("announcements").select("body").eq("active",true).order("created_at",{ascending:false}).limit(1).then(({data})=>{if(data?.[0]?.body)showAnnouncement(data[0].body);}).catch(()=>{});
+  loadRemoteVideos();
 }
 
 /* Views */
@@ -684,17 +684,18 @@ document.querySelectorAll("#bottomNav button").forEach((b) =>
     else showView(b.dataset.view);
   }));
 
-/* Announcement + admin (local demo) */
-function showAnnouncement(text) {
-  if (!text) { $("#announcement").hidden = true; return; }
-  $("#announcementText").textContent = text;
-  $("#announcement").hidden = false;
-}
-$("#announcementClose").addEventListener("click", () => { $("#announcement").hidden = true; });
+/* Announcements: Inbox only — never a banner on the For You feed (v30).
+   Published announcements are loaded into Inbox notifications by
+   loadAnnouncementsToInbox() below; legacy banner text is cleared. */
+try { localStorage.removeItem("kwiktok:announcement"); } catch {}
 $("#adminPublishAnnouncement").addEventListener("click", async () => {
   const text = $("#adminAnnouncement").value.trim(); if (!text) { toast("Write an announcement first."); return; }
-  store.set("announcement", text); showAnnouncement(text);
-  if (kwiktokSupabase && authUser) { const {error}=await kwiktokSupabase.from("announcements").insert({body:text,active:true}); toast(error ? "Saved on this phone: "+error.message : "Announcement published ✓"); }
+  if (!kwiktokSupabase || !authUser) { toast("Sign in as the app owner to publish to everyone's Inbox."); return; }
+  const { data, error } = await kwiktokSupabase.from("announcements").insert({body:text,active:true}).select("id,body,created_at").single();
+  if (error) { toast("Announcement not published: " + error.message); return; }
+  $("#adminAnnouncement").value = "";
+  if (typeof addAnnouncementToInbox === "function" && data) addAnnouncementToInbox(data);
+  toast("Announcement published to everyone's Inbox ✓");
 });
 function renderAdmin() {
   const rl = $("#reportList"); rl.innerHTML = reports.length ? "" : "<li>No reports</li>";
@@ -707,7 +708,6 @@ $("#langSelect").addEventListener("change", (e) => { lang = e.target.value; stor
 
 applyLang();
 refreshUser();
-showAnnouncement(store.get("announcement", "Welcome to KwikTok — Dah-Master Studios"));
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -2039,9 +2039,31 @@ refreshSoundButtons();
 /* Notifications: local + backend notifications table when present */
 let localNotifs = store.get("notifications", []);
 let remoteNotifs = [];
+let announcementNotifs = store.get("announcementInbox", []);
+function addAnnouncementToInbox(a) {
+  if (!a?.body) return false;
+  const id = "announcement-" + (a.id || a.body);
+  if (announcementNotifs.some((n) => n.id === id)) return false;
+  announcementNotifs.unshift({ id, icon: "📣", text: "Announcement: " + a.body, kind: "announcement", when: a.created_at || new Date().toISOString(), read: false });
+  announcementNotifs = announcementNotifs.slice(0, 50); store.set("announcementInbox", announcementNotifs);
+  updateInboxBadge(); if (!$("#inboxView").hidden) renderInbox();
+  return true;
+}
+async function loadAnnouncementsToInbox() {
+  if (!kwiktokSupabase) return;
+  try {
+    const { data, error } = await kwiktokSupabase.from("announcements")
+      .select("id,body,created_at").eq("active", true)
+      .order("created_at", { ascending: false }).limit(20);
+    if (error) throw error;
+    let added = false;
+    [...(data || [])].reverse().forEach((a) => { if (addAnnouncementToInbox(a)) added = true; });
+    if (added) updateInboxBadge();
+  } catch { /* announcements table unavailable: Inbox still works */ }
+}
 function allNotifs() {
   const seen = new Set(); const out = [];
-  [...remoteNotifs, ...localNotifs].forEach((n) => { const k = n.id || (n.text + n.when); if (!seen.has(k)) { seen.add(k); out.push(n); } });
+  [...remoteNotifs, ...announcementNotifs, ...localNotifs].forEach((n) => { const k = n.id || (n.text + n.when); if (!seen.has(k)) { seen.add(k); out.push(n); } });
   return out.sort((a, b) => String(b.when || "").localeCompare(String(a.when || "")));
 }
 function pushNotification(icon, text, kind = "system") {
@@ -2051,6 +2073,7 @@ function pushNotification(icon, text, kind = "system") {
   if (!$("#inboxView").hidden) renderInbox();
 }
 async function loadNotifications() {
+  loadAnnouncementsToInbox();
   if (!kwiktokSupabase || !authUser) return;
   try {
     const { data, error } = await kwiktokSupabase.from("notifications")
@@ -2061,6 +2084,7 @@ async function loadNotifications() {
   } catch { /* table may not exist yet: local notifications still work */ }
   updateInboxBadge();
 }
+loadAnnouncementsToInbox();
 function unreadCount() {
   const msgUnread = Object.values(store.get("chatUnread", {})).reduce((a, b) => a + b, 0);
   return msgUnread + allNotifs().filter((n) => !n.read).length;
@@ -2073,6 +2097,7 @@ function updateInboxBadge() {
 }
 $("#notifMarkRead")?.addEventListener("click", async () => {
   localNotifs.forEach((n) => n.read = true); store.set("notifications", localNotifs);
+  announcementNotifs.forEach((n) => n.read = true); store.set("announcementInbox", announcementNotifs);
   remoteNotifs.forEach((n) => n.read = true);
   if (kwiktokSupabase && authUser) {
     try { await kwiktokSupabase.from("notifications").update({ is_read: true }).eq("user_id", authUser.id).eq("is_read", false); } catch {}
@@ -2845,7 +2870,7 @@ renderSettingsExtras(); refreshUser(); renderShop();
    Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
    purchases/withdrawals/checkout need a payment provider; server push needs
    a push service. No fake success is shown for those. */
-const APP_VERSION = "v29";
+const APP_VERSION = "v30";
 let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
 let viewedVideos = new Set(store.get("viewedVideos", []));
 let savedSounds = new Set(store.get("savedSounds", []));
@@ -3218,7 +3243,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=29" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=30" }); } catch {}
   }
 };
 
@@ -3261,7 +3286,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=29" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=30" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -3959,4 +3984,4 @@ $("#settingsAdmin")?.addEventListener("click", (e) => {
 }, true);
 setTimeout(loadMyStaff, 2500);
 setInterval(loadMyStaff, 60000);
-console.info("KwikTok v29 — Support + Staff system.");
+console.info("KwikTok v30 — announcements in Inbox only, no For You banner.");

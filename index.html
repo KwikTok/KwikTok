@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header id="topbar">
@@ -59,6 +59,7 @@
   <div id="cameraFallback" class="camera-fallback" hidden>
     <p>📷 Camera not available or permission denied.</p>
     <p class="muted">Allow camera access, or upload a video instead.</p>
+    <button id="camRetry" class="primary">Allow camera / Try again</button>
     <input type="file" id="uploadInput" accept="video/*">
   </div>
   <div class="camera-top">
@@ -233,6 +234,6 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

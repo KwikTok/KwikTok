@@ -399,11 +399,17 @@ async function startCamera(target) {
   const preview = target || $("#cameraPreview");
   stopCamera();
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
-      audio: true
-    });
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+        audio: true
+      });
+    } catch {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+    }
     preview.srcObject = camStream;
+    preview.muted = true; preview.playsInline = true;
+    await preview.play().catch(() => {});
     if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = true;
     applyCameraLook();
   } catch (err) {
@@ -413,6 +419,7 @@ async function startCamera(target) {
 function stopCamera() {
   if (camStream) { camStream.getTracks().forEach((tr) => tr.stop()); camStream = null; }
 }
+$("#camRetry")?.addEventListener("click", () => startCamera());
 $("#camClose").addEventListener("click", () => showView("feed"));
 $("#flipBtn").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
 $("#flashBtn").addEventListener("click", async (e) => {

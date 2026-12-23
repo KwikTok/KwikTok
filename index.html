@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <header id="topbar">
@@ -126,10 +126,25 @@
     <button class="cam-btn" id="endLiveBtn" aria-label="End live">×</button>
   </div>
   <div id="liveHearts"></div>
+  <div id="giftFx" aria-hidden="true"></div>
+  <div id="pkPanel" hidden>
+    <div class="pk-head"><strong>⚔️ LIVE Battle</strong><span id="pkTimer">5:00</span>
+      <button id="pkClose" aria-label="Close battle">×</button></div>
+    <div class="pk-hosts">
+      <div class="pk-host me"><div class="avatar">D</div><strong id="pkMeName">You</strong>
+        <span class="pk-points" id="pkMePoints">0 pts</span></div>
+      <div class="pk-vs">VS</div>
+      <div class="pk-host rival"><div class="avatar">M</div><strong>Maya</strong>
+        <span class="pk-points" id="pkRivalPoints">0 pts</span></div>
+    </div>
+    <div class="pk-bar"><div id="pkMeBar"></div><div id="pkRivalBar"></div></div>
+    <p class="muted small" id="pkStatus">Send gifts — every coin = 1 battle point for your host.</p>
+  </div>
   <ul id="liveComments"></ul>
   <div class="live-bottom">
     <form id="liveCommentForm"><input id="liveCommentInput" placeholder="Say something…" maxlength="200" autocomplete="off"></form>
     <button id="liveHeartBtn" aria-label="Send heart">❤️</button>
+    <button id="pkBtn" aria-label="Live battle">⚔️</button>
     <button id="giftBtn" aria-label="Send gift">🎁</button>
     <button id="liveShareBtn" aria-label="Share">↗</button>
   </div>
@@ -156,6 +171,10 @@
     <div><strong id="statFollowers">0</strong><span data-i18n="followers">Followers</span></div>
     <div><strong id="statLikes">0</strong><span data-i18n="likes">Likes</span></div>
   </div>
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin:10px 0">
+    <button id="walletBtn" class="primary">👛 Wallet · <span id="walletCoinsMini">0</span> coins</button>
+    <button id="peopleBtn" class="primary">👥 Following / Followers / Friends</button>
+  </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <button id="signOutBtn" hidden data-i18n="signOut">Sign out</button>
   <div class="profile-tabs">
@@ -171,6 +190,39 @@
     <a href="delete-account.html">Delete Account</a>
     <a href="contact.html">Contact</a>
   </nav>
+</section>
+
+<section id="walletView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>👛 Wallet</h2>
+  <p class="muted">Preview only — no real money moves yet. Real payouts need a payment provider connected by Dah-Master Studios.</p>
+  <div class="wallet-cards">
+    <div class="wallet-card"><span>🪙 Coins</span><strong id="walletCoins">0</strong><small>Buy coins to send gifts</small></div>
+    <div class="wallet-card"><span>💎 Diamonds</span><strong id="walletDiamonds">0</strong><small>Earned from gifts on your LIVE</small></div>
+    <div class="wallet-card"><span>💵 Earnings</span><strong id="walletEarnings">$0.00</strong><small>100 diamonds = $1.00</small></div>
+  </div>
+  <h3>Recharge coins (preview)</h3>
+  <div class="chip-row" id="coinPacks"></div>
+  <h3>Withdraw money</h3>
+  <label>Method
+    <select id="withdrawMethod"><option value="PayPal">PayPal</option><option value="Bank">Bank account</option></select></label>
+  <input type="text" id="withdrawAccount" placeholder="PayPal email or bank account / IBAN">
+  <input type="number" id="withdrawAmount" placeholder="Amount USD (minimum $10)" min="10" step="0.01">
+  <button id="withdrawBtn" class="primary big">Request withdrawal</button>
+  <p id="withdrawStatus" role="status"></p>
+  <h3>History</h3>
+  <ul id="walletHistory" class="list"></ul>
+</section>
+
+<section id="peopleView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2>👥 People</h2>
+  <div class="profile-tabs">
+    <button class="ptab active" data-people="following">Following</button>
+    <button class="ptab" data-people="followers">Followers</button>
+    <button class="ptab" data-people="friends">Friends</button>
+  </div>
+  <ul id="peopleList" class="list"></ul>
 </section>
 
 <section id="settingsView" class="view" hidden>
@@ -245,7 +297,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

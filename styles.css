@@ -123,3 +123,33 @@ button.primary.big{width:100%;padding:16px;font-size:18px;background:#ff2e63}
 .sound-row button{flex:none}
 
 [hidden]{display:none!important}
+
+/* Wallet, gifts, PK battle, people */
+.wallet-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.wallet-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.wallet-card strong{font-size:26px}.wallet-card small{color:var(--muted)}
+#walletView input,#walletView select{width:100%;margin:8px 0;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+#giftFx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.gift-fly{position:absolute;bottom:18%;font-size:84px;animation:giftFly 2.6s ease-out forwards;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.gift-banner{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff2e63,#7209b7);color:#fff;font-weight:900;padding:12px 22px;border-radius:999px;animation:giftPop 2.6s ease-out forwards;white-space:nowrap}
+@keyframes giftFly{0%{transform:translateY(0) scale(.4) rotate(-12deg);opacity:0}18%{opacity:1}55%{transform:translateY(-34dvh) scale(1.25) rotate(8deg)}100%{transform:translateY(-58dvh) scale(1) rotate(-6deg);opacity:0}}
+@keyframes giftPop{0%{transform:translateX(-50%) scale(.5);opacity:0}18%{transform:translateX(-50%) scale(1.08);opacity:1}80%{opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}
+#giftTray{align-items:stretch}
+.gift-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:92px}
+.gift-item .gift-emoji{font-size:40px;animation:giftBob 1.6s ease-in-out infinite}
+.gift-item small{color:#ffd60a;font-weight:800}
+@keyframes giftBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px) scale(1.08)}}
+#pkPanel{position:absolute;top:76px;left:12px;right:12px;background:rgba(11,11,18,.88);border:1px solid var(--border);border-radius:18px;padding:14px;z-index:5}
+.pk-head{display:flex;justify-content:space-between;align-items:center}
+.pk-head button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#pkTimer{font-weight:900;color:#ffd60a}
+.pk-hosts{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+.pk-host{display:flex;flex-direction:column;align-items:center;gap:4px;width:38%}
+.pk-vs{font-weight:900;font-size:24px;color:#ff2e63}
+.pk-points{color:#ffd60a;font-weight:800}
+.pk-bar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:#333}
+#pkMeBar{background:linear-gradient(90deg,#25f4ee,#2f7bff);width:50%;transition:width .5s}
+#pkRivalBar{background:linear-gradient(90deg,#fe2c55,#ff8a00);width:50%;transition:width .5s}
+.people-row .who-name{font-weight:800}
+.follow-back{background:#ff2e63;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:800;cursor:pointer}
+.follow-back.following{background:var(--surface);color:var(--muted);border:1px solid var(--border)}

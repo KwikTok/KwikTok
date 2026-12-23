@@ -224,13 +224,17 @@ function showView(name) {
   $("#settingsView").hidden = name !== "settings";
   $("#adminView").hidden = name !== "admin";
   $("#profileView").hidden = name !== "profile";
+  $("#walletView").hidden = name !== "wallet";
+  $("#peopleView").hidden = name !== "people";
   $("#topbar").hidden = ["create","liveRoom"].includes(name);
   $("#bottomNav").hidden = ["create","liveRoom"].includes(name);
   if (name !== "create" && name !== "liveSetup" && name !== "liveRoom") stopCamera();
   if (name === "discover") renderDiscover();
   if (name === "sounds") renderSounds();
   if (name === "inbox") renderInbox();
-  if (name === "profile") renderProfileGrid();
+  if (name === "profile") { renderProfileGrid(); renderWallet(); }
+  if (name === "wallet") renderWallet();
+  if (name === "people") renderPeople(peopleTab);
   if (name === "settings") $("#settingsLang").textContent = $("#langSelect").selectedOptions[0].textContent;
   document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
   if (name !== "feed") document.querySelectorAll("#feed video").forEach((v) => v.pause());
@@ -523,7 +527,7 @@ $("#postBtn").addEventListener("click", () => requireSignIn(() => {
 let liveTimer = null, viewers = 0;
 const LIVE_BOTS = ["Maya", "Fatal", "Wadner", "Lynn", "Maude", "Francelis", "Juicy", "Talie"];
 const LIVE_LINES = ["🔥🔥🔥", "Dah-Master!", "big up Davincci", "sound clear bredrin", "❤️❤️", "from Miami 🇺🇸", "KwikTok to di world", "bless up 🙏"];
-const GIFTS = [["🌹 Rose", 1], ["🎵 Music note", 5], ["👑 Crown", 50], ["🦁 Lion", 299], ["🚀 Rocket", 500]];
+const GIFTS = [["🌹","Rose",1],["❤️","Heart",5],["🎵","Music note",10],["💎","Diamond",30],["👑","Crown",50],["🦁","Lion",299],["🚀","Rocket",500],["🏰","Castle",1000]];
 $("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
 $("#liveCover").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -579,14 +583,10 @@ $("#liveCommentForm").addEventListener("submit", (e) => {
 });
 $("#giftBtn").addEventListener("click", () => {
   const tray = $("#giftTray"); tray.innerHTML = "";
-  GIFTS.forEach(([name, coins]) => {
-    const b = document.createElement("button");
-    b.textContent = `${name} · ${coins} coins`;
-    b.addEventListener("click", () => requireSignIn(() => {
-      addLiveComment(user.name, "sent " + name + " 🎁");
-      floatHeart(); floatHeart();
-      tray.hidden = true;
-    }));
+  GIFTS.forEach(([emoji, name, coins]) => {
+    const b = document.createElement("button"); b.className = "gift-item";
+    b.innerHTML = `<span class="gift-emoji">${emoji}</span><span>${name}</span><small>🪙 ${coins}</small>`;
+    b.addEventListener("click", () => requireSignIn(() => sendGift(emoji, name, coins)));
     tray.appendChild(b);
   });
   tray.hidden = !tray.hidden;
@@ -630,3 +630,146 @@ $("#voiceCommentBtn")?.addEventListener("click", async (e) => {
     voiceRec.start(); e.currentTarget.textContent = "⏹ Stop";
   } catch { alert("Allow microphone for voice comment."); }
 });
+
+/* ===== Wallet, animated gifts, PK battle, people (UI preview; real payments need provider) ===== */
+let wallet = store.get("wallet", { coins: 500, diamonds: 0, history: [] });
+let peopleTab = "following";
+const PEOPLE = [
+  { name: "Maya", handle: "@mayaempire", verified: true },
+  { name: "Fatal", handle: "@fatalempire", verified: true },
+  { name: "Wadner", handle: "@wadnerempire", verified: true },
+  { name: "Lynn", handle: "@lilineempire", verified: true },
+  { name: "Maude", handle: "@maudeempire", verified: true },
+  { name: "Francelis", handle: "@francelis0311", verified: false },
+  { name: "Juicy", handle: "@juicybridgeport", verified: false },
+  { name: "Talie", handle: "@talieempire", verified: false }
+];
+let followersSet = new Set(store.get("followers", ["Maya", "Fatal", "Lynn", "Francelis", "Juicy"]));
+function saveWallet() { store.set("wallet", wallet); }
+function walletEarn() { return wallet.diamonds / 100; }
+function renderWallet() {
+  const c = $("#walletCoins"); if (!c) return;
+  c.textContent = wallet.coins.toLocaleString();
+  $("#walletDiamonds").textContent = wallet.diamonds.toLocaleString();
+  $("#walletEarnings").textContent = "$" + walletEarn().toFixed(2);
+  const mini = $("#walletCoinsMini"); if (mini) mini.textContent = wallet.coins.toLocaleString();
+  const packs = $("#coinPacks"); packs.innerHTML = "";
+  [[70, "$0.99"], [350, "$4.99"], [700, "$9.99"], [3500, "$49.99"]].forEach(([coins, price]) => {
+    const b = document.createElement("button"); b.className = "chip";
+    b.textContent = `🪙 ${coins} · ${price}`;
+    b.addEventListener("click", () => {
+      wallet.coins += coins;
+      wallet.history.unshift(`Recharge +${coins} coins (${price}) — preview, no charge`);
+      saveWallet(); renderWallet();
+    });
+    packs.appendChild(b);
+  });
+  const hist = $("#walletHistory"); hist.innerHTML = "";
+  (wallet.history.length ? wallet.history : ["No transactions yet."]).forEach((line) => {
+    const li = document.createElement("li"); li.textContent = line; hist.appendChild(li);
+  });
+}
+$("#walletBtn")?.addEventListener("click", () => requireSignIn(() => showView("wallet")));
+$("#peopleBtn")?.addEventListener("click", () => showView("people"));
+$("#withdrawBtn")?.addEventListener("click", () => {
+  const amount = Number($("#withdrawAmount").value);
+  const account = $("#withdrawAccount").value.trim();
+  const method = $("#withdrawMethod").value;
+  const status = $("#withdrawStatus");
+  if (!account) { status.textContent = "Enter your " + method + " account first."; return; }
+  if (!amount || amount < 10) { status.textContent = "Minimum withdrawal is $10.00."; return; }
+  if (amount > walletEarn()) { status.textContent = "Not enough earnings yet — you have $" + walletEarn().toFixed(2) + ". Earn diamonds from LIVE gifts first."; return; }
+  wallet.diamonds -= Math.round(amount * 100);
+  wallet.history.unshift(`Withdraw $${amount.toFixed(2)} to ${method} (${account}) — requested, preview only`);
+  saveWallet(); renderWallet();
+  status.textContent = "Withdrawal request saved (preview — real payout needs payment provider).";
+});
+function sendGift(emoji, name, coins) {
+  if (wallet.coins < coins) {
+    addLiveComment("KwikTok", "Not enough coins — recharge in Wallet 👛");
+    showView("wallet"); return;
+  }
+  wallet.coins -= coins;
+  wallet.history.unshift(`Gift ${emoji} ${name} −${coins} coins`);
+  saveWallet(); renderWallet();
+  addLiveComment(user.name, `sent ${emoji} ${name} · ${coins} coins 🎁`);
+  const fx = $("#giftFx");
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement("span"); el.className = "gift-fly"; el.textContent = emoji;
+    el.style.left = (12 + Math.random() * 70) + "%";
+    el.style.animationDelay = (i * 0.18) + "s";
+    fx.appendChild(el); setTimeout(() => el.remove(), 3800);
+  }
+  const banner = document.createElement("div"); banner.className = "gift-banner";
+  banner.textContent = `${user.name} sent ${emoji} ${name}!`;
+  fx.appendChild(banner); setTimeout(() => banner.remove(), 2800);
+  floatHeart(); floatHeart();
+  $("#giftTray").hidden = true;
+  if (pk.active) { pk.me += coins; renderPk(); }
+}
+/* PK battle */
+let pk = { active: false, me: 0, rival: 0, secs: 300, timer: null };
+function renderPk() {
+  $("#pkMePoints").textContent = pk.me.toLocaleString() + " pts";
+  $("#pkRivalPoints").textContent = pk.rival.toLocaleString() + " pts";
+  const total = Math.max(1, pk.me + pk.rival);
+  $("#pkMeBar").style.width = (pk.me / total * 100) + "%";
+  $("#pkRivalBar").style.width = (pk.rival / total * 100) + "%";
+  $("#pkTimer").textContent = Math.floor(pk.secs / 60) + ":" + String(pk.secs % 60).padStart(2, "0");
+}
+function endPk() {
+  clearInterval(pk.timer); pk.active = false;
+  const result = pk.me > pk.rival ? "🏆 You win the battle!" : pk.me < pk.rival ? "Maya wins this battle — rematch?" : "🤝 Draw!";
+  $("#pkStatus").textContent = result + ` Final: ${pk.me} vs ${pk.rival} pts.`;
+  addLiveComment("KwikTok", result);
+}
+$("#pkBtn")?.addEventListener("click", () => requireSignIn(() => {
+  const panel = $("#pkPanel");
+  if (pk.active) { panel.hidden = !panel.hidden; return; }
+  pk = { active: true, me: 0, rival: 0, secs: 300, timer: null };
+  $("#pkMeName").textContent = user.name;
+  $("#pkStatus").textContent = "Send gifts — every coin = 1 battle point for your host.";
+  panel.hidden = false; renderPk();
+  addLiveComment("KwikTok", "⚔️ LIVE Battle started: " + user.name + " vs Maya — 5 minutes!");
+  pk.timer = setInterval(() => {
+    pk.secs--;
+    if (Math.random() < 0.45) pk.rival += [1, 5, 10, 30][Math.floor(Math.random() * 4)];
+    renderPk();
+    if (pk.secs <= 0) endPk();
+  }, 1000);
+}));
+$("#pkClose")?.addEventListener("click", () => { $("#pkPanel").hidden = true; });
+/* People lists */
+function renderPeople(tab) {
+  peopleTab = tab;
+  document.querySelectorAll("[data-people]").forEach((b) => b.classList.toggle("active", b.dataset.people === tab));
+  const list = $("#peopleList"); list.innerHTML = "";
+  const rows = PEOPLE.filter((person) => {
+    if (tab === "following") return follows.has(person.name);
+    if (tab === "followers") return followersSet.has(person.name);
+    return follows.has(person.name) && followersSet.has(person.name);
+  });
+  if (!rows.length) {
+    const li = document.createElement("li");
+    li.textContent = tab === "friends" ? "No friends yet — follow back a follower to become friends." : "Nobody here yet.";
+    list.appendChild(li); return;
+  }
+  rows.forEach((person) => {
+    const li = document.createElement("li"); li.className = "people-row";
+    const left = document.createElement("span");
+    left.innerHTML = `<span class="avatar" style="display:inline-flex;width:40px;height:40px;vertical-align:middle;margin-right:10px">${person.name[0]}</span><span class="who-name">${person.name}</span>${person.verified ? ' <span class="k-badge small">K</span>' : ""}<br><span class="muted small">${person.handle}</span>`;
+    const btn = document.createElement("button"); btn.className = "follow-back";
+    const isFollowing = follows.has(person.name);
+    btn.textContent = isFollowing ? "Following" : (followersSet.has(person.name) ? "Follow back" : "Follow");
+    btn.classList.toggle("following", isFollowing);
+    btn.addEventListener("click", () => requireSignIn(() => {
+      if (follows.has(person.name)) follows.delete(person.name); else follows.add(person.name);
+      store.set("follows", [...follows]);
+      renderPeople(peopleTab);
+    }));
+    li.append(left, btn); list.appendChild(li);
+  });
+}
+document.querySelectorAll("[data-people]").forEach((b) =>
+  b.addEventListener("click", () => renderPeople(b.dataset.people)));
+renderWallet();

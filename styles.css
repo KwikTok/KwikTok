@@ -314,3 +314,5 @@ body.reduce-motion *{animation:none!important;transition:none!important}
 @keyframes splashOut{to{opacity:0;visibility:hidden}}
 .auth-logo{display:block;width:min(100%,340px);margin:0 auto 8px;filter:drop-shadow(0 0 18px rgba(124,77,255,.45))}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
+
+.brand-text{display:flex;flex-direction:column;line-height:1.05}.brand-slogan{font-size:9px;font-weight:700;letter-spacing:.04em;opacity:.85;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}.share-slogan{font-size:12px;font-weight:700;opacity:.85;margin-left:auto;margin-right:10px}

@@ -1776,7 +1776,7 @@ $("#giftBtn").addEventListener("click", () => {
 $("#liveShareBtn").addEventListener("click", async () => {
   shareCount++; const sc = $("#shareCount"); if (sc) sc.textContent = shareCount;
   const url = location.href.split("#")[0] + "#live";
-  if (navigator.share) { try { await navigator.share({ title: "KwikTok LIVE", text: "Join my KwikTok LIVE 🔴", url }); } catch {} }
+  if (navigator.share) { try { await navigator.share({ title: "KwikTok LIVE", text: "Join my KwikTok LIVE 🔴 Snap it, Kwik it, Chat it.", url }); } catch {} }
   else openShare({ id: "live", author: "itsdavincci" });
   addLiveComment("KwikTok", "LIVE shared ↗ " + shareCount + " shares");
 });
@@ -2392,7 +2392,7 @@ async function copyText(text, okMsg) {
 }
 $("#shareProfileBtn")?.addEventListener("click", async () => {
   const url = profileUrl();
-  if (navigator.share) { try { await navigator.share({ title: "KwikTok", text: "Follow @" + (user?.username || "kwiktok") + " on KwikTok 🔥", url }); return; } catch {} }
+  if (navigator.share) { try { await navigator.share({ title: "KwikTok", text: "Follow @" + (user?.username || "kwiktok") + " on KwikTok 🔥 Snap it, Kwik it, Chat it.", url }); return; } catch {} }
   copyText(url, "Profile link copied 🔗");
 });
 $("#copyProfileLinkBtn")?.addEventListener("click", () => copyText(profileUrl(), "Profile link copied 🔗"));

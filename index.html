@@ -7,14 +7,14 @@
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon.svg?v=28" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon.svg?v=28">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="icon" href="icons/icon.svg?v=29" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg?v=29">
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=28" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=29" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=28" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=29" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist">
     <button class="tab" id="tabLive">LIVE</button>
     <button class="tab active" id="tabForYou" data-i18n="forYou">For You</button>
@@ -324,6 +324,7 @@
     <button id="walletBtn" class="primary">👛 Wallet · <span id="walletCoinsMini">0</span> coins</button>
     <button id="peopleBtn" class="primary">👥 Following / Followers / Friends</button>
     <button id="shopBtn" class="primary">🛍️ Shop &amp; orders</button>
+    <button id="profileSupportBtn" class="primary">🛟 Support</button>
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <button id="signOutBtn" hidden data-i18n="signOut">Sign out</button>
@@ -393,6 +394,7 @@
   <ul class="list settings-list">
     <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
     <li id="settingsPhoneRow" hidden><span>Phone</span><span class="muted" id="settingsPhone"></span></li>
+    <li><button id="settingsSupport" type="button">🛟 Support — report issue / live agent</button></li>
     <li><button id="settingsAdmin">Admin panel</button></li>
     <li><span>App sounds</span><button id="settingsSoundBtn" type="button" aria-pressed="true">🔊 On</button></li>
     <li><span>Test incoming call (demo)</span><span><button id="testVoiceCallBtn" type="button">📞 Voice</button> <button id="testVideoCallBtn" type="button">📹 Video</button></span></li>
@@ -436,8 +438,8 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v28 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=28" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v29 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=29" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -571,6 +573,47 @@
   </div>
 </section>
 
+<section id="supportView" class="view" hidden>
+  <button class="back-btn" id="supportBack">←</button>
+  <h2>🛟 KwikTok Support</h2>
+  <p class="muted" id="supportAgentStatus">Checking if a support agent is online…</p>
+  <div class="row wrap-row">
+    <button id="liveAgentBtn" class="primary" type="button">💬 Request live agent</button>
+    <a class="chip" href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20support">✉️ kwiktokapp@gmail.com</a>
+  </div>
+  <h3>❓ Help Center</h3>
+  <details><summary>Login / code problems</summary><p class="muted">Use “Email me a code instead” on sign-in. Check spam. Code is 8 digits. Still stuck? Report below.</p></details>
+  <details><summary>Upload / camera problems</summary><p class="muted">Allow camera + microphone, use good light, keep app open while uploading. Smooth: Create → Smooth 2.</p></details>
+  <details><summary>Wallet, gifts &amp; Shop money</summary><p class="muted">Real coin purchases, withdrawals and checkout open only with a payment provider. KwikTok never shows fake balances as spendable.</p></details>
+  <details><summary>Report abuse / safety</summary><p class="muted">Use ⚑ Report on a video, block the account, and send a support ticket here for urgent safety issues.</p></details>
+  <details><summary>Verification badge</summary><p class="muted">Blue K verification is automatic at 5,000 followers. Staff can help verify identity for support, but cannot grant the badge early.</p></details>
+  <h3>📝 Report an issue</h3>
+  <label>Category <select id="supportCategory">
+    <option value="login">Login / account</option><option value="upload">Upload / camera</option>
+    <option value="live">LIVE</option><option value="wallet">Wallet / gifts / Shop</option>
+    <option value="safety">Safety / abuse</option><option value="bug">Bug</option><option value="other">Other</option>
+  </select></label>
+  <input type="text" id="supportSubject" placeholder="Subject" maxlength="120">
+  <input type="email" id="supportEmail" placeholder="Your email for reply" autocomplete="email">
+  <textarea id="supportBody" placeholder="Describe the problem…" maxlength="2000" rows="4" style="width:100%"></textarea>
+  <button id="supportSubmit" class="primary" type="button">Send support ticket</button>
+  <p class="muted small" id="supportStatus" role="status"></p>
+  <h3>🎫 My tickets</h3>
+  <div id="myTickets"></div>
+  <div id="supportThread" hidden>
+    <h3 id="supportThreadTitle"></h3>
+    <div id="supportMessages"></div>
+    <div class="row"><input type="text" id="supportReply" placeholder="Reply…" maxlength="1000" style="flex:1">
+    <button id="supportReplyBtn" class="primary" type="button">Send</button></div>
+  </div>
+  <div id="staffInbox" hidden>
+    <h3>🛡️ Staff Support Inbox</h3>
+    <p class="muted small">Staff can reply, help and verify identity for support only. Staff cannot change the app, user data or settings.</p>
+    <button id="staffRefreshBtn" class="chip" type="button">↻ Refresh tickets</button>
+    <div id="staffTickets"></div>
+  </div>
+</section>
+
 <section id="adminView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2 data-i18n="admin">Admin</h2>
@@ -578,6 +621,17 @@
   <label><span data-i18n="announcementTextLabel">Announcement text</span>
     <input type="text" id="adminAnnouncement" placeholder="Welcome to KwikTok"></label>
   <button id="adminPublishAnnouncement" class="primary" data-i18n="publishAnnouncement">Publish announcement</button>
+  <div id="staffManager" hidden>
+    <h3>🛡️ Staff manager (Founder only)</h3>
+    <p class="muted small">Add staff by the email they sign in with. Each person gets only the access you tick. Staff badge shows on their profile. Staff can help in Support only — they cannot modify the app, data or settings.</p>
+    <input type="email" id="staffEmail" placeholder="staff@email.com" autocomplete="off">
+    <label>Role <select id="staffRole"><option value="staff">Staff</option><option value="manager">Staff Manager</option></select></label>
+    <label><input type="checkbox" id="staffPermSupport" checked> Support chat</label>
+    <label><input type="checkbox" id="staffPermVerify" checked> Verify identity (support)</label>
+    <button id="staffAddBtn" class="primary" type="button">Add staff</button>
+    <p class="muted small" id="staffStatus" role="status"></p>
+    <div id="staffList"></div>
+  </div>
   <h3 data-i18n="reports">Reports</h3>
   <ul id="reportList"></ul>
   <h3 data-i18n="videos">Videos</h3>
@@ -614,7 +668,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=28" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=29" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -637,6 +691,7 @@
     <button id="emailCodeBtn" type="button">Email me a code instead</button>
     <button id="signInToggle" type="button">New here? Create account</button>
     <button id="signInCancel" data-i18n="notNow">Not now</button>
+    <button id="loginSupportBtn" type="button">🛟 Need help? Support</button>
   </div>
 </div>
 
@@ -662,6 +717,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

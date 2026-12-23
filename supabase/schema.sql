@@ -466,3 +466,120 @@ drop policy if exists "own saved sounds" on public.saved_sounds;
 create policy "own saved sounds" on public.saved_sounds for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
 drop policy if exists "own saved filters" on public.saved_filters;
 create policy "own saved filters" on public.saved_filters for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+
+-- ===== v29 Support + Staff (founder controls access; staff support-only) =====
+create table if not exists public.staff_members (
+  email text primary key,
+  role text not null default 'staff' check (role in ('staff','manager')),
+  permissions jsonb not null default '{"support":true,"verify":true}'::jsonb,
+  active boolean not null default true,
+  added_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now());
+insert into public.staff_members (email, role, permissions, active, added_by)
+values ('davincci2022@gmail.com','manager','{"support":true,"verify":true}'::jsonb,true,'kwiktokapp@gmail.com')
+on conflict (email) do update set role='manager', active=true,
+  permissions='{"support":true,"verify":true}'::jsonb, updated_at=now();
+create table if not exists public.support_tickets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  email text not null, category text not null default 'other',
+  subject text not null, body text not null,
+  status text not null default 'open' check (status in ('open','pending','closed')),
+  assigned_to text, identity_verified boolean not null default false,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table if not exists public.support_messages (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.support_tickets(id) on delete cascade,
+  sender_id uuid references public.profiles(id) on delete set null,
+  sender_email text, sender_role text not null default 'user' check (sender_role in ('user','staff','manager','founder')),
+  body text not null, created_at timestamptz not null default now());
+create table if not exists public.staff_presence (
+  email text primary key, last_seen timestamptz not null default now());
+create or replace function public.is_founder() returns boolean
+language sql stable security definer set search_path=public as
+$$ select coalesce(lower(auth.jwt()->>'email')='kwiktokapp@gmail.com',false) $$;
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path=public as
+$$ select public.is_founder() or exists(select 1 from public.staff_members s
+  where lower(s.email)=lower(coalesce(auth.jwt()->>'email','')) and s.active
+  and coalesce((s.permissions->>'support')::boolean,false)) $$;
+create or replace function public.can_verify() returns boolean
+language sql stable security definer set search_path=public as
+$$ select public.is_founder() or exists(select 1 from public.staff_members s
+  where lower(s.email)=lower(coalesce(auth.jwt()->>'email','')) and s.active
+  and coalesce((s.permissions->>'verify')::boolean,false)) $$;
+alter table public.staff_members enable row level security;
+alter table public.support_tickets enable row level security;
+alter table public.support_messages enable row level security;
+alter table public.staff_presence enable row level security;
+drop policy if exists "staff list founder" on public.staff_members;
+create policy "staff list founder" on public.staff_members for select to authenticated
+  using (public.is_founder() or lower(email)=lower(coalesce(auth.jwt()->>'email','')));
+-- No direct insert/update/delete on staff_members: founder RPCs only.
+revoke insert,update,delete on public.staff_members from anon,authenticated;
+create or replace function public.add_staff(p_email text,p_role text,p_permissions jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $$
+begin
+  if not public.is_founder() then raise exception 'founder only'; end if;
+  if p_role not in ('staff','manager') then raise exception 'bad role'; end if;
+  insert into public.staff_members(email,role,permissions,active,added_by,updated_at)
+  values(lower(trim(p_email)),p_role,coalesce(p_permissions,'{"support":true,"verify":true}'::jsonb),true,auth.jwt()->>'email',now())
+  on conflict(email) do update set role=excluded.role,permissions=excluded.permissions,active=true,updated_at=now();
+  update public.profiles set role=p_role where lower(email)=lower(trim(p_email));
+  return jsonb_build_object('ok',true,'email',lower(trim(p_email)),'role',p_role);
+end $$;
+create or replace function public.remove_staff(p_email text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+begin
+  if not public.is_founder() then raise exception 'founder only'; end if;
+  update public.staff_members set active=false,updated_at=now() where lower(email)=lower(trim(p_email));
+  update public.profiles set role='user' where lower(email)=lower(trim(p_email)) and role in ('staff','manager');
+  return jsonb_build_object('ok',true);
+end $$;
+revoke execute on function public.add_staff(text,text,jsonb) from anon;
+revoke execute on function public.remove_staff(text) from anon;
+grant execute on function public.add_staff(text,text,jsonb) to authenticated;
+grant execute on function public.remove_staff(text) to authenticated;
+drop policy if exists "create ticket" on public.support_tickets;
+create policy "create ticket" on public.support_tickets for insert to anon,authenticated
+  with check (user_id is null or user_id=auth.uid());
+drop policy if exists "read tickets" on public.support_tickets;
+create policy "read tickets" on public.support_tickets for select to authenticated
+  using (public.is_staff() or user_id=auth.uid()
+    or lower(email)=lower(coalesce(auth.jwt()->>'email','')));
+drop policy if exists "staff update tickets" on public.support_tickets;
+create policy "staff update tickets" on public.support_tickets for update to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+-- Staff may only change status/assignment/verification, never ticket content:
+create or replace function public.guard_ticket_update() returns trigger
+language plpgsql security definer set search_path=public as $$
+begin
+  if not public.is_founder() then
+    new.user_id:=old.user_id; new.email:=old.email; new.category:=old.category;
+    new.subject:=old.subject; new.body:=old.body; new.created_at:=old.created_at;
+    if new.identity_verified is distinct from old.identity_verified and not public.can_verify() then
+      raise exception 'verify permission required'; end if;
+  end if;
+  new.updated_at:=now(); return new;
+end $$;
+drop trigger if exists guard_ticket_update on public.support_tickets;
+create trigger guard_ticket_update before update on public.support_tickets
+  for each row execute function public.guard_ticket_update();
+drop policy if exists "read support messages" on public.support_messages;
+create policy "read support messages" on public.support_messages for select to authenticated
+  using (public.is_staff() or exists(select 1 from public.support_tickets t where t.id=ticket_id
+    and (t.user_id=auth.uid() or lower(t.email)=lower(coalesce(auth.jwt()->>'email','')))));
+drop policy if exists "send support message" on public.support_messages;
+create policy "send support message" on public.support_messages for insert to authenticated
+  with check ((sender_id is null or sender_id=auth.uid()) and (
+    public.is_staff() or exists(select 1 from public.support_tickets t where t.id=ticket_id
+      and (t.user_id=auth.uid() or lower(t.email)=lower(coalesce(auth.jwt()->>'email',''))))));
+drop policy if exists "presence read" on public.staff_presence;
+create policy "presence read" on public.staff_presence for select to anon,authenticated using (true);
+drop policy if exists "presence own" on public.staff_presence;
+create policy "presence own" on public.staff_presence for all to authenticated
+  using (public.is_staff() and lower(email)=lower(coalesce(auth.jwt()->>'email','')))
+  with check (public.is_staff() and lower(email)=lower(coalesce(auth.jwt()->>'email','')));
+-- Seed manager profile role if that account already exists:
+update public.profiles set role='manager' where lower(email)='davincci2022@gmail.com';

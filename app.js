@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=28#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=29#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -2845,7 +2845,7 @@ renderSettingsExtras(); refreshUser(); renderShop();
    Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
    purchases/withdrawals/checkout need a payment provider; server push needs
    a push service. No fake success is shown for those. */
-const APP_VERSION = "v28";
+const APP_VERSION = "v29";
 let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
 let viewedVideos = new Set(store.get("viewedVideos", []));
 let savedSounds = new Set(store.get("savedSounds", []));
@@ -3218,7 +3218,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=28" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=29" }); } catch {}
   }
 };
 
@@ -3261,7 +3261,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=28" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=29" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -3683,3 +3683,280 @@ $("#recordBtn")?.addEventListener("click", (e) => {
   };
 }, true);
 console.info("KwikTok v28 — saved sounds/filters, sound profile, synced timer.");
+
+/* ===== v29 Support + Staff =====
+   Founder (kwiktokapp@gmail.com / @kwiktokfounder) controls staff access.
+   Seeded Staff Manager: davincci2022@gmail.com (backend seed in schema).
+   Staff: support chat + identity verify only. No app/data/settings changes —
+   enforced by backend RLS/RPC guards, not just this UI. */
+let myStaff = null; // {email, role, permissions} when staff/manager/founder
+let currentTicket = null;
+const isStaffUser = () => !!myStaff;
+async function loadMyStaff() {
+  myStaff = null;
+  if (isFounder(user) || (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL)
+    myStaff = { email: FOUNDER_EMAIL, role: "founder", permissions: { support: true, verify: true } };
+  else if (authUser && kwiktokSupabase) {
+    try {
+      const { data } = await kwiktokSupabase.from("staff_members")
+        .select("email,role,permissions,active").eq("email", (authUser.email || "").toLowerCase()).maybeSingle();
+      if (data?.active) myStaff = data;
+    } catch {}
+  }
+  if (myStaff && user) { user.role = myStaff.role; refreshUser(); }
+  const inbox = $("#staffInbox"); if (inbox) inbox.hidden = !(myStaff?.permissions?.support);
+  const mgr = $("#staffManager"); if (mgr) mgr.hidden = myStaff?.role !== "founder";
+  if (myStaff?.permissions?.support) { heartbeatPresence(); loadStaffTickets(); }
+  if (myStaff?.role === "founder") loadStaffList();
+  updateAgentStatus();
+}
+async function heartbeatPresence() {
+  if (!authUser || !kwiktokSupabase || !myStaff) return;
+  try { await kwiktokSupabase.from("staff_presence")
+    .upsert({ email: (authUser.email || myStaff.email).toLowerCase(), last_seen: new Date().toISOString() }); } catch {}
+}
+setInterval(() => { if (myStaff) heartbeatPresence(); }, 60000);
+async function updateAgentStatus() {
+  const el = $("#supportAgentStatus"); if (!el) return;
+  let online = false;
+  if (kwiktokSupabase) {
+    try {
+      const since = new Date(Date.now() - 3 * 60000).toISOString();
+      const { data } = await kwiktokSupabase.from("staff_presence")
+        .select("email,last_seen").gte("last_seen", since).limit(5);
+      online = !!(data && data.length);
+    } catch {}
+  }
+  el.textContent = online
+    ? "🟢 A support agent is online now. Request a live agent or send a ticket."
+    : "⚪ No agent online right now. Send a ticket and we reply here + by email. Urgent: kwiktokapp@gmail.com";
+  return online;
+}
+function openSupport() {
+  $("#signInPrompt").hidden = true;
+  showView("support");
+  const em = $("#supportEmail");
+  if (em && !em.value) em.value = authUser?.email || user?.email || "";
+  updateAgentStatus(); loadMyTickets();
+  if (myStaff?.permissions?.support) { heartbeatPresence(); loadStaffTickets(); }
+}
+const showViewV28 = showView;
+showView = function(name) {
+  showViewV28(name === "support" ? "profile" : name);
+  const sv = $("#supportView");
+  if (sv) sv.hidden = name !== "support";
+  if (name === "support") $("#profileView").hidden = true;
+};
+$("#settingsSupport")?.addEventListener("click", openSupport);
+$("#profileSupportBtn")?.addEventListener("click", openSupport);
+$("#loginSupportBtn")?.addEventListener("click", openSupport);
+$("#supportBack")?.addEventListener("click", () => showView("profile"));
+async function createTicket(category, subject, body) {
+  const email = ($("#supportEmail")?.value || authUser?.email || user?.email || "").trim().toLowerCase();
+  if (!email.includes("@")) { toast("Enter your email so support can reply."); return null; }
+  if (!subject.trim() || !body.trim()) { toast("Add a subject and describe the problem."); return null; }
+  const row = { user_id: authUser?.id || null, email, category, subject: subject.trim(), body: body.trim() };
+  if (kwiktokSupabase) {
+    try {
+      const { data, error } = await kwiktokSupabase.from("support_tickets")
+        .insert(row).select().single();
+      if (error) throw error;
+      return data;
+    } catch (e) {
+      $("#supportStatus").textContent =
+        "Ticket could not reach the support inbox yet (" + (e.message || e) +
+        "). Use email fallback: kwiktokapp@gmail.com — tap the email button above.";
+      return null;
+    }
+  }
+  $("#supportStatus").textContent = "Offline — email kwiktokapp@gmail.com for help.";
+  return null;
+}
+$("#supportSubmit")?.addEventListener("click", async () => {
+  const btn = $("#supportSubmit"); btn.disabled = true;
+  const t = await createTicket($("#supportCategory").value, $("#supportSubject").value, $("#supportBody").value);
+  btn.disabled = false;
+  if (t) {
+    $("#supportStatus").textContent = "🎫 Ticket sent ✓ Status: open. Replies appear in My tickets below.";
+    $("#supportSubject").value = ""; $("#supportBody").value = "";
+    toast("Support ticket sent 🎫"); loadMyTickets(); openTicket(t);
+  }
+});
+$("#liveAgentBtn")?.addEventListener("click", async () => {
+  const online = await updateAgentStatus();
+  const t = await createTicket("live-agent", "Live agent request",
+    "I would like to talk to a live support agent please.");
+  if (t) {
+    $("#supportStatus").textContent = online
+      ? "🟢 Live agent requested — stay on this screen, replies appear in the chat below."
+      : "⚪ No agent online right now — your live-agent request is queued as a ticket. We reply here + by email.";
+    loadMyTickets(); openTicket(t);
+  }
+});
+function ticketRow(t, staffMode) {
+  const d = document.createElement("div"); d.className = "saved-item";
+  const s = document.createElement("span");
+  s.innerHTML = "🎫 <strong></strong><br><span class='muted small'></span>";
+  s.querySelector("strong").textContent = t.subject;
+  s.querySelector(".muted").textContent = t.status + " · " + t.category +
+    (staffMode ? " · " + t.email : "") + (t.identity_verified ? " · identity verified ✓" : "") +
+    " · " + new Date(t.created_at).toLocaleString();
+  const open = document.createElement("button"); open.className = "primary"; open.textContent = "Open chat";
+  open.addEventListener("click", () => openTicket(t));
+  d.append(s, open);
+  if (staffMode) {
+    const toggle = document.createElement("button"); toggle.className = "chip";
+    toggle.textContent = t.status === "closed" ? "Reopen" : "Close";
+    toggle.addEventListener("click", async () => {
+      try { await kwiktokSupabase.from("support_tickets")
+        .update({ status: t.status === "closed" ? "open" : "closed",
+          assigned_to: (authUser?.email || "").toLowerCase() }).eq("id", t.id);
+        toast("Ticket updated."); loadStaffTickets(); loadMyTickets();
+      } catch (e) { toast("Could not update: " + (e.message || e)); }
+    });
+    d.appendChild(toggle);
+    if (myStaff?.permissions?.verify && !t.identity_verified) {
+      const v = document.createElement("button"); v.className = "chip"; v.textContent = "✓ Verify identity";
+      v.addEventListener("click", async () => {
+        try { await kwiktokSupabase.from("support_tickets")
+          .update({ identity_verified: true, status: "pending" }).eq("id", t.id);
+          await sendSupportMessage(t, "🛡️ Staff verified your identity for support. (Blue K badge still opens at 5,000 followers.)");
+          toast("Identity verified for support ✓"); loadStaffTickets();
+        } catch (e) { toast("Verify failed: " + (e.message || e)); }
+      });
+      d.appendChild(v);
+    }
+  }
+  return d;
+}
+async function loadMyTickets() {
+  const box = $("#myTickets"); if (!box) return;
+  if (!authUser || !kwiktokSupabase) {
+    box.innerHTML = '<p class="muted">Sign in to see your tickets here. Guest tickets get replies by email.</p>'; return;
+  }
+  try {
+    const { data } = await kwiktokSupabase.from("support_tickets").select("*")
+      .or("user_id.eq." + authUser.id + ",email.eq." + (authUser.email || "").toLowerCase())
+      .order("created_at", { ascending: false }).limit(20);
+    box.innerHTML = data?.length ? "" : '<p class="muted">No tickets yet.</p>';
+    (data || []).forEach((t) => box.appendChild(ticketRow(t, false)));
+  } catch { box.innerHTML = '<p class="muted">Tickets load after the support database update.</p>'; }
+}
+async function loadStaffTickets() {
+  const box = $("#staffTickets"); if (!box || !myStaff?.permissions?.support) return;
+  try {
+    const { data } = await kwiktokSupabase.from("support_tickets").select("*")
+      .order("created_at", { ascending: false }).limit(50);
+    box.innerHTML = data?.length ? "" : '<p class="muted">No support tickets yet.</p>';
+    (data || []).forEach((t) => box.appendChild(ticketRow(t, true)));
+  } catch { box.innerHTML = '<p class="muted">Support inbox loads after the support database update.</p>'; }
+}
+$("#staffRefreshBtn")?.addEventListener("click", () => { heartbeatPresence(); loadStaffTickets(); });
+async function openTicket(t) {
+  currentTicket = t;
+  $("#supportThread").hidden = false;
+  $("#supportThreadTitle").textContent = "🎫 " + t.subject + " (" + t.status + ")";
+  const box = $("#supportMessages"); box.innerHTML = "";
+  const first = document.createElement("p");
+  first.innerHTML = "<strong></strong> ";
+  first.querySelector("strong").textContent = t.email + ":";
+  first.append(document.createTextNode(t.body));
+  box.appendChild(first);
+  if (kwiktokSupabase && authUser) {
+    try {
+      const { data } = await kwiktokSupabase.from("support_messages").select("*")
+        .eq("ticket_id", t.id).order("created_at");
+      (data || []).forEach((m) => {
+        const p = document.createElement("p");
+        const who = m.sender_role === "founder" ? "👑 Founder" :
+          m.sender_role === "manager" ? "⭐ Staff Manager" :
+          m.sender_role === "staff" ? "🛡️ Staff" : (m.sender_email || "You");
+        p.innerHTML = "<strong></strong> ";
+        p.querySelector("strong").textContent = who + ":";
+        p.append(document.createTextNode(m.body));
+        box.appendChild(p);
+      });
+    } catch {}
+  }
+  $("#supportThread").scrollIntoView({ behavior: "smooth" });
+}
+async function sendSupportMessage(t, body) {
+  const role = myStaff?.role || "user";
+  const { error } = await kwiktokSupabase.from("support_messages").insert({
+    ticket_id: t.id, sender_id: authUser?.id || null,
+    sender_email: (authUser?.email || "").toLowerCase(), sender_role: role, body });
+  if (error) throw error;
+  if (myStaff) { try { await kwiktokSupabase.from("support_tickets")
+    .update({ status: "pending", assigned_to: (authUser?.email || "").toLowerCase() }).eq("id", t.id); } catch {} }
+}
+$("#supportReplyBtn")?.addEventListener("click", async () => {
+  if (!currentTicket) return;
+  if (!authUser) { toast("Sign in to reply in chat, or reply by email."); return; }
+  const body = $("#supportReply").value.trim(); if (!body) return;
+  try { await sendSupportMessage(currentTicket, body);
+    $("#supportReply").value = ""; openTicket(currentTicket);
+    if (myStaff) loadStaffTickets();
+  } catch (e) { toast("Reply failed: " + (e.message || e)); }
+});
+/* Founder staff manager */
+async function loadStaffList() {
+  const box = $("#staffList"); if (!box || myStaff?.role !== "founder") return;
+  try {
+    const { data } = await kwiktokSupabase.from("staff_members").select("*").order("created_at");
+    box.innerHTML = data?.length ? "" : '<p class="muted">No staff yet.</p>';
+    (data || []).forEach((s) => {
+      const d = document.createElement("div"); d.className = "saved-item";
+      const span = document.createElement("span");
+      span.innerHTML = (s.role === "manager" ? "⭐ " : "🛡️ ") + "<strong></strong><br><span class='muted small'></span>";
+      span.querySelector("strong").textContent = s.email;
+      span.querySelector(".muted").textContent = s.role + (s.active ? "" : " · removed") +
+        " · support:" + (s.permissions?.support ? "yes" : "no") +
+        " · verify:" + (s.permissions?.verify ? "yes" : "no");
+      d.appendChild(span);
+      if (s.active) {
+        const rm = document.createElement("button"); rm.className = "chip"; rm.textContent = "Remove access";
+        rm.addEventListener("click", async () => {
+          try { const { error } = await kwiktokSupabase.rpc("remove_staff", { p_email: s.email });
+            if (error) throw error; toast("Staff access removed."); loadStaffList();
+          } catch (e) { toast("Remove failed: " + (e.message || e)); }
+        });
+        d.appendChild(rm);
+      }
+      box.appendChild(d);
+    });
+  } catch { box.innerHTML = '<p class="muted">Staff list loads after the staff database update.</p>'; }
+}
+$("#staffAddBtn")?.addEventListener("click", async () => {
+  if (myStaff?.role !== "founder") { toast("Founder only."); return; }
+  const email = $("#staffEmail").value.trim().toLowerCase();
+  if (!email.includes("@")) { toast("Enter staff email."); return; }
+  try {
+    const { error } = await kwiktokSupabase.rpc("add_staff", {
+      p_email: email, p_role: $("#staffRole").value,
+      p_permissions: { support: $("#staffPermSupport").checked, verify: $("#staffPermVerify").checked } });
+    if (error) throw error;
+    $("#staffStatus").textContent = "🛡️ Staff added: " + email + " — badge + support access active when they sign in with that email.";
+    $("#staffEmail").value = ""; loadStaffList();
+  } catch (e) {
+    $("#staffStatus").textContent = "Could not add staff yet: " + (e.message || e) +
+      " (staff database update may still be needed).";
+  }
+});
+/* Staff badge (distinct from Founder + verified K) */
+const badgeHtmlV28 = badgeHtml;
+badgeHtml = function(u, followerCount) {
+  if (isFounder(u)) return badgeHtmlV28(u, followerCount);
+  if (u?.role === "manager") return '<span class="staff-badge" title="KwikTok Staff Manager">⭐ Staff Manager</span>';
+  if (u?.role === "staff") return '<span class="staff-badge" title="KwikTok Staff">🛡️ Staff</span>';
+  return badgeHtmlV28(u, followerCount);
+};
+/* Admin panel: founder full; staff support-inbox only */
+$("#settingsAdmin")?.addEventListener("click", (e) => {
+  if (myStaff?.role === "founder") return; // original handler opens admin
+  e.stopImmediatePropagation();
+  if (myStaff?.permissions?.support) { openSupport(); toast("🛡️ Staff: Support Inbox only."); }
+  else toast("Admin is for the app owner account only. Need help? Tap Support.");
+}, true);
+setTimeout(loadMyStaff, 2500);
+setInterval(loadMyStaff, 60000);
+console.info("KwikTok v29 — Support + Staff system.");

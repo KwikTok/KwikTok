@@ -401,7 +401,7 @@ async function startCamera(target) {
   try {
     try {
       camStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 2160 }, height: { ideal: 3840 }, frameRate: { ideal: 60 } },
+        video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 2560 }, frameRate: { ideal: 60 } },
         audio: true
       });
     } catch {

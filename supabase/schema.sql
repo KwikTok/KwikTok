@@ -195,3 +195,25 @@ create policy "own saved delete" on public.saved_videos for delete using (auth.u
 
 -- ===== v21 download permission (run in SQL editor; app degrades gracefully until then) =====
 alter table public.videos add column if not exists allow_download boolean not null default true;
+
+-- ===== v21 KwikTok Shop products (run in SQL editor; app falls back to local listings) =====
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  seller_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 90),
+  price numeric(12,2) not null check (price > 0),
+  category text not null default 'Other',
+  photo_url text,
+  description text default '',
+  stock integer not null default 0 check (stock >= 0),
+  shipping_cost numeric(12,2) not null default 0 check (shipping_cost >= 0),
+  shipping_method text not null default 'Standard',
+  status text not null default 'published' check (status in ('published','hidden','removed')),
+  created_at timestamptz not null default now()
+);
+alter table public.products enable row level security;
+create policy "products readable" on public.products for select using (status = 'published');
+create policy "own products insert" on public.products for insert with check (auth.uid() = seller_id);
+create policy "own products update" on public.products for update using (auth.uid() = seller_id);
+create policy "own products delete" on public.products for delete using (auth.uid() = seller_id);
+-- Orders/checkout tables come with the payment provider; no fake orders before then.

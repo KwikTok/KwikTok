@@ -675,6 +675,7 @@ function showView(name) {
   if (name === "profile") loadMyStats();
   if (name === "studio") renderStudio();
   if (name === "editProfile") fillEditProfile();
+  if (name === "shop") { renderShop(); loadRemoteProducts(); }
   document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
   if (name !== "feed") document.querySelectorAll("#feed video").forEach((v) => v.pause());
   else playVisible();
@@ -2642,4 +2643,201 @@ function renderPlaylists() {
     box.appendChild(card);
   });
 }
-renderSettingsExtras(); refreshUser();
+
+/* ===== KwikTok Shop / Marketplace v21 (real listings, checkout disabled) ===== */
+const SHOP_CATEGORIES = ["All", "Beauty", "Fashion", "Electronics", "Home", "Music", "Food", "Other"];
+let shopTab = "shop", shopCategory = "All", shopQuery = "";
+let localProducts = store.get("products", []);
+let remoteProducts = [];
+let cart = store.get("cart", []); // [{productId, qty}]
+const money = (n) => "$" + Number(n || 0).toFixed(2);
+function allProducts() {
+  const seen = new Set(), out = [];
+  [...remoteProducts, ...localProducts].forEach((p) => {
+    if (!p || seen.has(p.id)) return; seen.add(p.id); out.push(p);
+  });
+  return out;
+}
+async function loadRemoteProducts() {
+  if (!kwiktokSupabase) return;
+  try {
+    const { data, error } = await kwiktokSupabase.from("products")
+      .select("id,seller_id,title,price,category,photo_url,description,stock,shipping_cost,shipping_method,created_at")
+      .order("created_at", { ascending: false }).limit(100);
+    if (error) return; // table not created yet — local listings still work
+    remoteProducts = (data || []).map((p) => ({
+      id: p.id, sellerId: p.seller_id, title: p.title, price: Number(p.price),
+      category: p.category || "Other", photo: p.photo_url || "", description: p.description || "",
+      stock: p.stock ?? 0, shippingCost: Number(p.shipping_cost || 0),
+      shippingMethod: p.shipping_method || "Standard", remote: true }));
+    if (!$("#shopView").hidden) renderShop();
+  } catch {}
+}
+function productCard(p, mine = false) {
+  const card = document.createElement("article"); card.className = "product-card";
+  const img = document.createElement("div"); img.className = "product-photo";
+  if (p.photo) img.style.backgroundImage = `url(${p.photo})`; else img.textContent = "🛍️";
+  const title = document.createElement("strong"); title.textContent = p.title;
+  const meta = document.createElement("div"); meta.className = "muted small";
+  meta.textContent = p.category + " · " + (p.stock > 0 ? p.stock + " in stock" : "Out of stock") +
+    " · Ship " + money(p.shippingCost);
+  const price = document.createElement("div"); price.className = "product-price"; price.textContent = money(p.price);
+  const desc = document.createElement("p"); desc.className = "muted small"; desc.textContent = p.description || "";
+  const row = document.createElement("div"); row.className = "row wrap-row"; row.style.justifyContent = "flex-start";
+  const add = document.createElement("button"); add.className = "primary"; add.textContent = "🛒 Add to cart";
+  add.disabled = !(p.stock > 0);
+  add.addEventListener("click", () => {
+    const line = cart.find((c) => c.productId === p.id);
+    if (line) line.qty = Math.min(p.stock, line.qty + 1); else cart.push({ productId: p.id, qty: 1 });
+    store.set("cart", cart); renderShop(); toast("🛒 Added to cart: " + p.title);
+  });
+  const promote = document.createElement("button"); promote.textContent = "🎥 Promote";
+  promote.addEventListener("click", () => requireSignIn(() => {
+    showView("create"); startCamera();
+    $("#postCaption").value = "🛍️ " + p.title + " · " + money(p.price) + " on KwikTok Shop #kwiktokshop ";
+    toast("🎥 Record your promo — product attached in the caption.");
+  }));
+  const share = document.createElement("button"); share.textContent = "↗ Share";
+  share.addEventListener("click", async () => {
+    const url = location.href.split("#")[0] + "#product=" + p.id;
+    const text = "🛍️ " + p.title + " · " + money(p.price) + " on KwikTok Shop";
+    if (navigator.share) { try { await navigator.share({ title: p.title, text, url }); return; } catch {} }
+    try { await navigator.clipboard.writeText(text + " " + url); toast("Product link copied ↗"); }
+    catch { toast(url); }
+  });
+  row.append(add, promote, share);
+  if (mine) {
+    const del = document.createElement("button"); del.textContent = "🗑 Delete listing";
+    del.addEventListener("click", async () => {
+      localProducts = localProducts.filter((x) => x.id !== p.id);
+      store.set("products", localProducts);
+      if (p.remote && kwiktokSupabase && authUser)
+        await kwiktokSupabase.from("products").delete().eq("id", p.id).eq("seller_id", authUser.id);
+      remoteProducts = remoteProducts.filter((x) => x.id !== p.id);
+      renderShop(); toast("Listing deleted.");
+    });
+    row.appendChild(del);
+  }
+  card.append(img, title, price, meta, desc, row);
+  return card;
+}
+function renderShop() {
+  document.querySelectorAll("[data-shop-tab]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.shopTab === shopTab));
+  ["shop", "seller", "cart", "orders"].forEach((t) =>
+    $("#shopPanel-" + t).hidden = shopTab !== t);
+  const cartCount = cart.reduce((n, c) => n + c.qty, 0);
+  $("#cartTabLabel").textContent = "🛒 Cart" + (cartCount ? " (" + cartCount + ")" : "");
+  // categories
+  const chips = $("#shopCategories"); chips.innerHTML = "";
+  SHOP_CATEGORIES.forEach((c) => {
+    const b = document.createElement("button"); b.className = "chip" + (shopCategory === c ? " on" : "");
+    b.textContent = c;
+    b.addEventListener("click", () => { shopCategory = c; renderShop(); });
+    chips.appendChild(b);
+  });
+  // grid
+  const grid = $("#productGrid"); grid.innerHTML = "";
+  const hits = allProducts().filter((p) =>
+    (shopCategory === "All" || p.category === shopCategory) &&
+    (!shopQuery || (p.title + " " + p.description + " " + p.category).toLowerCase().includes(shopQuery)));
+  hits.forEach((p) => grid.appendChild(productCard(p)));
+  $("#shopEmpty").hidden = hits.length > 0;
+  // my listings
+  const mine = allProducts().filter((p) => p.mine || (authUser && p.sellerId === authUser.id));
+  const myBox = $("#myListings"); myBox.innerHTML = mine.length ? "" :
+    '<p class="muted">No listings yet. Create your first product above.</p>';
+  mine.forEach((p) => myBox.appendChild(productCard(p, true)));
+  // cart
+  const cartBox = $("#cartList"); cartBox.innerHTML = "";
+  let subtotal = 0, shipping = 0;
+  cart = cart.filter((c) => allProducts().some((p) => p.id === c.productId));
+  cart.forEach((line) => {
+    const p = allProducts().find((x) => x.id === line.productId);
+    subtotal += p.price * line.qty; shipping += (p.shippingCost || 0);
+    const row = document.createElement("div"); row.className = "cart-row";
+    const label = document.createElement("span");
+    label.textContent = p.title + " · " + money(p.price);
+    const minus = document.createElement("button"); minus.textContent = "−";
+    minus.addEventListener("click", () => { line.qty--; if (line.qty < 1) cart = cart.filter((c) => c !== line); store.set("cart", cart); renderShop(); });
+    const qty = document.createElement("strong"); qty.textContent = line.qty;
+    const plus = document.createElement("button"); plus.textContent = "+";
+    plus.addEventListener("click", () => { line.qty = Math.min(p.stock || 99, line.qty + 1); store.set("cart", cart); renderShop(); });
+    const remove = document.createElement("button"); remove.textContent = "🗑";
+    remove.addEventListener("click", () => { cart = cart.filter((c) => c !== line); store.set("cart", cart); renderShop(); });
+    row.append(label, minus, qty, plus, remove); cartBox.appendChild(row);
+  });
+  if (!cart.length) cartBox.innerHTML = '<p class="muted">Your cart is empty.</p>';
+  $("#cartTotals").textContent = cart.length
+    ? "Subtotal " + money(subtotal) + " · Shipping " + money(shipping) + " · Total " + money(subtotal + shipping)
+    : "";
+  store.set("cart", cart);
+}
+document.querySelectorAll("[data-shop-tab]").forEach((b) =>
+  b.addEventListener("click", () => { shopTab = b.dataset.shopTab; renderShop(); }));
+$("#shopSearch")?.addEventListener("input", (e) => { shopQuery = e.target.value.trim().toLowerCase(); renderShop(); });
+$("#sellerCountry")?.addEventListener("change", (e) => {
+  $("#sellerEligibilityNote").textContent = e.target.value === "US"
+    ? "🇺🇸 US-region seller onboarding: you can prepare listings now. Before selling opens, KwikTok must verify your identity, tax and payout details through the payment provider — your IP/location alone is not legal verification."
+    : "🌍 Seller onboarding is starting with US-region sellers. You can prepare a draft listing on this phone, but selling in your region opens later after identity, tax and payout verification. IP/location alone is not legal verification.";
+});
+let sellerPhotoData = "";
+$("#sellerPhoto")?.addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    sellerPhotoData = c.toDataURL("image/jpeg", 0.82);
+    const prev = $("#sellerPhotoPreview"); prev.src = sellerPhotoData; prev.hidden = false;
+  };
+  img.src = URL.createObjectURL(f);
+});
+$("#createListingBtn")?.addEventListener("click", () => requireSignIn(async () => {
+  const title = $("#sellerTitle").value.trim();
+  const price = Number($("#sellerPrice").value);
+  const stock = Math.max(0, Math.floor(Number($("#sellerStock").value) || 0));
+  if (!title) { toast("Give your product a title first."); return; }
+  if (!(price > 0)) { toast("Set a price above $0."); return; }
+  if (!$("#sellerAttest").checked) { toast("Confirm the seller statement first."); return; }
+  const product = {
+    id: "local-" + Date.now(), mine: true, sellerId: authUser?.id || null,
+    title, price, category: $("#sellerCategory").value,
+    photo: sellerPhotoData, description: $("#sellerDescription").value.trim(),
+    stock, shippingCost: Math.max(0, Number($("#sellerShippingCost").value) || 0),
+    shippingMethod: $("#sellerShippingMethod").value, country: $("#sellerCountry").value
+  };
+  const btn = $("#createListingBtn"); btn.disabled = true;
+  let online = false;
+  if (kwiktokSupabase && authUser) {
+    try {
+      let photoUrl = "";
+      if (sellerPhotoData) {
+        const blob = await (await fetch(sellerPhotoData)).blob();
+        const path = authUser.id + "/products/" + Date.now() + ".jpg";
+        const up = await kwiktokSupabase.storage.from("videos")
+          .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+        if (!up.error) photoUrl = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
+      }
+      const { data, error } = await kwiktokSupabase.from("products").insert({
+        seller_id: authUser.id, title, price, category: product.category,
+        photo_url: photoUrl || null, description: product.description, stock,
+        shipping_cost: product.shippingCost, shipping_method: product.shippingMethod
+      }).select().single();
+      if (!error && data) { product.id = data.id; product.photo = photoUrl || product.photo; product.remote = true; online = true; }
+    } catch {}
+  }
+  localProducts = [product, ...localProducts.filter((p) => p.id !== product.id)];
+  store.set("products", localProducts);
+  btn.disabled = false;
+  $("#sellerTitle").value = ""; $("#sellerPrice").value = ""; $("#sellerDescription").value = "";
+  sellerPhotoData = ""; $("#sellerPhotoPreview").hidden = true;
+  shopTab = "shop"; renderShop();
+  toast(online ? "🛍️ Listing published to KwikTok Shop."
+    : "🛍️ Listing saved on this phone — it publishes online when the products table is ready.");
+}));
+loadRemoteProducts();
+
+renderSettingsExtras(); refreshUser(); renderShop();

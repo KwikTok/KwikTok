@@ -464,13 +464,57 @@
   <ul class="list settings-list" id="liveSettings"></ul>
 </section>
 
-<section id="shopView" class="view" hidden>
+<section id="shopView" class="view wide" hidden>
   <button class="back-btn" data-back="profile">←</button>
-  <h2>🛍️ Shop &amp; orders</h2>
-  <p class="muted">KwikTok Shop opens when Dah-Master Studios connects sellers and a payment provider. No fake products, no fake orders.</p>
-  <h3>📦 Your orders</h3>
-  <ul class="list"><li><span class="muted">No orders yet — shopping is not open yet.</span></li></ul>
-  <button class="primary big" type="button" disabled>🛒 Shop — opens with payment provider</button>
+  <h2>🛍️ KwikTok Shop</h2>
+  <p class="muted">Real seller listings only — no fake products, no fake sales. Checkout opens when Dah-Master Studios connects a payment provider.</p>
+  <div class="profile-tabs scroll-tabs">
+    <button class="ptab active" data-shop-tab="shop">🛍️ Shop</button>
+    <button class="ptab" data-shop-tab="seller">🏪 Seller Center</button>
+    <button class="ptab" data-shop-tab="cart" id="cartTabLabel">🛒 Cart</button>
+    <button class="ptab" data-shop-tab="orders">📦 Orders</button>
+  </div>
+  <div id="shopPanel-shop">
+    <input type="search" id="shopSearch" placeholder="Search products">
+    <div class="chip-row" id="shopCategories"></div>
+    <div id="productGrid" class="product-grid"></div>
+    <p id="shopEmpty" class="muted">No products yet — sellers add real listings in Seller Center.</p>
+  </div>
+  <div id="shopPanel-seller" hidden>
+    <h3>🏪 Seller Center</h3>
+    <label>Seller region
+      <select id="sellerCountry">
+        <option value="US">🇺🇸 United States</option>
+        <option value="other">🌍 Another country</option>
+      </select></label>
+    <p class="muted small" id="sellerEligibilityNote">🇺🇸 US-region seller onboarding: you can prepare listings now. Before selling opens, KwikTok must verify your identity, tax and payout details through the payment provider — your IP/location alone is not legal verification.</p>
+    <input type="text" id="sellerTitle" placeholder="Product title" maxlength="90">
+    <label>Price (USD) <input type="number" id="sellerPrice" min="0" step="0.01" placeholder="19.99"></label>
+    <label>Category
+      <select id="sellerCategory"><option>Beauty</option><option>Fashion</option><option>Electronics</option><option>Home</option><option>Music</option><option>Food</option><option>Other</option></select></label>
+    <label class="file-label">📷 Product photo <input type="file" id="sellerPhoto" accept="image/*"></label>
+    <img id="sellerPhotoPreview" alt="" hidden style="width:140px;border-radius:14px">
+    <textarea id="sellerDescription" placeholder="Description — size, condition, what buyers get" maxlength="600"></textarea>
+    <label>Stock <input type="number" id="sellerStock" min="0" step="1" value="1"></label>
+    <label>Shipping cost (USD) <input type="number" id="sellerShippingCost" min="0" step="0.01" value="0"></label>
+    <label>Shipping method
+      <select id="sellerShippingMethod"><option>Standard</option><option>Express</option><option>Local pickup</option><option>Digital delivery</option></select></label>
+    <label class="muted small"><input type="checkbox" id="sellerAttest"> I confirm this is my product to sell, the details are true, and I understand selling/checkout opens only after identity, tax and payout verification.</label>
+    <button id="createListingBtn" class="primary big" type="button">Publish listing</button>
+    <h3>My listings</h3>
+    <div id="myListings" class="product-grid"></div>
+  </div>
+  <div id="shopPanel-cart" hidden>
+    <h3>🛒 Your cart</h3>
+    <div id="cartList"></div>
+    <p id="cartTotals"></p>
+    <button class="primary big" type="button" disabled>Checkout — opens with payment provider</button>
+    <p class="muted small">Your cart saves on this phone. No payment is taken until a real payment provider is connected.</p>
+  </div>
+  <div id="shopPanel-orders" hidden>
+    <h3>📦 Your orders</h3>
+    <p class="muted">No orders yet. Orders appear here only after real checkout opens with a payment provider — KwikTok never shows fake orders.</p>
+  </div>
 </section>
 
 <section id="adminView" class="view" hidden>
@@ -543,6 +587,7 @@
 <nav id="bottomNav">
   <button data-view="feed" class="active"><span aria-hidden="true">⌂</span><span data-i18n="home">Home</span></button>
   <button data-view="discover"><span aria-hidden="true">🧭</span><span data-i18n="discover">Discover</span></button>
+  <button data-view="shop"><span aria-hidden="true">🛍️</span><span>Shop</span></button>
   <button data-view="create" class="create-btn" aria-label="Create"><span class="create-plus">＋</span></button>
   <button data-view="inbox"><span aria-hidden="true">✉</span><span data-i18n="inbox">Inbox</span><span id="inboxBadge" class="badge" hidden>0</span></button>
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>

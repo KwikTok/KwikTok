@@ -353,3 +353,15 @@ button,.chip,.back-btn,.ptab,.tab{min-height:40px}
 
 .staff-badge{display:inline-block;background:linear-gradient(90deg,#0ea5e9,#22c55e);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;vertical-align:middle}
 #supportView details{margin:8px 0}#supportView input,#supportView select{margin:6px 0}
+
+/* v31 clean profile + creator avatar rail + repost */
+#profileView .profile-head{flex-direction:column;text-align:center;gap:8px}
+#profileView .profile-head .grow{text-align:center}
+#profileView #settingsBtn{position:absolute;top:14px;right:14px}
+#profileView{position:relative}
+#profileView .stats{justify-content:center;gap:36px;text-align:center}
+#profileView .row{justify-content:center}
+.creator-avatar{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,var(--accent),var(--violet),var(--accent2));background-size:cover;background-position:center;color:#fff;font-weight:900;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--glow)}
+.creator-avatar .follow-plus{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:#fe2c55;color:#fff;font-size:14px;line-height:18px;text-align:center}
+.action.reposted .icon{color:#25f4ee}
+.creator-profile-head{text-align:center;padding:10px 0}

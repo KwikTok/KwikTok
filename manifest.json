@@ -1,19 +1,43 @@
 {
-  "background_color": "#07070f",
-  "description": "Multilingual short-video app by Dah-Master Studios.",
+  "name": "KwikTok",
+  "short_name": "KwikTok",
+  "description": "KwikTok \u2014 Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.",
+  "start_url": ".",
+  "scope": ".",
   "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070f",
+  "theme_color": "#07070f",
   "icons": [
     {
-      "purpose": "any maskable",
+      "src": "icons/icon-192.svg?v=31",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.svg?v=31",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.svg?v=31",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-180.svg?v=31",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg?v=31",
       "sizes": "any",
-      "src": "icons/icon.svg?v=27",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
-  ],
-  "name": "KwikTok",
-  "orientation": "portrait",
-  "scope": ".",
-  "short_name": "KwikTok",
-  "start_url": ".",
-  "theme_color": "#07070f"
+  ]
 }

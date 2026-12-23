@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=30#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=31#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -2870,7 +2870,7 @@ renderSettingsExtras(); refreshUser(); renderShop();
    Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
    purchases/withdrawals/checkout need a payment provider; server push needs
    a push service. No fake success is shown for those. */
-const APP_VERSION = "v30";
+const APP_VERSION = "v31";
 let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
 let viewedVideos = new Set(store.get("viewedVideos", []));
 let savedSounds = new Set(store.get("savedSounds", []));
@@ -3243,7 +3243,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=30" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=31" }); } catch {}
   }
 };
 
@@ -3286,7 +3286,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=30" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=31" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -3984,4 +3984,134 @@ $("#settingsAdmin")?.addEventListener("click", (e) => {
 }, true);
 setTimeout(loadMyStaff, 2500);
 setInterval(loadMyStaff, 60000);
-console.info("KwikTok v30 — announcements in Inbox only, no For You banner.");
+console.info("KwikTok v31 — repost, creator avatar rail, clean profile.");
+
+
+/* ===== v31: Repost/Reshare + creator avatar rail + clean profile =====
+   Reposts: local set + backend reposts table (schema v31) when signed in.
+   Count = backend rows for the video + this phone's repost if not counted. */
+let repostedVideos = new Set(store.get("repostedVideos", []));
+let repostCounts = {};
+async function loadRepostCounts() {
+  if (!kwiktokSupabase) return;
+  try {
+    const { data, error } = await kwiktokSupabase.from("reposts").select("video_id,user_id").limit(1000);
+    if (error) throw error;
+    repostCounts = {};
+    (data || []).forEach((r) => { repostCounts[r.video_id] = (repostCounts[r.video_id] || 0) + 1; });
+    if (authUser) (data || []).filter((r) => r.user_id === authUser.id)
+      .forEach((r) => repostedVideos.add(r.video_id));
+    store.set("repostedVideos", [...repostedVideos]);
+  } catch { /* reposts table not run yet: local reposts still work */ }
+}
+function repostCount(v) {
+  const base = repostCounts[v.id] || 0;
+  return base + (repostedVideos.has(v.id) && !base ? 1 : 0);
+}
+async function toggleRepost(v, btn) {
+  const on = !repostedVideos.has(v.id);
+  if (on) repostedVideos.add(v.id); else repostedVideos.delete(v.id);
+  store.set("repostedVideos", [...repostedVideos]);
+  if (btn) { btn.classList.toggle("reposted", on);
+    const c = btn.querySelector(".count"); if (c) c.textContent = repostCount(v); }
+  toast(on ? "Reposted 🔁 Find it in Profile → Reposts." : "Repost removed.");
+  if (authUser && kwiktokSupabase && isUuid(v.id)) {
+    try {
+      const q = on ? kwiktokSupabase.from("reposts").insert({ user_id: authUser.id, video_id: v.id })
+        : kwiktokSupabase.from("reposts").delete().eq("user_id", authUser.id).eq("video_id", v.id);
+      const { error } = await q;
+      if (error) throw error;
+      repostCounts[v.id] = Math.max(0, (repostCounts[v.id] || 0) + (on ? 1 : -1));
+      if (btn) btn.querySelector(".count").textContent = repostCount(v);
+    } catch { /* backend table pending: kept on this phone, honest in toast above */ }
+  }
+}
+/* Creator profile: tap avatar/name -> their profile (videos, follow, stats) */
+let viewingCreator = null;
+function openCreatorProfile(v) {
+  viewingCreator = v;
+  let view = $("#creatorProfileView");
+  if (!view) {
+    view = document.createElement("section"); view.id = "creatorProfileView"; view.className = "view";
+    document.body.appendChild(view);
+  }
+  document.querySelectorAll("#feed video").forEach((x) => x.pause());
+  ["#feed","#discoverView","#soundsView","#inboxView","#profileView","#settingsView"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+  const mine = allVideos().filter((x) => x.author === v.author && !x.private);
+  const followers = v.authorId ? (followerCounts[v.authorId] || 0) : 0;
+  const likes = mine.reduce((n, x) => n + likeCount(x), 0);
+  view.hidden = false;
+  view.innerHTML = "";
+  const back = document.createElement("button"); back.className = "back-btn"; back.textContent = "←";
+  back.addEventListener("click", () => { view.hidden = true; showView("feed"); });
+  const head = document.createElement("div"); head.className = "creator-profile-head";
+  const av = document.createElement("div"); av.className = "avatar big"; av.style.margin = "0 auto";
+  setAvatar(av, { name: v.name || v.author, avatarUrl: v.avatarUrl });
+  const h = document.createElement("h2"); h.textContent = (v.name || v.author) + " ";
+  const badge = document.createElement("span"); badge.innerHTML = badgeHtml(v); h.appendChild(badge);
+  const handle = document.createElement("p"); handle.className = "muted"; handle.textContent = "@" + v.author;
+  const stats = document.createElement("div"); stats.className = "stats";
+  stats.innerHTML = `<div><strong>${mine.length}</strong><span>Videos</span></div><div><strong>${followers}</strong><span>Followers</span></div><div><strong>${likes}</strong><span>Likes</span></div>`;
+  const followBtn = document.createElement("button"); followBtn.className = "primary";
+  const syncFollow = () => followBtn.textContent = follows.has(v.author) ? "Following" : "Follow";
+  syncFollow();
+  followBtn.addEventListener("click", () => requireSignIn(() => {
+    if (follows.has(v.author)) follows.delete(v.author); else follows.add(v.author);
+    store.set("follows", [...follows]); syncFollow();
+    if (authUser && kwiktokSupabase && isUuid(v.authorId)) sbWrite("Follow", follows.has(v.author)
+      ? kwiktokSupabase.from("follows").insert({ follower_id: authUser.id, following_id: v.authorId })
+      : kwiktokSupabase.from("follows").delete().eq("follower_id", authUser.id).eq("following_id", v.authorId));
+  }));
+  head.append(av, h, handle, stats, followBtn);
+  const grid = document.createElement("div"); grid.className = "grid";
+  if (!mine.length) grid.innerHTML = '<p class="muted">No videos yet.</p>';
+  mine.forEach((x) => grid.appendChild(tile(x)));
+  view.append(back, head, grid);
+  window.scrollTo(0, 0);
+}
+/* Feed rail: creator avatar on top + Repost button with count */
+const renderFeedV30 = renderFeed;
+renderFeed = function() {
+  renderFeedV30();
+  document.querySelectorAll("#feed .card").forEach((card) => {
+    const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+    const actions = card.querySelector(".actions");
+    if (!v || !actions || actions.querySelector(".creator-avatar")) return;
+    const av = document.createElement("button");
+    av.type = "button"; av.className = "creator-avatar";
+    av.setAttribute("aria-label", "Open @" + v.author + " profile");
+    av.title = "@" + v.author;
+    if (v.avatarUrl && /^https:\/\//.test(v.avatarUrl)) av.style.backgroundImage = `url("${v.avatarUrl.replace(/"/g, "%22")}")`;
+    else av.textContent = (v.name || v.author || "K").trim()[0].toUpperCase();
+    if (!follows.has(v.author)) { const plus = document.createElement("span"); plus.className = "follow-plus"; plus.textContent = "+"; av.appendChild(plus); }
+    av.addEventListener("click", (e) => { e.stopPropagation(); openCreatorProfile(v); });
+    actions.prepend(av);
+    const authorName = card.querySelector(".author-name");
+    if (authorName) { authorName.style.cursor = "pointer";
+      authorName.addEventListener("click", (e) => { e.stopPropagation(); openCreatorProfile(v); }); }
+    const repost = document.createElement("button");
+    repost.type = "button";
+    repost.className = "action repost-btn" + (repostedVideos.has(v.id) ? " reposted" : "");
+    repost.setAttribute("aria-label", "Repost");
+    repost.innerHTML = `<span class="icon">🔁</span><span class="count">${repostCount(v)}</span>`;
+    repost.addEventListener("click", (e) => { e.stopPropagation(); requireSignIn(() => toggleRepost(v, repost)); });
+    const share = actions.querySelector(".share-btn");
+    if (share) actions.insertBefore(repost, share); else actions.appendChild(repost);
+  });
+};
+loadRepostCounts().then(() => { if (!$("#feed").hidden) renderFeed(); });
+/* Profile Reposts tab */
+const renderProfileGridV30 = renderProfileGrid;
+renderProfileGrid = async function() {
+  if (profileTab !== "reposts") return renderProfileGridV30();
+  const grid = $("#profileGrid"); grid.innerHTML = ""; grid.style.gridTemplateColumns = "";
+  const note = $("#profileGridNote"); $("#playlistTools").hidden = true;
+  note.textContent = "Videos you reposted 🔁 — tap 🔁 on any video to repost it here.";
+  const mine = allVideos().filter((v) => repostedVideos.has(v.id));
+  if (!mine.length) grid.innerHTML = '<p class="muted">No reposts yet. Tap 🔁 Repost on a video.</p>';
+  mine.forEach((v) => grid.appendChild(tile(v)));
+};
+/* Clean profile: Record/Upload/People live in Settings menu now */
+$("#settingsRecord")?.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); }));
+$("#settingsUpload")?.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); setTimeout(() => $("#uploadBtn")?.click(), 350); }));
+$("#settingsPeople")?.addEventListener("click", () => showView("people"));

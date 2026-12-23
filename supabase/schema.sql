@@ -583,3 +583,18 @@ create policy "presence own" on public.staff_presence for all to authenticated
   with check (public.is_staff() and lower(email)=lower(coalesce(auth.jwt()->>'email','')));
 -- Seed manager profile role if that account already exists:
 update public.profiles set role='manager' where lower(email)='davincci2022@gmail.com';
+
+-- ===== v31 reposts (run in SQL editor; app works locally until then) =====
+create table if not exists public.reposts (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  video_id uuid not null references public.videos(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, video_id));
+alter table public.reposts enable row level security;
+drop policy if exists "reposts readable" on public.reposts;
+create policy "reposts readable" on public.reposts for select using (true);
+drop policy if exists "own repost insert" on public.reposts;
+create policy "own repost insert" on public.reposts for insert with check (auth.uid() = user_id);
+drop policy if exists "own repost delete" on public.reposts;
+create policy "own repost delete" on public.reposts for delete using (auth.uid() = user_id);
+create index if not exists reposts_video_idx on public.reposts(video_id);

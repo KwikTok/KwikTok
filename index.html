@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <header id="topbar">
@@ -123,7 +123,16 @@
     </div>
     <span class="live-badge">LIVE</span>
     <span class="viewer-count">👁 <span id="viewerCount">0</span></span>
+    <span class="viewer-count" title="Shares">↗ <span id="shareCount">0</span></span>
     <button class="cam-btn" id="endLiveBtn" aria-label="End live">×</button>
+  </div>
+  <div id="joinTicker" aria-live="polite"></div>
+  <div id="guestGrid" aria-label="Live guests"></div>
+  <div id="guestPanel" class="drawer" hidden>
+    <div class="drawer-head"><strong>👥 Guests &amp; requests</strong><button id="guestPanelClose" aria-label="Close">×</button></div>
+    <p class="muted small">Demo guests on this device. Real multi-user LIVE needs LiveKit later.</p>
+    <h4>🙋 Requests to join</h4><ul id="joinRequests" class="list"></ul>
+    <h4>✉️ Invite viewers</h4><ul id="inviteList" class="list"></ul>
   </div>
   <div id="liveHearts"></div>
   <div id="giftFx" aria-hidden="true"></div>
@@ -146,7 +155,9 @@
     <button id="liveHeartBtn" aria-label="Send heart">❤️</button>
     <button id="pkBtn" aria-label="Live battle">⚔️</button>
     <button id="giftBtn" aria-label="Send gift">🎁</button>
-    <button id="liveShareBtn" aria-label="Share">↗</button>
+    <button id="guestsBtn" aria-label="Guests and requests">👥</button>
+    <button id="requestJoinBtn" aria-label="Request to join">🙋</button>
+    <button id="liveShareBtn" aria-label="Share live">↗</button>
   </div>
   <div id="giftTray" class="tray" hidden></div>
 </section>
@@ -297,7 +308,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

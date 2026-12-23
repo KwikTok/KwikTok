@@ -558,6 +558,7 @@ $("#startLiveBtn").addEventListener("click", () => requireSignIn(async () => {
   $("#viewerCount").textContent = viewers;
   $("#liveComments").innerHTML = "";
   addLiveComment("KwikTok", "Welcome to the LIVE room ❤️");
+  startGuestDemo();
   clearInterval(liveTimer);
   liveTimer = setInterval(() => {
     viewers = Math.max(3, viewers + Math.floor(Math.random() * 15) - 5);
@@ -569,6 +570,7 @@ $("#startLiveBtn").addEventListener("click", () => requireSignIn(async () => {
 }));
 function endLive() {
   clearInterval(liveTimer); liveTimer = null;
+  stopGuestDemo();
   stopCamera();
   showView("feed");
   alert("LIVE ended. Viewers reached: " + viewers + " (demo room — connect streaming backend for real broadcast).");
@@ -591,7 +593,13 @@ $("#giftBtn").addEventListener("click", () => {
   });
   tray.hidden = !tray.hidden;
 });
-$("#liveShareBtn").addEventListener("click", () => openShare({ id: "live", author: "itsdavincci" }));
+$("#liveShareBtn").addEventListener("click", async () => {
+  shareCount++; const sc = $("#shareCount"); if (sc) sc.textContent = shareCount;
+  const url = location.href.split("#")[0] + "#live";
+  if (navigator.share) { try { await navigator.share({ title: "KwikTok LIVE", text: "Join my KwikTok LIVE 🔴", url }); } catch {} }
+  else openShare({ id: "live", author: "itsdavincci" });
+  addLiveComment("KwikTok", "LIVE shared ↗ " + shareCount + " shares");
+});
 
 renderInbox();
 
@@ -773,3 +781,89 @@ function renderPeople(tab) {
 document.querySelectorAll("[data-people]").forEach((b) =>
   b.addEventListener("click", () => renderPeople(b.dataset.people)));
 renderWallet();
+
+/* ===== LIVE host/guest demo (local simulation; real multi-user needs LiveKit) ===== */
+let shareCount = 0, joinTimer = null, requestTimer = null;
+const DEMO_PEOPLE = ["Maya","Fatal","Wadner","Lynn","Maude","Francelis","Juicy","Talie","Nosa","Stacy","Alicia","Jean"];
+let liveGuests = [], joinRequests = [];
+function guestBox(g) {
+  const box = document.createElement("div");
+  box.className = "guest-box" + (g.muted ? " muted" : "") + (g.main ? " guest-main" : "");
+  box.innerHTML = `<div class="avatar">${g.name[0]}</div><div class="gname">${g.name}${g.muted ? " 🔇" : ""}</div>`;
+  const ctl = document.createElement("div"); ctl.className = "gcontrols";
+  const mk = (label, title, fn) => { const b = document.createElement("button"); b.textContent = label; b.title = title; b.addEventListener("click", fn); ctl.appendChild(b); };
+  mk(g.muted ? "🔊" : "🔇", g.muted ? "Unmute guest" : "Mute guest", () => { g.muted = !g.muted; renderGuests(); addLiveComment("Host", (g.muted ? "muted " : "unmuted ") + g.name); });
+  mk(g.main ? "🗔" : "⛶", g.main ? "Move guest to small screen" : "Move guest to main screen", () => { liveGuests.forEach((x) => x.main = false); g.main = !g.main; renderGuests(); });
+  mk("✕", "Remove guest", () => { liveGuests = liveGuests.filter((x) => x !== g); renderGuests(); addLiveComment("Host", "removed " + g.name + " from guests"); });
+  box.appendChild(ctl);
+  return box;
+}
+function renderGuests() {
+  const grid = $("#guestGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  liveGuests.slice(0, 4).forEach((g) => grid.appendChild(guestBox(g)));
+  $("#liveHostVideo")?.classList.toggle("pip", liveGuests.some((g) => g.main));
+}
+function addGuest(name) {
+  if (liveGuests.length >= 4) { addLiveComment("KwikTok", "Guest boxes full (4 max)"); return false; }
+  if (liveGuests.some((g) => g.name === name)) return false;
+  liveGuests.push({ name, muted: false, main: false });
+  renderGuests();
+  addLiveComment("KwikTok", name + " joined as guest 🎙️");
+  return true;
+}
+function renderRequests() {
+  const ul = $("#joinRequests"); if (!ul) return;
+  ul.innerHTML = joinRequests.length ? "" : '<li class="muted">No requests yet</li>';
+  joinRequests.forEach((name) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div class="avatar">${name[0]}</div><span class="grow">${name}</span>`;
+    const ok = document.createElement("button"); ok.className = "mini"; ok.textContent = "Accept";
+    ok.addEventListener("click", () => { joinRequests = joinRequests.filter((n) => n !== name); if (addGuest(name)) renderRequests(); });
+    const no = document.createElement("button"); no.className = "mini ghost"; no.textContent = "Decline";
+    no.addEventListener("click", () => { joinRequests = joinRequests.filter((n) => n !== name); renderRequests(); });
+    li.append(ok, no); ul.appendChild(li);
+  });
+  const inv = $("#inviteList"); inv.innerHTML = "";
+  DEMO_PEOPLE.filter((n) => !liveGuests.some((g) => g.name === n)).slice(0, 6).forEach((name) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div class="avatar">${name[0]}</div><span class="grow">${name}</span>`;
+    const b = document.createElement("button"); b.className = "mini"; b.textContent = "Invite";
+    b.addEventListener("click", () => { b.textContent = "Invited ✓"; b.disabled = true; addLiveComment("Host", "invited " + name + " ✉️");
+      setTimeout(() => { if (addGuest(name)) renderRequests(); }, 1600); });
+    li.appendChild(b); inv.appendChild(li);
+  });
+}
+function joinTicker(name) {
+  const t = $("#joinTicker"); if (!t) return;
+  const chip = document.createElement("div"); chip.className = "join-chip";
+  chip.textContent = "👋 " + name + " joined the LIVE";
+  t.appendChild(chip);
+  while (t.children.length > 3) t.firstChild.remove();
+  setTimeout(() => chip.remove(), 4200);
+}
+function startGuestDemo() {
+  liveGuests = [{ name: "Maya", muted: false, main: false }, { name: "Fatal", muted: false, main: false }];
+  joinRequests = ["Wadner", "Lynn"];
+  shareCount = 0; const sc = $("#shareCount"); if (sc) sc.textContent = "0";
+  renderGuests(); renderRequests();
+  clearInterval(joinTimer); clearInterval(requestTimer);
+  joinTimer = setInterval(() => joinTicker(DEMO_PEOPLE[Math.floor(Math.random() * DEMO_PEOPLE.length)]), 3400);
+  requestTimer = setInterval(() => {
+    const cands = DEMO_PEOPLE.filter((n) => !liveGuests.some((g) => g.name === n) && !joinRequests.includes(n));
+    if (cands.length && joinRequests.length < 5) { joinRequests.push(cands[Math.floor(Math.random() * cands.length)]); renderRequests(); }
+  }, 9000);
+  joinTicker("Maya"); setTimeout(() => joinTicker("Fatal"), 700);
+}
+function stopGuestDemo() {
+  clearInterval(joinTimer); clearInterval(requestTimer); joinTimer = requestTimer = null;
+  liveGuests = []; joinRequests = []; renderGuests();
+  const t = $("#joinTicker"); if (t) t.innerHTML = "";
+  const panel = $("#guestPanel"); if (panel) panel.hidden = true;
+}
+$("#guestsBtn")?.addEventListener("click", () => { renderRequests(); const p = $("#guestPanel"); p.hidden = !p.hidden; });
+$("#guestPanelClose")?.addEventListener("click", () => { $("#guestPanel").hidden = true; });
+$("#requestJoinBtn")?.addEventListener("click", () => requireSignIn(() => {
+  addLiveComment(user.name, "requested to join 🙋");
+  setTimeout(() => { if (addGuest(user.name)) addLiveComment("Host", "accepted " + user.name + " 🎉"); }, 1200);
+}));

@@ -153,3 +153,25 @@ button.primary.big{width:100%;padding:16px;font-size:18px;background:#ff2e63}
 .people-row .who-name{font-weight:800}
 .follow-back{background:#ff2e63;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:800;cursor:pointer}
 .follow-back.following{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+
+/* LIVE host/guest (demo) */
+#joinTicker{position:absolute;top:76px;left:14px;z-index:6;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.join-chip{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-size:13px;animation:joinIn .35s ease}
+@keyframes joinIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+#guestGrid{position:absolute;top:118px;right:12px;z-index:5;display:grid;grid-template-columns:repeat(2,86px);gap:8px}
+.guest-box{position:relative;width:86px;height:112px;border-radius:14px;background:linear-gradient(160deg,#2a2a4a,#14141f);border:2px solid rgba(255,255,255,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;overflow:hidden}
+.guest-box .avatar{width:42px;height:42px;font-size:19px}
+.guest-box .gname{font-size:12px;font-weight:800;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guest-box .gcontrols{display:flex;gap:3px}
+.guest-box .gcontrols button{background:rgba(0,0,0,.55);border:0;color:#fff;border-radius:8px;padding:3px 5px;font-size:12px;cursor:pointer}
+.guest-box.muted .avatar{opacity:.45}
+.guest-box.guest-main{position:fixed;inset:0;width:auto;height:auto;z-index:4;border:0;border-radius:0;background:linear-gradient(160deg,#3b2a5a,#101018)}
+.guest-box.guest-main .avatar{width:130px;height:130px;font-size:56px}
+.guest-box.guest-main .gname{font-size:22px;max-width:none}
+#liveHostVideo.pip{position:absolute;width:104px;height:150px;right:14px;bottom:170px;z-index:7;border-radius:14px;border:2px solid #fff;object-fit:cover}
+#guestPanel{z-index:60;max-height:72dvh;overflow-y:auto}
+#guestPanel h4{margin:14px 0 6px}
+#guestPanel .list li{display:flex;align-items:center;gap:10px;padding:8px 0}
+#guestPanel .list .grow{flex:1;font-weight:700}
+#guestPanel .mini{background:var(--accent);border:0;color:#fff;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
+#guestPanel .mini.ghost{background:rgba(255,255,255,.14)}

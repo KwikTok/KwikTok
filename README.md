@@ -1,4 +1,4 @@
-# KwikTok — free-stack build (no Base44, no subscription)
+# KwikTok — free-stack build (no subscription)
 
 Owner: Davincci · Operator: Dah-Master Studios · Contact: kwiktokapp@gmail.com
 
@@ -99,4 +99,4 @@ cd app && python3 -m http.server 8080
 2. Supabase free account for real accounts/uploads/comments.
 3. LiveKit free account when ready for real multi-user LIVE.
 4. Confirm exact minimum age + legal operator name for policy pages/store.
-No money, no subscription, no Base44 anywhere in this stack.
+No money, no subscription anywhere in this stack.

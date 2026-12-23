@@ -1,5 +1,5 @@
 "use strict";
-/* KwikTok — free-stack PWA. No Base44, no build step, no dependencies.
+/* KwikTok — free-stack PWA. No build step, no dependencies.
    Seed videos are CC0 sample media for demo only; replace with real
    user uploads from the free backend (see README / supabase/schema.sql). */
 

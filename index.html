@@ -1,88 +1,238 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KwikTok - Chat it. Snap it. Kwik it.</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #fdfdfd;
-      margin: 0;
-      padding: 0;
-      text-align: center;
-    }
-    header {
-      background: #111;
-      color: white;
-      padding: 40px 20px;
-    }
-    header h1 {
-      font-size: 40px;
-      margin: 0;
-    }
-    header p {
-      font-size: 18px;
-      color: #ccc;
-    }
-    .slogan {
-      font-style: italic;
-      color: #e91e63;
-      font-weight: bold;
-    }
-    .content {
-      padding: 40px 20px;
-    }
-    .screenshots img {
-      max-width: 200px;
-      margin: 10px;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-    .btn-download {
-      display: inline-block;
-      background: #e91e63;
-      color: white;
-      padding: 15px 30px;
-      font-size: 18px;
-      border-radius: 30px;
-      text-decoration: none;
-      margin-top: 30px;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-    }
-    footer {
-      background: #f1f1f1;
-      padding: 20px;
-      margin-top: 40px;
-      color: #333;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwikTok — Dah-Master Studios</title>
+<meta name="description" content="KwikTok: multilingual short-video and live app by Dah-Master Studios.">
+<meta name="theme-color" content="#0b0b12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<header id="topbar">
+  <div class="brand"><span class="k-badge" aria-hidden="true">K</span> KwikTok</div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" id="tabLive">LIVE</button>
+    <button class="tab active" data-i18n="forYou">For You</button>
+    <button class="tab" data-i18n="following">Following</button>
+  </nav>
+  <label class="lang-wrap"><span class="sr-only">Language</span>
+    <select id="langSelect" aria-label="Language">
+      <option value="en">English</option><option value="es">Español</option>
+      <option value="pt">Português (Brasil)</option><option value="fr">Français</option>
+      <option value="de">Deutsch</option><option value="zh">简体中文</option>
+      <option value="hi">हिन्दी</option><option value="ar">العربية</option>
+      <option value="ja">日本語</option><option value="ko">한국어</option>
+    </select>
+  </label>
+</header>
 
-  <header>
-    <h1>KwikTok</h1>
-    <p class="slogan">Chat it. Snap it. Kwik it.</p>
-    <p>It's Davincci (Dah one yah name)</p>
-  </header>
+<div id="announcement" class="announcement" hidden>
+  <strong data-i18n="announcement">Announcement</strong>
+  <span id="announcementText"></span>
+  <button id="announcementClose" aria-label="Close">×</button>
+</div>
 
-  <div class="content">
-    <h2>The Future of Social Media</h2>
-    <p>KwikTok is a new-age app where you can chat, go live, share short videos, and connect with real people instantly. Fast. Fun. Kwik.</p>
+<main id="feed" aria-label="Video feed"></main>
 
-    <div class="screenshots">
-      <!-- Replace with actual screenshot images -->
-      <img src="https://via.placeholder.com/200x400?text=Screenshot+1" alt="App Screenshot 1">
-      <img src="https://via.placeholder.com/200x400?text=Screenshot+2" alt="App Screenshot 2">
-    </div>
-
-    <a class="btn-download" href="#">Download on Google Play</a>
+<section id="discoverView" class="view wide" hidden>
+  <div class="search-row">
+    <input type="search" id="searchInput" placeholder="Search videos, people, sounds">
+    <button id="soundsBtn" class="chip">🎵 <span data-i18n="sounds">Sounds</span></button>
   </div>
+  <div class="chip-row" id="trendChips"></div>
+  <h2 data-i18n="trending">Trending</h2>
+  <div id="discoverGrid" class="grid"></div>
+  <p id="discoverEmpty" class="muted" hidden>No results. Try another search.</p>
+</section>
 
-  <footer>
-    <p>© 2025 KwikTok by Davincci. All rights reserved.</p>
-    <p>Contact: davincci2022@gmail.com</p>
-  </footer>
+<section id="soundsView" class="view" hidden>
+  <button class="back-btn" data-back="discover">←</button>
+  <h2 data-i18n="sounds">Sounds</h2>
+  <ul id="soundList" class="list"></ul>
+</section>
 
+<section id="createView" class="camera-view" hidden>
+  <video id="cameraPreview" autoplay playsinline muted></video>
+  <div id="cameraFallback" class="camera-fallback" hidden>
+    <p>📷 Camera not available or permission denied.</p>
+    <p class="muted">Allow camera access, or upload a video instead.</p>
+    <input type="file" id="uploadInput" accept="video/*">
+  </div>
+  <div class="camera-top">
+    <button class="cam-btn" id="camClose" aria-label="Close">×</button>
+    <span id="recordTimer" class="record-timer" hidden>● 0:00</span>
+    <button class="cam-btn" id="goLiveBtn"><span class="live-dot"></span> LIVE</button>
+  </div>
+  <div class="camera-side">
+    <button class="cam-tool" id="flipBtn">🔄<span>Flip</span></button>
+    <button class="cam-tool" id="flashBtn">⚡<span>Flash</span></button>
+    <button class="cam-tool" id="timerBtn">⏱<span id="timerLabel">Timer</span></button>
+    <button class="cam-tool" id="speedBtn">⏩<span id="speedLabel">1x</span></button>
+    <button class="cam-tool" id="filterBtn">🎨<span>Filters</span></button>
+    <button class="cam-tool" id="beautyBtn">✨<span>Beauty</span></button>
+  </div>
+  <div id="filterTray" class="tray" hidden></div>
+  <div id="beautyTray" class="tray" hidden>
+    <label>Beauty <input type="range" id="beautyRange" min="0" max="100" value="0"></label>
+  </div>
+  <div class="camera-bottom">
+    <button class="cam-tool" id="effectsBtn">😀<span>Effects</span></button>
+    <button id="recordBtn" aria-label="Record"><span></span></button>
+    <button class="cam-tool" id="uploadBtn">🖼<span>Upload</span></button>
+  </div>
+  <div id="postPanel" class="post-panel" hidden>
+    <video id="recordedPreview" controls playsinline loop></video>
+    <input type="text" id="postCaption" placeholder="Describe your video #kwiktok">
+    <div class="row">
+      <button id="discardBtn">Discard</button>
+      <button id="postBtn" class="primary" data-i18n="publish">Publish</button>
+    </div>
+    <p id="postStatus" role="status"></p>
+  </div>
+</section>
+
+<section id="liveSetupView" class="view" hidden>
+  <button class="back-btn" data-back="create">←</button>
+  <h2>Go LIVE</h2>
+  <video id="liveSetupPreview" autoplay playsinline muted class="live-preview"></video>
+  <input type="text" id="liveTitle" placeholder="Live title — e.g. Dah-Master vibes 🔥" maxlength="80">
+  <label class="file-label">Cover image <input type="file" id="liveCover" accept="image/*"></label>
+  <img id="liveCoverPreview" alt="" hidden>
+  <button id="startLiveBtn" class="primary big">Start LIVE</button>
+  <p class="muted">Camera preview is real on this device. Broadcasting to other
+  people needs a streaming backend — see README (LiveKit free tier / self-host WebRTC).</p>
+</section>
+
+<section id="liveRoomView" class="camera-view" hidden>
+  <video id="liveHostVideo" autoplay playsinline muted></video>
+  <div class="live-top">
+    <div class="live-host"><div class="avatar" id="liveHostAvatar">D</div>
+      <div><strong id="liveHostName">it's Davincci</strong> <span class="k-badge small">K</span>
+      <div class="muted small" id="liveRoomTitle"></div></div>
+    </div>
+    <span class="live-badge">LIVE</span>
+    <span class="viewer-count">👁 <span id="viewerCount">0</span></span>
+    <button class="cam-btn" id="endLiveBtn" aria-label="End live">×</button>
+  </div>
+  <div id="liveHearts"></div>
+  <ul id="liveComments"></ul>
+  <div class="live-bottom">
+    <form id="liveCommentForm"><input id="liveCommentInput" placeholder="Say something…" maxlength="200" autocomplete="off"></form>
+    <button id="liveHeartBtn" aria-label="Send heart">❤️</button>
+    <button id="giftBtn" aria-label="Send gift">🎁</button>
+    <button id="liveShareBtn" aria-label="Share">↗</button>
+  </div>
+  <div id="giftTray" class="tray" hidden></div>
+</section>
+
+<section id="inboxView" class="view" hidden>
+  <h2 data-i18n="inbox">Inbox</h2>
+  <ul id="inboxList" class="list"></ul>
+</section>
+
+<section id="profileView" class="view" hidden>
+  <div class="profile-head">
+    <div class="avatar big" id="profileAvatar">D</div>
+    <div>
+      <h2><span id="profileName">it's Davincci</span> <span class="k-badge small" title="Verified">K</span></h2>
+      <p class="muted">@itsdavincci · Dah-Master Studios</p>
+    </div>
+    <button class="cam-btn dark" id="settingsBtn" aria-label="Settings">⚙</button>
+  </div>
+  <div class="stats">
+    <div><strong id="statFollowing">0</strong><span data-i18n="following">Following</span></div>
+    <div><strong id="statFollowers">0</strong><span data-i18n="followers">Followers</span></div>
+    <div><strong id="statLikes">0</strong><span data-i18n="likes">Likes</span></div>
+  </div>
+  <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
+  <button id="signOutBtn" hidden data-i18n="signOut">Sign out</button>
+  <div class="profile-tabs">
+    <button class="ptab active" data-ptab="videos">▦ Videos</button>
+    <button class="ptab" data-ptab="liked">❤️ Liked</button>
+  </div>
+  <div id="profileGrid" class="grid"></div>
+  <nav class="policy-links">
+    <a href="child-safety-standards.html">Child Safety Standards</a>
+    <a href="privacy-policy.html">Privacy Policy</a>
+    <a href="terms.html">Terms</a>
+    <a href="guidelines.html">Community Guidelines</a>
+    <a href="delete-account.html">Delete Account</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+</section>
+
+<section id="settingsView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2 data-i18n="settings">Settings</h2>
+  <ul class="list settings-list">
+    <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
+    <li><button id="settingsAdmin">Admin panel</button></li>
+    <li><a href="privacy-policy.html">Privacy Policy</a></li>
+    <li><a href="child-safety-standards.html">Child Safety Standards</a></li>
+    <li><a href="delete-account.html">Delete account</a></li>
+    <li><span>Version</span><span class="muted">KwikTok PWA 1.0 · Dah-Master Studios</span></li>
+  </ul>
+</section>
+
+<section id="adminView" class="view" hidden>
+  <button class="back-btn" data-back="profile">←</button>
+  <h2 data-i18n="admin">Admin</h2>
+  <p class="muted" data-i18n="adminHint">Local demo controls. Real moderation runs on the backend with staff roles.</p>
+  <label><span data-i18n="announcementTextLabel">Announcement text</span>
+    <input type="text" id="adminAnnouncement" placeholder="Welcome to KwikTok"></label>
+  <button id="adminPublishAnnouncement" class="primary" data-i18n="publishAnnouncement">Publish announcement</button>
+  <h3 data-i18n="reports">Reports</h3>
+  <ul id="reportList"></ul>
+  <h3 data-i18n="videos">Videos</h3>
+  <ul id="adminVideoList"></ul>
+</section>
+
+<div id="commentDrawer" class="drawer" hidden role="dialog" aria-label="Comments">
+  <div class="drawer-head"><strong data-i18n="comments">Comments</strong>
+    <button id="commentClose" aria-label="Close">×</button></div>
+  <ul id="commentList"></ul>
+  <form id="commentForm">
+    <input type="text" id="commentInput" placeholder="Add a comment" maxlength="300" autocomplete="off">
+    <button type="submit" class="primary" data-i18n="post">Post</button>
+  </form>
+</div>
+
+<div id="shareSheet" class="drawer" hidden role="dialog" aria-label="Share">
+  <div class="drawer-head"><strong>Share</strong><button id="shareClose" aria-label="Close">×</button></div>
+  <div class="share-grid">
+    <button data-share="copy">🔗<span>Copy link</span></button>
+    <button data-share="whatsapp">💬<span>WhatsApp</span></button>
+    <button data-share="x">𝕏<span>X</span></button>
+    <button data-share="facebook">f<span>Facebook</span></button>
+    <button data-share="duet">🎭<span>Duet</span></button>
+    <button data-share="stitch">✂️<span>Stitch</span></button>
+    <button data-share="report">⚑<span>Report</span></button>
+    <button data-share="block">🚫<span>Block</span></button>
+  </div>
+  <p id="shareStatus" role="status"></p>
+</div>
+
+<div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 data-i18n="signIn">Sign in</h2>
+    <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
+    <input type="text" id="signInName" placeholder="Display name" maxlength="40">
+    <button id="signInConfirm" class="primary" data-i18n="continue">Continue</button>
+    <button id="signInCancel" data-i18n="notNow">Not now</button>
+  </div>
+</div>
+
+<nav id="bottomNav">
+  <button data-view="feed" class="active"><span aria-hidden="true">⌂</span><span data-i18n="home">Home</span></button>
+  <button data-view="discover"><span aria-hidden="true">🧭</span><span data-i18n="discover">Discover</span></button>
+  <button data-view="create" class="create-btn" aria-label="Create"><span class="create-plus">＋</span></button>
+  <button data-view="inbox"><span aria-hidden="true">✉</span><span data-i18n="inbox">Inbox</span><span id="inboxBadge" class="badge" hidden>0</span></button>
+  <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
+</nav>
+
+<script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,115 @@
+-- KwikTok free backend schema (Supabase free tier)
+-- Run in Supabase SQL editor after creating a FREE project.
+-- Auth: use Supabase Auth (email/Google). profiles.id = auth.users.id.
+
+create extension if not exists pgcrypto;
+
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  display_name text not null,
+  avatar_url text,
+  verified boolean not null default false,      -- blue-K badge, staff-set only
+  role text not null default 'user' check (role in ('user','staff','admin')),
+  language text not null default 'en',
+  created_at timestamptz not null default now()
+);
+
+create table public.videos (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  storage_path text not null,                    -- Supabase Storage bucket "videos"
+  caption text default '',
+  status text not null default 'published' check (status in ('published','hidden','removed')),
+  created_at timestamptz not null default now()
+);
+
+create table public.likes (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  video_id uuid not null references public.videos(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, video_id)                -- one like per user per video
+);
+
+create table public.comments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  video_id uuid not null references public.videos(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 300),
+  status text not null default 'published' check (status in ('published','hidden','removed')),
+  created_at timestamptz not null default now()
+);
+
+create table public.follows (
+  follower_id uuid not null references public.profiles(id) on delete cascade,
+  following_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  check (follower_id <> following_id)
+);
+
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid references public.profiles(id) on delete set null,
+  video_id uuid references public.videos(id) on delete cascade,
+  comment_id uuid references public.comments(id) on delete cascade,
+  reason text not null,
+  status text not null default 'open' check (status in ('open','reviewed','actioned','dismissed')),
+  created_at timestamptz not null default now()
+);
+
+create table public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  body text not null,
+  active boolean not null default true,
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+-- Row Level Security: enable everywhere, then policies.
+alter table public.profiles enable row level security;
+alter table public.videos enable row level security;
+alter table public.likes enable row level security;
+alter table public.comments enable row level security;
+alter table public.follows enable row level security;
+alter table public.reports enable row level security;
+alter table public.announcements enable row level security;
+
+-- Public read for published content; writes only as yourself.
+create policy "profiles readable" on public.profiles for select using (true);
+create policy "own profile update" on public.profiles for update using (auth.uid() = id);
+create policy "own profile insert" on public.profiles for insert with check (auth.uid() = id);
+
+create policy "published videos readable" on public.videos for select using (status = 'published');
+create policy "own videos insert" on public.videos for insert with check (auth.uid() = author_id);
+create policy "own videos update" on public.videos for update using (auth.uid() = author_id);
+create policy "own videos delete" on public.videos for delete using (auth.uid() = author_id);
+
+create policy "likes readable" on public.likes for select using (true);
+create policy "own likes insert" on public.likes for insert with check (auth.uid() = user_id);
+create policy "own likes delete" on public.likes for delete using (auth.uid() = user_id);
+
+create policy "published comments readable" on public.comments for select using (status = 'published');
+create policy "own comments insert" on public.comments for insert with check (auth.uid() = user_id);
+create policy "own comments delete" on public.comments for delete using (auth.uid() = user_id);
+
+create policy "follows readable" on public.follows for select using (true);
+create policy "own follows insert" on public.follows for insert with check (auth.uid() = follower_id);
+create policy "own follows delete" on public.follows for delete using (auth.uid() = follower_id);
+
+create policy "own reports insert" on public.reports for insert with check (auth.uid() = reporter_id);
+-- Staff/admin read + manage reports and announcements (role checked in profiles).
+create policy "staff reports read" on public.reports for select using (
+  exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('staff','admin')));
+create policy "staff reports update" on public.reports for update using (
+  exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('staff','admin')));
+
+create policy "active announcements readable" on public.announcements for select using (active = true);
+create policy "staff announcements write" on public.announcements for all using (
+  exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('staff','admin')));
+
+-- Storage: create a public-read bucket named "videos" in the dashboard.
+-- Upload policy: authenticated users may upload only into their own folder
+-- (path prefix = auth.uid()). Set that in Storage > Policies.
+-- Free-tier note: storage/bandwidth quotas apply; compress uploads and
+-- move to paid storage only when revenue exists. No card needed to start.

@@ -1,0 +1,574 @@
+"use strict";
+/* KwikTok — free-stack PWA. No Base44, no build step, no dependencies.
+   Seed videos are CC0 sample media for demo only; replace with real
+   user uploads from the free backend (see README / supabase/schema.sql). */
+
+const SEED_VIDEOS = [
+  { id: "seed-flower", author: "itsdavincci", name: "it's Davincci", verified: true,
+    caption: "Welcome to KwikTok 🌺 seed video — real uploads coming soon",
+    src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4", likes: 128 },
+  { id: "seed-friday", author: "dahmaster", name: "Dah-Master Studios", verified: true,
+    caption: "Seed video 2 — one audio at a time, always",
+    src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4", likes: 86 },
+  { id: "seed-flower2", author: "kwiktok", name: "KwikTok Official", verified: true,
+    caption: "Seed video 3 — tap twice to like ❤️",
+    src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4", likes: 42 }
+];
+
+const I18N = {
+  en:{forYou:"For You",following:"Following",followers:"Followers",likes:"Likes",home:"Home",upload:"Upload",admin:"Admin",profile:"Profile",signIn:"Sign in",signOut:"Sign out",comments:"Comments",post:"Post",publish:"Publish",continue:"Continue",notNow:"Not now",announcement:"Announcement",follow:"Follow",videos:"Videos",reports:"Reports",publishAnnouncement:"Publish announcement",announcementTextLabel:"Announcement text",uploadHint:"Pick a video to preview it here. Publishing needs a free backend account (see README).",signInHint:"Sign in to like, comment, follow and upload. Browsing stays free as a guest.",adminHint:"Local demo controls. Real moderation runs on the backend with staff roles.",tapSound:"Tap for sound",discover:"Discover",inbox:"Inbox",sounds:"Sounds",trending:"Trending",settings:"Settings"},
+  es:{forYou:"Para ti",following:"Siguiendo",followers:"Seguidores",likes:"Me gusta",home:"Inicio",upload:"Subir",admin:"Admin",profile:"Perfil",signIn:"Iniciar sesión",signOut:"Cerrar sesión",comments:"Comentarios",post:"Publicar",publish:"Publicar",continue:"Continuar",notNow:"Ahora no",announcement:"Anuncio",follow:"Seguir",videos:"Videos",reports:"Reportes",publishAnnouncement:"Publicar anuncio",announcementTextLabel:"Texto del anuncio",uploadHint:"Elige un video para verlo aquí. Publicar necesita una cuenta gratuita de backend (ver README).",signInHint:"Inicia sesión para dar me gusta, comentar, seguir y subir. Navegar es gratis como invitado.",adminHint:"Controles locales de demostración. La moderación real va en el backend.",tapSound:"Toca para sonido",discover:"Descubrir",inbox:"Bandeja",sounds:"Sonidos",trending:"Tendencias",settings:"Ajustes"},
+  pt:{forYou:"Para você",following:"Seguindo",followers:"Seguidores",likes:"Curtidas",home:"Início",upload:"Enviar",admin:"Admin",profile:"Perfil",signIn:"Entrar",signOut:"Sair",comments:"Comentários",post:"Publicar",publish:"Publicar",continue:"Continuar",notNow:"Agora não",announcement:"Anúncio",follow:"Seguir",videos:"Vídeos",reports:"Denúncias",publishAnnouncement:"Publicar anúncio",announcementTextLabel:"Texto do anúncio",uploadHint:"Escolha um vídeo para pré-visualizar. Publicar precisa de conta gratuita de backend (ver README).",signInHint:"Entre para curtir, comentar, seguir e enviar. Navegar é grátis como convidado.",adminHint:"Controles locais de demonstração. Moderação real fica no backend.",tapSound:"Toque para som",discover:"Descobrir",inbox:"Caixa de entrada",sounds:"Sons",trending:"Em alta",settings:"Configurações"},
+  fr:{forYou:"Pour toi",following:"Abonnements",followers:"Abonnés",likes:"J'aime",home:"Accueil",upload:"Publier",admin:"Admin",profile:"Profil",signIn:"Se connecter",signOut:"Se déconnecter",comments:"Commentaires",post:"Envoyer",publish:"Publier",continue:"Continuer",notNow:"Pas maintenant",announcement:"Annonce",follow:"Suivre",videos:"Vidéos",reports:"Signalements",publishAnnouncement:"Publier l'annonce",announcementTextLabel:"Texte de l'annonce",uploadHint:"Choisis une vidéo pour l'aperçu. Publier demande un compte backend gratuit (voir README).",signInHint:"Connecte-toi pour aimer, commenter, suivre et publier. Navigation gratuite en invité.",adminHint:"Contrôles locaux de démo. Modération réelle sur le backend.",tapSound:"Touche pour le son",discover:"Découvrir",inbox:"Boîte de réception",sounds:"Sons",trending:"Tendances",settings:"Réglages"},
+  de:{forYou:"Für dich",following:"Folge ich",followers:"Follower",likes:"Likes",home:"Start",upload:"Hochladen",admin:"Admin",profile:"Profil",signIn:"Anmelden",signOut:"Abmelden",comments:"Kommentare",post:"Posten",publish:"Veröffentlichen",continue:"Weiter",notNow:"Nicht jetzt",announcement:"Ankündigung",follow:"Folgen",videos:"Videos",reports:"Meldungen",publishAnnouncement:"Ankündigung veröffentlichen",announcementTextLabel:"Ankündigungstext",uploadHint:"Video zur Vorschau wählen. Veröffentlichen braucht ein kostenloses Backend-Konto (siehe README).",signInHint:"Anmelden zum Liken, Kommentieren, Folgen und Hochladen. Stöbern bleibt als Gast frei.",adminHint:"Lokale Demo-Steuerung. Echte Moderation läuft im Backend.",tapSound:"Tippen für Ton"},
+  zh:{forYou:"推荐",following:"关注",followers:"粉丝",likes:"喜欢",home:"首页",upload:"上传",admin:"管理",profile:"主页",signIn:"登录",signOut:"退出",comments:"评论",post:"发布",publish:"发布",continue:"继续",notNow:"暂不",announcement:"公告",follow:"关注",videos:"视频",reports:"举报",publishAnnouncement:"发布公告",announcementTextLabel:"公告内容",uploadHint:"选择视频在此预览。发布需要免费后端账户（见 README）。",signInHint:"登录后可点赞、评论、关注和上传。访客浏览免费。",adminHint:"本地演示控制。真实审核在后端进行。",tapSound:"点击开启声音"},
+  hi:{forYou:"आपके लिए",following:"फ़ॉलोइंग",followers:"फ़ॉलोअर्स",likes:"पसंद",home:"होम",upload:"अपलोड",admin:"एडमिन",profile:"प्रोफ़ाइल",signIn:"साइन इन",signOut:"साइन आउट",comments:"टिप्पणियाँ",post:"पोस्ट",publish:"प्रकाशित करें",continue:"जारी रखें",notNow:"अभी नहीं",announcement:"घोषणा",follow:"फ़ॉलो करें",videos:"वीडियो",reports:"रिपोर्ट",publishAnnouncement:"घोषणा प्रकाशित करें",announcementTextLabel:"घोषणा पाठ",uploadHint:"पूर्वावलोकन के लिए वीडियो चुनें। प्रकाशन के लिए मुफ़्त बैकएंड खाता चाहिए (README देखें)।",signInHint:"पसंद, टिप्पणी, फ़ॉलो और अपलोड के लिए साइन इन करें। अतिथि ब्राउज़िंग मुफ़्त है।",adminHint:"स्थानीय डेमो नियंत्रण। असली मॉडरेशन बैकएंड पर होता है।",tapSound:"आवाज़ के लिए टैप करें"},
+  ar:{forYou:"لك",following:"أتابع",followers:"المتابِعون",likes:"الإعجابات",home:"الرئيسية",upload:"رفع",admin:"الإدارة",profile:"الملف",signIn:"تسجيل الدخول",signOut:"تسجيل الخروج",comments:"التعليقات",post:"نشر",publish:"نشر",continue:"متابعة",notNow:"ليس الآن",announcement:"إعلان",follow:"متابعة",videos:"الفيديوهات",reports:"البلاغات",publishAnnouncement:"نشر الإعلان",announcementTextLabel:"نص الإعلان",uploadHint:"اختر فيديو للمعاينة هنا. النشر يحتاج حسابًا مجانيًا للخادم (انظر README).",signInHint:"سجّل الدخول للإعجاب والتعليق والمتابعة والرفع. التصفح مجاني كضيف.",adminHint:"أدوات تجريبية محلية. الإشراف الحقيقي على الخادم.",tapSound:"اضغط للصوت"},
+  ja:{forYou:"おすすめ",following:"フォロー中",followers:"フォロワー",likes:"いいね",home:"ホーム",upload:"アップロード",admin:"管理",profile:"プロフィール",signIn:"ログイン",signOut:"ログアウト",comments:"コメント",post:"投稿",publish:"公開",continue:"続ける",notNow:"今はしない",announcement:"お知らせ",follow:"フォロー",videos:"動画",reports:"通報",publishAnnouncement:"お知らせを公開",announcementTextLabel:"お知らせ文",uploadHint:"動画を選んでプレビュー。公開には無料バックエンドアカウントが必要です（README参照）。",signInHint:"いいね・コメント・フォロー・投稿にはログインが必要です。ゲスト閲覧は無料です。",adminHint:"ローカルデモ操作。本番のモデレーションはバックエンドで行います。",tapSound:"タップで音声オン"},
+  ko:{forYou:"추천",following:"팔로잉",followers:"팔로워",likes:"좋아요",home:"홈",upload:"업로드",admin:"관리",profile:"프로필",signIn:"로그인",signOut:"로그아웃",comments:"댓글",post:"게시",publish:"게시",continue:"계속",notNow:"나중에",announcement:"공지",follow:"팔로우",videos:"동영상",reports:"신고",publishAnnouncement:"공지 게시",announcementTextLabel:"공지 내용",uploadHint:"미리보기할 동영상을 선택하세요. 게시는 무료 백엔드 계정이 필요합니다(README 참조).",signInHint:"좋아요, 댓글, 팔로우, 업로드는 로그인 후 가능합니다. 게스트 탐색은 무료입니다.",adminHint:"로컬 데모 컨트롤입니다. 실제 운영은 백엔드에서 합니다.",tapSound:"탭하여 소리 켜기"}
+};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("kwiktok:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("kwiktok:" + k, JSON.stringify(v)); } catch {} }
+};
+
+let lang = store.get("lang", "en");
+let user = store.get("user", null);               // {name} local demo session
+let liked = new Set(store.get("liked", []));      // one like per user per video
+let follows = new Set(store.get("follows", []));
+let comments = store.get("comments", {});         // videoId -> [{who,text}]
+let reports = store.get("reports", []);
+let muted = true;
+let currentVideoId = null;
+let pendingAction = null;
+
+const $ = (s) => document.querySelector(s);
+const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $("#langSelect").value = lang;
+  renderFeed();
+}
+
+function requireSignIn(action) {
+  if (user) { action(); return; }
+  pendingAction = action;
+  $("#signInPrompt").hidden = false;
+}
+
+function likeCount(v) { return v.likes + (liked.has(v.id) ? 1 : 0); }
+
+function toggleLike(v, card) {
+  requireSignIn(() => {
+    if (liked.has(v.id)) liked.delete(v.id); else liked.add(v.id);
+    store.set("liked", [...liked]);
+    const btn = card.querySelector(".like-btn");
+    btn.classList.toggle("liked", liked.has(v.id));
+    btn.querySelector(".count").textContent = likeCount(v);
+    updateStats();
+  });
+}
+
+function heartPop(card) {
+  const h = document.createElement("div");
+  h.className = "heart-pop"; h.textContent = "❤️";
+  card.appendChild(h);
+  setTimeout(() => h.remove(), 750);
+}
+
+let localVideos = store.get("localVideos", []);
+function allVideos() { return [...localVideos, ...SEED_VIDEOS]; }
+function renderFeed() {
+  const feed = $("#feed");
+  feed.innerHTML = "";
+  allVideos().forEach((v) => {
+    const card = document.createElement("article");
+    card.className = "card"; card.dataset.id = v.id;
+    card.innerHTML = `
+      <video src="${v.src}" loop playsinline muted preload="metadata"></video>
+      ${muted ? `<div class="sound-hint">${t("tapSound")}</div>` : ""}
+      <div class="meta">
+        <div class="author">@${v.author} ${v.verified ? '<span class="k-badge small" title="Verified">K</span>' : ""}</div>
+        <p></p>
+        <button class="follow-btn ${follows.has(v.author) ? "following" : ""}">${follows.has(v.author) ? t("following") : t("follow")}</button>
+      </div>
+      <div class="actions">
+        <button class="action like-btn ${liked.has(v.id) ? "liked" : ""}" aria-label="Like">
+          <span class="icon">❤️</span><span class="count">${likeCount(v)}</span></button>
+        <button class="action comment-btn" aria-label="Comments">
+          <span class="icon">💬</span><span class="count">${(comments[v.id] || []).length}</span></button>
+        <button class="action share-btn" aria-label="Share">
+          <span class="icon">↗</span><span>Share</span></button>
+        <button class="action report-btn" aria-label="Report">
+          <span class="icon">⚑</span><span>Report</span></button>
+      </div>`;
+    card.querySelector(".meta p").textContent = v.caption;
+    const video = card.querySelector("video");
+    let lastTap = 0;
+    video.addEventListener("click", () => {
+      const now = Date.now();
+      if (now - lastTap < 320) { heartPop(card); if (!liked.has(v.id)) toggleLike(v, card); }
+      else if (muted) { muted = false; document.querySelectorAll(".sound-hint").forEach((e) => e.remove()); playVisible(); }
+      else if (video.paused) playOnly(video); else video.pause();
+      lastTap = now;
+    });
+    card.querySelector(".like-btn").addEventListener("click", () => { heartPop(card); toggleLike(v, card); });
+    card.querySelector(".share-btn").addEventListener("click", () => openShare(v));
+    card.querySelector(".comment-btn").addEventListener("click", () => openComments(v.id));
+    card.querySelector(".report-btn").addEventListener("click", () => requireSignIn(() => {
+      reports.push({ videoId: v.id, at: new Date().toISOString(), reason: "user report" });
+      store.set("reports", reports); renderAdmin(); alert("Reported. Thank you — our team will review.");
+    }));
+    card.querySelector(".follow-btn").addEventListener("click", (e) => requireSignIn(() => {
+      if (follows.has(v.author)) follows.delete(v.author); else follows.add(v.author);
+      store.set("follows", [...follows]);
+      e.target.textContent = follows.has(v.author) ? t("following") : t("follow");
+      e.target.classList.toggle("following", follows.has(v.author));
+      updateStats();
+    }));
+    feed.appendChild(card);
+  });
+  observeCards();
+}
+
+/* Exactly one active audio/video at a time */
+function playOnly(video) {
+  document.querySelectorAll("#feed video").forEach((v) => {
+    if (v !== video) { v.pause(); }
+  });
+  video.muted = muted;
+  video.play().catch(() => {});
+}
+function playVisible() {
+  const card = document.querySelector(`.card[data-id="${currentVideoId}"] video`);
+  if (card) playOnly(card);
+}
+let observer;
+function observeCards() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const video = e.target.querySelector("video");
+      if (e.intersectionRatio >= 0.6) { currentVideoId = e.target.dataset.id; playOnly(video); }
+      else video.pause();
+    });
+  }, { root: $("#feed"), threshold: [0.6] });
+  document.querySelectorAll(".card").forEach((c) => observer.observe(c));
+}
+
+/* Comments (local until backend) */
+let commentVideoId = null;
+function openComments(id) {
+  commentVideoId = id;
+  renderComments();
+  $("#commentDrawer").hidden = false;
+}
+function renderComments() {
+  const list = $("#commentList");
+  list.innerHTML = "";
+  (comments[commentVideoId] || []).forEach((c) => {
+    const li = document.createElement("li");
+    const who = document.createElement("span"); who.className = "who"; who.textContent = c.who;
+    li.append(who, document.createTextNode(c.text));
+    list.appendChild(li);
+  });
+}
+$("#commentClose").addEventListener("click", () => { $("#commentDrawer").hidden = true; });
+$("#commentForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("#commentInput").value.trim();
+  if (!text) return;
+  requireSignIn(() => {
+    (comments[commentVideoId] = comments[commentVideoId] || []).push({ who: user.name, text });
+    store.set("comments", comments);
+    $("#commentInput").value = "";
+    renderComments(); renderFeed();
+  });
+});
+
+/* Sign-in (local demo; real auth = Supabase Auth free tier) */
+function refreshUser() {
+  $("#signInBtn").hidden = !!user;
+  $("#signOutBtn").hidden = !user;
+  if (user) $("#profileName").textContent = user.name;
+  updateStats();
+}
+function updateStats() {
+  $("#statFollowing").textContent = follows.size;
+  $("#statLikes").textContent = liked.size;
+}
+$("#signInBtn").addEventListener("click", () => requireSignIn(() => {}));
+$("#signOutBtn").addEventListener("click", () => { user = null; store.set("user", null); refreshUser(); });
+$("#signInCancel").addEventListener("click", () => { $("#signInPrompt").hidden = true; pendingAction = null; });
+$("#signInConfirm").addEventListener("click", () => {
+  const name = $("#signInName").value.trim() || "KwikTok user";
+  user = { name }; store.set("user", user);
+  $("#signInPrompt").hidden = true; refreshUser();
+  if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+});
+
+/* Views */
+function showView(name) {
+  $("#feed").hidden = name !== "feed";
+  $("#discoverView").hidden = name !== "discover";
+  $("#soundsView").hidden = name !== "sounds";
+  $("#createView").hidden = name !== "create";
+  $("#liveSetupView").hidden = name !== "liveSetup";
+  $("#liveRoomView").hidden = name !== "liveRoom";
+  $("#inboxView").hidden = name !== "inbox";
+  $("#settingsView").hidden = name !== "settings";
+  $("#adminView").hidden = name !== "admin";
+  $("#profileView").hidden = name !== "profile";
+  $("#topbar").hidden = ["create","liveRoom"].includes(name);
+  $("#bottomNav").hidden = ["create","liveRoom"].includes(name);
+  if (name !== "create" && name !== "liveSetup" && name !== "liveRoom") stopCamera();
+  if (name === "discover") renderDiscover();
+  if (name === "sounds") renderSounds();
+  if (name === "inbox") renderInbox();
+  if (name === "profile") renderProfileGrid();
+  if (name === "settings") $("#settingsLang").textContent = $("#langSelect").selectedOptions[0].textContent;
+  document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  if (name !== "feed") document.querySelectorAll("#feed video").forEach((v) => v.pause());
+  else playVisible();
+  if (name === "admin") renderAdmin();
+}
+document.querySelectorAll("#bottomNav button").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (b.dataset.view === "create") requireSignIn(() => { showView("create"); startCamera(); });
+    else showView(b.dataset.view);
+  }));
+
+/* Announcement + admin (local demo) */
+function showAnnouncement(text) {
+  if (!text) { $("#announcement").hidden = true; return; }
+  $("#announcementText").textContent = text;
+  $("#announcement").hidden = false;
+}
+$("#announcementClose").addEventListener("click", () => { $("#announcement").hidden = true; });
+$("#adminPublishAnnouncement").addEventListener("click", () => {
+  const text = $("#adminAnnouncement").value.trim();
+  store.set("announcement", text);
+  showAnnouncement(text);
+});
+function renderAdmin() {
+  const rl = $("#reportList"); rl.innerHTML = reports.length ? "" : "<li>No reports</li>";
+  reports.forEach((r) => { const li = document.createElement("li"); li.textContent = `${r.videoId} — ${r.reason} — ${r.at}`; rl.appendChild(li); });
+  const vl = $("#adminVideoList"); vl.innerHTML = "";
+  allVideos().forEach((v) => { const li = document.createElement("li"); li.textContent = `${v.id} · @${v.author} · ${likeCount(v)} likes`; vl.appendChild(li); });
+}
+
+$("#langSelect").addEventListener("change", (e) => { lang = e.target.value; store.set("lang", lang); applyLang(); });
+
+applyLang();
+refreshUser();
+showAnnouncement(store.get("announcement", "Welcome to KwikTok — Dah-Master Studios"));
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+/* ===== Discover / Sounds / Inbox / Profile grid ===== */
+const TRENDS = ["#kwiktok", "#dancehall", "#dahmaster", "#live", "#comedy", "#music"];
+const SOUNDS = [
+  { name: "Island Vibe — it's Davincci", uses: "12.4K" },
+  { name: "DEMON TIME — it's Davincci", uses: "9.1K" },
+  { name: "Original sound — Dah-Master Studios", uses: "3.7K" },
+  { name: "Dancehall riddim 2026", uses: "21K" }
+];
+let blocked = new Set(store.get("blocked", []));
+let profileTab = "videos";
+
+function tile(v) {
+  const b = document.createElement("button");
+  b.className = "tile";
+  b.innerHTML = `<video src="${v.src}" muted playsinline preload="metadata"></video><span>❤️ ${likeCount(v)}</span>`;
+  b.addEventListener("click", () => { showView("feed"); });
+  return b;
+}
+function renderDiscover() {
+  const q = ($("#searchInput").value || "").toLowerCase();
+  const chips = $("#trendChips"); chips.innerHTML = "";
+  TRENDS.forEach((tag) => {
+    const c = document.createElement("button"); c.className = "chip"; c.textContent = tag;
+    c.addEventListener("click", () => { $("#searchInput").value = tag.replace("#", ""); renderDiscover(); });
+    chips.appendChild(c);
+  });
+  const grid = $("#discoverGrid"); grid.innerHTML = "";
+  const hits = allVideos().filter((v) => !blocked.has(v.author) &&
+    (!q || (v.caption + v.author + v.name).toLowerCase().includes(q)));
+  hits.forEach((v) => grid.appendChild(tile(v)));
+  $("#discoverEmpty").hidden = hits.length > 0;
+}
+$("#searchInput").addEventListener("input", renderDiscover);
+$("#soundsBtn").addEventListener("click", () => showView("sounds"));
+function renderSounds() {
+  const list = $("#soundList"); list.innerHTML = "";
+  SOUNDS.forEach((s) => {
+    const li = document.createElement("li"); li.className = "sound-row";
+    li.innerHTML = `<span>🎵 <strong></strong><br><span class="muted">${s.uses} videos</span></span>`;
+    li.querySelector("strong").textContent = s.name;
+    const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use sound";
+    use.addEventListener("click", () => requireSignIn(() => { showView("create"); startCamera(); }));
+    li.appendChild(use); list.appendChild(li);
+  });
+}
+function renderInbox() {
+  const items = store.get("inbox", [
+    { icon: "❤️", text: "Dah-Master Studios liked your video", when: "2h" },
+    { icon: "💬", text: "New comment: \"🔥🔥🔥\"", when: "5h" },
+    { icon: "👤", text: "KwikTok Official started following you", when: "1d" },
+    { icon: "🔴", text: "it's Davincci is planning a LIVE soon", when: "2d" }
+  ]);
+  const list = $("#inboxList"); list.innerHTML = "";
+  items.forEach((n) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${n.icon} </span><span class="muted">${n.when}</span>`;
+    li.firstChild.append(document.createTextNode(n.text));
+    list.appendChild(li);
+  });
+  const badge = $("#inboxBadge");
+  badge.textContent = items.length; badge.hidden = items.length === 0;
+}
+function renderProfileGrid() {
+  const grid = $("#profileGrid"); grid.innerHTML = "";
+  const mine = profileTab === "liked"
+    ? allVideos().filter((v) => liked.has(v.id))
+    : allVideos().filter((v) => v.author === "itsdavincci" || v.mine);
+  if (!mine.length) grid.innerHTML = '<p class="muted">Nothing here yet.</p>';
+  mine.forEach((v) => grid.appendChild(tile(v)));
+}
+document.querySelectorAll(".ptab").forEach((b) => b.addEventListener("click", () => {
+  profileTab = b.dataset.ptab;
+  document.querySelectorAll(".ptab").forEach((x) => x.classList.toggle("active", x === b));
+  renderProfileGrid();
+}));
+$("#settingsBtn").addEventListener("click", () => showView("settings"));
+$("#settingsAdmin").addEventListener("click", () => showView("admin"));
+document.querySelectorAll("[data-back]").forEach((b) =>
+  b.addEventListener("click", () => showView(b.dataset.back)));
+$("#tabLive").addEventListener("click", () => requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); }));
+
+/* ===== Share sheet / Duet / Stitch / Report / Block ===== */
+let shareVideo = null;
+function openShare(v) { shareVideo = v; $("#shareStatus").textContent = ""; $("#shareSheet").hidden = false; }
+$("#shareClose").addEventListener("click", () => { $("#shareSheet").hidden = true; });
+document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("click", async () => {
+  const url = location.href.split("#")[0] + "#video=" + (shareVideo ? shareVideo.id : "");
+  const kind = b.dataset.share;
+  if (kind === "copy") {
+    try { await navigator.clipboard.writeText(url); $("#shareStatus").textContent = "Link copied."; }
+    catch { $("#shareStatus").textContent = url; }
+  } else if (kind === "whatsapp") window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank");
+  else if (kind === "x") window.open("https://twitter.com/intent/tweet?url=" + encodeURIComponent(url), "_blank");
+  else if (kind === "facebook") window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank");
+  else if (kind === "duet" || kind === "stitch") {
+    $("#shareSheet").hidden = true;
+    requireSignIn(() => { showView("create"); startCamera();
+      $("#postStatus").textContent = (kind === "duet" ? "Duet" : "Stitch") + " with @" + shareVideo.author + " — record your side."; });
+  } else if (kind === "report") requireSignIn(() => {
+    reports.push({ videoId: shareVideo.id, at: new Date().toISOString(), reason: "share-sheet report" });
+    store.set("reports", reports); $("#shareStatus").textContent = "Reported. Thank you.";
+  });
+  else if (kind === "block") requireSignIn(() => {
+    blocked.add(shareVideo.author); store.set("blocked", [...blocked]);
+    $("#shareSheet").hidden = true; renderFeed();
+    alert("Blocked @" + shareVideo.author + ". You will not see their videos.");
+  });
+}));
+
+/* ===== Create camera (real getUserMedia + MediaRecorder) ===== */
+let camStream = null, facing = "user", flashOn = false, timerSecs = 0;
+let speed = 1, currentFilter = "none", beauty = 0;
+let recorder = null, recordedChunks = [], recordedBlob = null, recordStart = 0, recordTick = null;
+const FILTERS = [
+  ["None", "none"], ["Vivid", "saturate(1.6) contrast(1.1)"], ["Warm", "sepia(.45) saturate(1.3)"],
+  ["Cool", "hue-rotate(18deg) saturate(1.2)"], ["Mono", "grayscale(1) contrast(1.15)"],
+  ["Glow", "brightness(1.15) saturate(1.25)"], ["Vintage", "sepia(.7) contrast(.95) brightness(1.05)"]
+];
+function applyCameraLook() {
+  const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
+  ["#cameraPreview", "#liveSetupPreview", "#liveHostVideo"].forEach((sel) => {
+    const el = $(sel); if (el) el.style.filter = (currentFilter === "none" ? "" : currentFilter) + beautyCss;
+  });
+}
+async function startCamera(target) {
+  const preview = target || $("#cameraPreview");
+  stopCamera();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+      audio: true
+    });
+    preview.srcObject = camStream;
+    if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = true;
+    applyCameraLook();
+  } catch (err) {
+    if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = false;
+  }
+}
+function stopCamera() {
+  if (camStream) { camStream.getTracks().forEach((tr) => tr.stop()); camStream = null; }
+}
+$("#camClose").addEventListener("click", () => showView("feed"));
+$("#flipBtn").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
+$("#flashBtn").addEventListener("click", async (e) => {
+  flashOn = !flashOn; e.currentTarget.classList.toggle("on", flashOn);
+  const track = camStream && camStream.getVideoTracks()[0];
+  if (track && track.getCapabilities && track.getCapabilities().torch) {
+    try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); } catch {}
+  }
+});
+$("#timerBtn").addEventListener("click", () => {
+  timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 10 : 0;
+  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer";
+});
+$("#speedBtn").addEventListener("click", () => {
+  const speeds = [0.5, 1, 2, 3];
+  speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+  $("#speedLabel").textContent = speed + "x";
+});
+function buildFilterTray() {
+  const tray = $("#filterTray"); tray.innerHTML = "";
+  FILTERS.forEach(([name, css]) => {
+    const b = document.createElement("button"); b.textContent = name;
+    b.classList.toggle("on", currentFilter === css);
+    b.addEventListener("click", () => { currentFilter = css; applyCameraLook(); buildFilterTray(); });
+    tray.appendChild(b);
+  });
+}
+$("#filterBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = !$("#filterTray").hidden; $("#beautyTray").hidden = true; });
+$("#effectsBtn").addEventListener("click", () => { buildFilterTray(); $("#filterTray").hidden = false; });
+$("#beautyBtn").addEventListener("click", () => { $("#beautyTray").hidden = !$("#beautyTray").hidden; $("#filterTray").hidden = true; });
+$("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); applyCameraLook(); });
+$("#uploadBtn").addEventListener("click", () => $("#uploadInput").click());
+$("#uploadInput").addEventListener("change", (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  recordedBlob = file;
+  $("#recordedPreview").src = URL.createObjectURL(file);
+  $("#postPanel").hidden = false;
+});
+function fmtTime(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+$("#recordBtn").addEventListener("click", () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  const begin = () => {
+    if (!camStream) { $("#cameraFallback").hidden = false; return; }
+    recordedChunks = [];
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm", "video/mp4"]
+      .find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined);
+    recorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
+    recorder.onstop = () => {
+      clearInterval(recordTick);
+      $("#recordBtn").classList.remove("recording");
+      $("#recordTimer").hidden = true;
+      recordedBlob = new Blob(recordedChunks, { type: recorder.mimeType || "video/webm" });
+      const preview = $("#recordedPreview");
+      preview.src = URL.createObjectURL(recordedBlob);
+      preview.playbackRate = speed;
+      $("#postPanel").hidden = false;
+    };
+    recorder.start();
+    recordStart = Date.now();
+    $("#recordBtn").classList.add("recording");
+    $("#recordTimer").hidden = false;
+    recordTick = setInterval(() => { $("#recordTimer").textContent = "● " + fmtTime(Date.now() - recordStart); }, 250);
+  };
+  if (timerSecs) { $("#recordTimer").hidden = false; $("#recordTimer").textContent = timerSecs;
+    let n = timerSecs;
+    const cd = setInterval(() => { n -= 1; $("#recordTimer").textContent = n || "● 0:00"; if (!n) { clearInterval(cd); begin(); } }, 1000);
+  } else begin();
+});
+$("#discardBtn").addEventListener("click", () => { recordedBlob = null; $("#postPanel").hidden = true; });
+$("#postBtn").addEventListener("click", () => requireSignIn(() => {
+  if (!recordedBlob) return;
+  const url = URL.createObjectURL(recordedBlob);
+  const v = { id: "local-" + Date.now(), author: "itsdavincci", name: user.name,
+    verified: true, mine: true, caption: $("#postCaption").value.trim() || "New KwikTok video 🔥",
+    src: url, likes: 0 };
+  localVideos = [v, ...localVideos];
+  // Blob URLs do not survive reload; persist metadata only, real file goes to backend storage.
+  store.set("localVideos", localVideos.filter((x) => !x.src.startsWith("blob:")));
+  $("#postPanel").hidden = true;
+  $("#postStatus").textContent = "";
+  showView("feed"); renderFeed();
+}));
+
+/* ===== LIVE (real local camera + full room UI; broadcast needs backend) ===== */
+let liveTimer = null, viewers = 0;
+const LIVE_BOTS = ["Maya", "Fatal", "Wadner", "Lynn", "Maude", "Francelis", "Juicy", "Talie"];
+const LIVE_LINES = ["🔥🔥🔥", "Dah-Master!", "big up Davincci", "sound clear bredrin", "❤️❤️", "from Miami 🇺🇸", "KwikTok to di world", "bless up 🙏"];
+const GIFTS = [["🌹 Rose", 1], ["🎵 Music note", 5], ["👑 Crown", 50], ["🦁 Lion", 299], ["🚀 Rocket", 500]];
+$("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
+$("#liveCover").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = $("#liveCoverPreview"); img.src = URL.createObjectURL(f); img.hidden = false;
+});
+function floatHeart() {
+  const h = document.createElement("span");
+  h.className = "float-heart";
+  h.textContent = ["❤️", "💙", "💜", "🔥"][Math.floor(Math.random() * 4)];
+  h.style.right = Math.random() * 34 + "px";
+  $("#liveHearts").appendChild(h);
+  setTimeout(() => h.remove(), 3100);
+}
+function addLiveComment(who, text) {
+  const li = document.createElement("li");
+  const w = document.createElement("span"); w.className = "who"; w.textContent = who;
+  li.append(w, document.createTextNode(text));
+  const list = $("#liveComments");
+  list.appendChild(li);
+  while (list.children.length > 7) list.firstChild.remove();
+}
+$("#startLiveBtn").addEventListener("click", () => requireSignIn(async () => {
+  showView("liveRoom");
+  await startCamera($("#liveHostVideo"));
+  $("#liveHostName").textContent = user.name;
+  $("#liveRoomTitle").textContent = $("#liveTitle").value.trim() || "KwikTok LIVE";
+  viewers = 12 + Math.floor(Math.random() * 40);
+  $("#viewerCount").textContent = viewers;
+  $("#liveComments").innerHTML = "";
+  addLiveComment("KwikTok", "Welcome to the LIVE room ❤️");
+  clearInterval(liveTimer);
+  liveTimer = setInterval(() => {
+    viewers = Math.max(3, viewers + Math.floor(Math.random() * 15) - 5);
+    $("#viewerCount").textContent = viewers;
+    addLiveComment(LIVE_BOTS[Math.floor(Math.random() * LIVE_BOTS.length)],
+      LIVE_LINES[Math.floor(Math.random() * LIVE_LINES.length)]);
+    floatHeart();
+  }, 2600);
+}));
+function endLive() {
+  clearInterval(liveTimer); liveTimer = null;
+  stopCamera();
+  showView("feed");
+  alert("LIVE ended. Viewers reached: " + viewers + " (demo room — connect streaming backend for real broadcast).");
+}
+$("#endLiveBtn").addEventListener("click", endLive);
+$("#liveHeartBtn").addEventListener("click", floatHeart);
+$("#liveCommentForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("#liveCommentInput").value.trim(); if (!text) return;
+  addLiveComment(user ? user.name : "Guest", text);
+  $("#liveCommentInput").value = "";
+});
+$("#giftBtn").addEventListener("click", () => {
+  const tray = $("#giftTray"); tray.innerHTML = "";
+  GIFTS.forEach(([name, coins]) => {
+    const b = document.createElement("button");
+    b.textContent = `${name} · ${coins} coins`;
+    b.addEventListener("click", () => requireSignIn(() => {
+      addLiveComment(user.name, "sent " + name + " 🎁");
+      floatHeart(); floatHeart();
+      tray.hidden = true;
+    }));
+    tray.appendChild(b);
+  });
+  tray.hidden = !tray.hidden;
+});
+$("#liveShareBtn").addEventListener("click", () => openShare({ id: "live", author: "itsdavincci" }));
+
+renderInbox();

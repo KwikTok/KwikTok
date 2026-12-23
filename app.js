@@ -31,7 +31,7 @@ const I18N = {
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem("kwiktok:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("kwiktok:" + k, JSON.stringify(v)); } catch { toast("Flash is not supported on this camera."); } }
+  set(k, v) { try { localStorage.setItem("kwiktok:" + k, JSON.stringify(v)); } catch { /* storage full/unavailable: keep app running */ } }
 };
 
 let lang = store.get("lang", "en");
@@ -52,8 +52,7 @@ let pinnedVideo = store.get("pinnedVideo", null);
 let followerCounts = {};            // profileId -> real follower count
 let myStats = { followers: 0, following: 0, likesReceived: 0 };
 const FOUNDER_EMAIL = "kwiktokapp@gmail.com", FOUNDER_USERNAME = "kwiktokfounder";
-const isFounder = (u) => !!u && ((u.email || "").toLowerCase() === FOUNDER_EMAIL ||
-  (u.username || u.author || "").toLowerCase().replace(/^@/, "") === FOUNDER_USERNAME);
+const isFounder = (u) => !!u && (u.username || u.author || "").toLowerCase().replace(/^@/, "") === FOUNDER_USERNAME;
 const VERIFIED_MIN_FOLLOWERS = 5000;
 function badgeHtml(u, followerCount) {
   if (isFounder(u)) return '<span class="founder-badge" title="KwikTok Founder">👑 Founder</span>';
@@ -64,6 +63,7 @@ async function fetchFollowerCounts(ids) {
   if (!kwiktokSupabase || !ids?.length) return;
   try {
     const { data } = await kwiktokSupabase.from("follows").select("following_id").in("following_id", ids);
+    ids.forEach((id) => { followerCounts[id] = 0; });
     (data || []).forEach((r) => { followerCounts[r.following_id] = (followerCounts[r.following_id] || 0) + 1; });
   } catch {}
 }
@@ -98,7 +98,10 @@ async function sbWrite(label, promise) {
   catch (e) { toast(label + " saved on this phone only: " + (e.message || e)); return false; }
 }
 
-function likeCount(v) { return v.likes + (liked.has(v.id) ? 1 : 0); }
+function likeCount(v) { return Math.max(0, (v.likes||0) + (v.remote && liked.has(v.id) && !v.likedByMe ? 1 : (!v.remote && liked.has(v.id) ? 1 : 0))); }
+function formatCount(n){ n=Number(n)||0; return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n); }
+function escapeHtml(x){ const d=document.createElement("div"); d.textContent=String(x||""); return d.innerHTML; }
+function clientUuid(){ return crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);}); }
 
 function toggleLike(v, card) {
   requireSignIn(() => {
@@ -139,7 +142,7 @@ function renderFeed() {
       ${!soundUnlocked ? `<div class="sound-hint">🔊 ${t("tapSound")}</div>` : ""}
       <div class="meta">
         <div class="author">@${v.author} ${badgeHtml(v)}</div>
-        <p></p>
+        <p></p><div class="video-meta-line"><span class="view-count">👁 ${formatCount(v.views||0)}</span><span class="sound-line">🎵 ${escapeHtml(v.soundName||"Original sound · @"+v.author)}</span></div>
         <button class="follow-btn ${follows.has(v.author) ? "following" : ""}">${follows.has(v.author) ? t("following") : t("follow")}</button>
       </div>
       <div class="actions">
@@ -266,20 +269,6 @@ function renderComments() {
   });
 }
 $("#commentClose").addEventListener("click", () => { $("#commentDrawer").hidden = true; });
-$("#commentForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const text = $("#commentInput").value.trim();
-  if (!text) return;
-  requireSignIn(() => {
-    (comments[commentVideoId] = comments[commentVideoId] || []).push({ who: user.name, text });
-    store.set("comments", comments);
-    $("#commentInput").value = "";
-    renderComments(); renderFeed();
-    if (authUser && kwiktokSupabase && isUuid(commentVideoId)) {
-      sbWrite("Comment", kwiktokSupabase.from("comments").insert({ user_id: authUser.id, video_id: commentVideoId, body: text }));
-    }
-  });
-});
 
 /* Sign-in (real KwikTok account, free tier) */
 function setAvatar(el, u) {
@@ -289,7 +278,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=23#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=26#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -805,7 +794,7 @@ document.querySelectorAll("[data-ptab]").forEach((b) => b.addEventListener("clic
   renderProfileGrid();
 }));
 $("#settingsBtn").addEventListener("click", () => showView("settings"));
-$("#settingsAdmin").addEventListener("click", () => { if (user?.email !== "kwiktokapp@gmail.com") { toast("Admin is for the app owner account only."); return; } showView("admin"); });
+$("#settingsAdmin").addEventListener("click", () => { if (!isFounder(user)) { toast("Admin is for the app owner account only."); return; } showView("admin"); });
 document.querySelectorAll("[data-back]").forEach((b) =>
   b.addEventListener("click", () => showView(b.dataset.back)));
 function setFeedTab(tab){feedTab=tab;$("#tabForYou").classList.toggle("active",tab==="forYou");$("#tabFollowing").classList.toggle("active",tab==="following");showView("feed");renderFeed();}
@@ -1172,7 +1161,7 @@ $("#flashBtn").addEventListener("click", async (e) => {
   const track = camStream && camStream.getVideoTracks()[0];
   if (!(track && track.getCapabilities && track.getCapabilities().torch)) { toast("Flash is not supported on this camera."); flashOn = false; e.currentTarget.classList.remove("on"); return; }
   try { await track.applyConstraints({ advanced: [{ torch: flashOn }] }); }
-  catch { toast("Flash is not supported on this camera."); }
+  catch { /* storage full/unavailable: keep app running */ }
 });
 $("#timerBtn").addEventListener("click", () => {
   timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 10 : 0;
@@ -1819,11 +1808,11 @@ $("#voiceCommentBtn")?.addEventListener("click", async (e) => {
 });
 
 /* ===== Wallet, animated gifts, PK battle, people (UI preview; real payments need provider) ===== */
-let wallet = store.get("wallet", { coins: 500, diamonds: 0, history: [] });
+let wallet = store.get("wallet", { coins: 0, diamonds: 0, history: [] }); wallet.previewOnly = true;
 let peopleTab = "following";
 let PEOPLE = [];
 let followersSet = new Set(store.get("followers", []));
-async function loadPeople(){ if(!kwiktokSupabase) return; try{let {data,error}=await kwiktokSupabase.from("profiles").select("id,username,display_name,email,avatar_url").limit(50); if(error)({data}=await kwiktokSupabase.from("profiles").select("id,username,display_name").limit(50)); const rows=(data||[]).filter(x=>x.id!==authUser?.id); await fetchFollowerCounts(rows.map(x=>x.id)); PEOPLE=rows.map(x=>({id:x.id,name:x.display_name||x.username,username:x.username,email:x.email||"",avatarUrl:x.avatar_url||"",handle:"@"+x.username})); renderPeople(peopleTab);}catch{} }
+async function loadPeople(){ if(!kwiktokSupabase) return; try{let {data,error}=await kwiktokSupabase.from("profiles").select("id,username,display_name,avatar_url").limit(50); if(error)({data}=await kwiktokSupabase.from("profiles").select("id,username,display_name").limit(50)); const rows=(data||[]).filter(x=>x.id!==authUser?.id); await fetchFollowerCounts(rows.map(x=>x.id)); PEOPLE=rows.map(x=>({id:x.id,name:x.display_name||x.username,username:x.username,avatarUrl:x.avatar_url||"",handle:"@"+x.username})); renderPeople(peopleTab);}catch{} }
 function saveWallet() { store.set("wallet", wallet); }
 function walletEarn() { return wallet.diamonds / 100; }
 function renderWallet() {
@@ -2841,3 +2830,484 @@ $("#createListingBtn")?.addEventListener("click", () => requireSignIn(async () =
 loadRemoteProducts();
 
 renderSettingsExtras(); refreshUser(); renderShop();
+
+/* ===== v26 complete audit upgrade =====
+   Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
+   purchases/withdrawals/checkout need a payment provider; server push needs
+   a push service. No fake success is shown for those. */
+const APP_VERSION = "v26";
+let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
+let viewedVideos = new Set(store.get("viewedVideos", []));
+let savedSounds = new Set(store.get("savedSounds", []));
+let commentLikes = new Set(store.get("commentLikes", []));
+
+/* Feed status, offline, retry, skeleton */
+function setFeedStatus(text, showRetry = false) {
+  const box = $("#feedStatus"); if (!box) return;
+  $("#feedStatusText").textContent = text;
+  $("#feedRetryBtn").hidden = !showRetry;
+  box.hidden = !text;
+}
+$("#feedRetryBtn")?.addEventListener("click", async () => {
+  setFeedStatus("Loading KwikTok…");
+  await loadRemoteVideos(); setFeedStatus(navigator.onLine ? "" : "You are offline — showing saved videos.", !navigator.onLine);
+});
+addEventListener("offline", () => setFeedStatus("You are offline — showing saved videos.", true));
+addEventListener("online", () => { setFeedStatus("Back online ✓"); setTimeout(() => setFeedStatus(""), 1800); loadRemoteVideos(); });
+if (!navigator.onLine) setFeedStatus("You are offline — showing saved videos.", true);
+
+/* Hash navigation state (share/deep links + back button) */
+const VIEW_NAMES = ["feed","discover","sounds","create","liveSetup","liveRoom","inbox","chat","profile","wallet","people","settings","editProfile","studio","liveCenter","shop","admin"];
+const showViewBase = showView;
+showView = function(name) {
+  showViewBase(name);
+  const hash = name === "feed" ? "" : "#" + name;
+  if (location.hash !== hash && !location.hash.startsWith("#video=") && !location.hash.startsWith("#@"))
+    history.replaceState(null, "", location.pathname + location.search + hash);
+};
+addEventListener("hashchange", () => {
+  const h = location.hash.replace(/^#/, "");
+  if (VIEW_NAMES.includes(h)) showViewBase(h);
+  else if (h.startsWith("video=")) {
+    showViewBase("feed"); renderFeed();
+    document.querySelector(`.card[data-id="${CSS.escape(h.slice(6))}"]`)?.scrollIntoView();
+  }
+});
+
+/* View counting: once per video per day on this device + backend when ready */
+async function recordView(videoId) {
+  if (!videoId) return;
+  const day = new Date().toISOString().slice(0, 10), key = videoId + ":" + day;
+  if (viewedVideos.has(key)) return;
+  viewedVideos.add(key); store.set("viewedVideos", [...viewedVideos].slice(-500));
+  const v = allVideos().find((x) => x.id === videoId);
+  if (v) { v.views = (v.views || 0) + 1;
+    const el = document.querySelector(`.card[data-id="${CSS.escape(videoId)}"] .view-count`);
+    if (el) el.textContent = "👁 " + formatCount(v.views); }
+  if (kwiktokSupabase && isUuid(videoId)) {
+    try { await kwiktokSupabase.from("video_views").insert({
+      video_id: videoId, viewer_id: authUser?.id || null,
+      session_hash: authUser ? null : (store.get("anonSession", null) || (() => { const s = clientUuid(); store.set("anonSession", s); return s; })())
+    }); } catch {}
+  }
+}
+const observeCardsBase = observeCards;
+observeCards = function() {
+  observeCardsBase();
+  const cards = [...document.querySelectorAll(".card")];
+  cards.forEach((card, i) => {
+    const video = card.querySelector("video");
+    video.preload = i < 2 ? "auto" : "metadata";
+    video.addEventListener("error", () => {
+      if (!card.querySelector(".video-error")) {
+        const d = document.createElement("div"); d.className = "sound-hint video-error";
+        d.textContent = "Video could not load — check connection and scroll back.";
+        card.appendChild(d);
+      }
+    }, { once: true });
+  });
+};
+setInterval(() => { if (currentVideoId && !$("#feed").hidden) recordView(currentVideoId); }, 2500);
+
+/* Hashtags in captions -> Discover */
+document.addEventListener("click", (e) => {
+  const tag = e.target.closest?.(".hashtag");
+  if (tag) { $("#searchInput").value = tag.textContent.replace("#", ""); searchTab = "hashtags"; showView("discover"); renderDiscover(); }
+});
+const renderFeedBase = renderFeed;
+renderFeed = function() {
+  renderFeedBase();
+  document.querySelectorAll(".card .meta p").forEach((p) => {
+    const text = p.textContent; p.innerHTML = "";
+    text.split(/(#[A-Za-z0-9_]+)/g).forEach((part) => {
+      if (/^#/.test(part)) { const b = document.createElement("button"); b.className = "hashtag"; b.textContent = part; p.appendChild(b); }
+      else p.appendChild(document.createTextNode(part));
+    });
+  });
+};
+
+/* Remote comments + replies + comment likes (graceful before migration) */
+async function loadRemoteComments(videoId) {
+  if (!kwiktokSupabase || !isUuid(videoId)) return;
+  try {
+    let { data, error } = await kwiktokSupabase.from("comments")
+      .select("id,user_id,body,voice_url,parent_id,created_at").eq("video_id", videoId)
+      .order("created_at", { ascending: true }).limit(300);
+    if (error) ({ data, error } = await kwiktokSupabase.from("comments")
+      .select("id,user_id,body,created_at").eq("video_id", videoId)
+      .order("created_at", { ascending: true }).limit(300));
+    if (error || !data) return;
+    const ids = [...new Set(data.map((c) => c.user_id).filter(Boolean))];
+    let names = {};
+    if (ids.length) {
+      const { data: profs } = await kwiktokSupabase.from("profiles")
+        .select("id,username,display_name").in("id", ids);
+      names = Object.fromEntries((profs || []).map((p) => [p.id, "@" + p.username]));
+    }
+    const remote = data.map((c) => ({ id: c.id, who: names[c.user_id] || "@kwiktok",
+      text: c.body || "", voice: c.voice_url || null, parentId: c.parent_id || null, when: c.created_at }));
+    const local = (comments[videoId] || []).filter((c) => !c.id || String(c.id).startsWith("local-"));
+    comments[videoId] = [...remote, ...local];
+    store.set("comments", comments);
+    if (commentVideoId === videoId) renderComments();
+    const btn = document.querySelector(`.card[data-id="${CSS.escape(videoId)}"] .comment-btn .count`);
+    if (btn) btn.textContent = comments[videoId].length;
+  } catch {}
+}
+openComments = function(id) {
+  commentVideoId = id; replyToComment = null; updateReplyBanner();
+  renderComments(); $("#commentDrawer").hidden = false;
+  loadRemoteComments(id);
+};
+function updateReplyBanner() {
+  const b = $("#replyBanner"); if (!b) return;
+  b.hidden = !replyToComment;
+  if (replyToComment) $("#replyBannerText").textContent = "Replying to " + replyToComment.who;
+}
+$("#replyCancel")?.addEventListener("click", () => { replyToComment = null; updateReplyBanner(); });
+renderComments = function() {
+  const list = $("#commentList"); list.innerHTML = "";
+  const all = comments[commentVideoId] || [];
+  if (!all.length) list.innerHTML = '<li class="muted">No comments yet. Be first 💬</li>';
+  const byParent = {};
+  all.forEach((c) => { const k = c.parentId || "root"; (byParent[k] = byParent[k] || []).push(c); });
+  const draw = (c, parentEl) => {
+    const li = document.createElement("li");
+    const who = document.createElement("span"); who.className = "who"; who.textContent = c.who;
+    li.append(who, document.createTextNode(c.text || ""));
+    if (c.voice) { const a = document.createElement("audio"); a.controls = true; a.src = c.voice; li.appendChild(a); }
+    const actions = document.createElement("div"); actions.className = "comment-actions";
+    const like = document.createElement("button"); like.type = "button";
+    like.textContent = (commentLikes.has(c.id) ? "❤️" : "🤍") + " Like";
+    like.addEventListener("click", () => requireSignIn(async () => {
+      const on = !commentLikes.has(c.id);
+      if (on) commentLikes.add(c.id); else commentLikes.delete(c.id);
+      store.set("commentLikes", [...commentLikes]); renderComments();
+      if (kwiktokSupabase && authUser && isUuid(c.id)) {
+        try { on ? await kwiktokSupabase.from("comment_likes").insert({ user_id: authUser.id, comment_id: c.id })
+          : await kwiktokSupabase.from("comment_likes").delete().eq("user_id", authUser.id).eq("comment_id", c.id); } catch {}
+      }
+    }));
+    const reply = document.createElement("button"); reply.type = "button"; reply.textContent = "↩ Reply";
+    reply.addEventListener("click", () => { replyToComment = c; updateReplyBanner(); $("#commentInput").focus(); });
+    actions.append(like, reply); li.appendChild(actions);
+    parentEl.appendChild(li);
+    const kids = byParent[c.id] || [];
+    if (kids.length) { const ul = document.createElement("ul"); ul.className = "comment-replies list";
+      kids.forEach((k) => draw(k, ul)); parentEl.appendChild(ul); }
+  };
+  (byParent.root || []).forEach((c) => draw(c, list));
+};
+/* Replace comment submit with reply/client-id aware version (capture first) */
+$("#commentForm").addEventListener("submit", (e) => {
+  e.preventDefault(); e.stopImmediatePropagation();
+  const text = $("#commentInput").value.trim(); if (!text) return;
+  if (store.get("commentPermission", "everyone") === "none" && allVideos().find((v) => v.id === commentVideoId)?.mine) {
+    toast("Comments are off for your videos in Settings."); return;
+  }
+  requireSignIn(async () => {
+    const cid = clientUuid();
+    const c = { id: "local-" + cid, who: "@" + (user.username || "kwiktok"), text,
+      parentId: replyToComment?.id && isUuid(replyToComment.id) ? replyToComment.id : null,
+      when: new Date().toISOString() };
+    (comments[commentVideoId] = comments[commentVideoId] || []).push(c);
+    store.set("comments", comments); $("#commentInput").value = "";
+    replyToComment = null; updateReplyBanner(); renderComments();
+    if (authUser && kwiktokSupabase && isUuid(commentVideoId)) {
+      let row = { user_id: authUser.id, video_id: commentVideoId, body: text, client_id: cid, parent_id: c.parentId };
+      let { error } = await kwiktokSupabase.from("comments").insert(row);
+      if (error) ({ error } = await kwiktokSupabase.from("comments")
+        .insert({ user_id: authUser.id, video_id: commentVideoId, body: text }));
+      if (error) toast("Comment saved on this phone only: " + error.message);
+      else loadRemoteComments(commentVideoId);
+    }
+  });
+}, true);
+
+/* Search: people / hashtags / sounds / recent */
+document.querySelectorAll("[data-search-tab]").forEach((b) => b.addEventListener("click", () => {
+  searchTab = b.dataset.searchTab;
+  document.querySelectorAll("[data-search-tab]").forEach((x) => x.classList.toggle("active", x === b));
+  renderDiscover();
+}));
+const renderDiscoverBase = renderDiscover;
+renderDiscover = function() {
+  const q = ($("#searchInput").value || "").trim().toLowerCase();
+  if (q.length > 1) {
+    const recent = [q, ...store.get("recentSearches", []).filter((x) => x !== q)].slice(0, 8);
+    store.set("recentSearches", recent);
+  }
+  const recentBox = $("#recentSearches");
+  if (recentBox) { recentBox.innerHTML = "";
+    store.get("recentSearches", []).forEach((r) => { const c = document.createElement("button");
+      c.className = "chip"; c.textContent = "🕘 " + r;
+      c.addEventListener("click", () => { $("#searchInput").value = r; renderDiscover(); }); recentBox.appendChild(c); }); }
+  const peopleBox = $("#searchPeople");
+  if (searchTab === "people") {
+    $("#discoverGrid").innerHTML = ""; $("#discoverEmpty").hidden = true;
+    peopleBox.innerHTML = '<li class="muted">Searching people…</li>';
+    loadPeople().then(() => {
+      const hits = PEOPLE.filter((p) => !q || (p.name + p.username).toLowerCase().includes(q));
+      peopleBox.innerHTML = hits.length ? "" : '<li class="muted">No people found.</li>';
+      hits.forEach((p) => { const li = document.createElement("li");
+        li.innerHTML = `<span><strong></strong><br><span class="muted"></span></span>`;
+        li.querySelector("strong").textContent = p.name; li.querySelector(".muted").textContent = p.handle;
+        const b = document.createElement("button"); b.className = "primary"; b.textContent = "Message";
+        b.addEventListener("click", () => requireSignIn(() => openChat(p)));
+        li.appendChild(b); peopleBox.appendChild(li); });
+    });
+    return;
+  }
+  peopleBox.innerHTML = "";
+  if (searchTab === "sounds") { showViewBase("sounds"); renderSounds(); return; }
+  renderDiscoverBase();
+  if (searchTab === "hashtags" && q) {
+    const grid = $("#discoverGrid");
+    [...grid.children].forEach((tileEl, i) => {
+      const v = allVideos().filter((x) => !blocked.has(x.author) &&
+        (x.caption + x.author + x.name).toLowerCase().includes(q))[i];
+      if (v && !v.caption.toLowerCase().includes("#" + q.replace(/^#/, ""))) tileEl.remove();
+    });
+    $("#discoverEmpty").hidden = grid.children.length > 0;
+  }
+};
+
+/* Sounds: search + saved */
+$("#soundSearch")?.addEventListener("input", () => renderSounds());
+const renderSoundsBase = renderSounds;
+renderSounds = function() {
+  renderSoundsBase();
+  const q = ($("#soundSearch")?.value || "").toLowerCase();
+  [...$("#soundList").children].forEach((li, i) => {
+    const s = SOUNDS[i]; if (!s) return;
+    li.hidden = !!q && !s.name.toLowerCase().includes(q);
+    const save = document.createElement("button"); save.type = "button"; save.className = "chip";
+    save.textContent = savedSounds.has(s.id) ? "🔖 Saved" : "🔖 Save";
+    save.addEventListener("click", () => {
+      if (savedSounds.has(s.id)) savedSounds.delete(s.id); else savedSounds.add(s.id);
+      store.set("savedSounds", [...savedSounds]); renderSounds();
+    });
+    li.appendChild(save);
+  });
+};
+
+/* Camera photo + cover frame + upload progress */
+let coverBlob = null;
+$("#photoBtn")?.addEventListener("click", () => {
+  const canvas = $("#cameraCanvas");
+  if (!canvas?.width) { toast("Open the camera first 📷"); return; }
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "kwiktok-photo-" + Date.now() + ".jpg";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Photo saved 📸");
+  }, "image/jpeg", .92);
+});
+$("#coverFrame")?.addEventListener("input", (e) => {
+  const v = $("#recordedPreview");
+  if (v?.duration) v.currentTime = v.duration * Number(e.target.value) / 100;
+});
+$("#coverBtn")?.addEventListener("click", () => {
+  const v = $("#recordedPreview"); if (!v?.videoWidth) { toast("Record or upload a video first."); return; }
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob((blob) => { coverBlob = blob;
+    const img = $("#coverPreview"); img.src = URL.createObjectURL(blob); img.hidden = false;
+    toast("Cover frame selected 🖼"); }, "image/jpeg", .9);
+});
+$("#postBtn")?.addEventListener("click", () => {
+  const bar = $("#uploadProgress"); if (!bar) return;
+  bar.hidden = false; bar.removeAttribute("value"); /* indeterminate: real upload, no fake % */
+  const done = setInterval(() => {
+    if (!$("#postBtn").disabled) { bar.value = 100; clearInterval(done);
+      setTimeout(() => { bar.hidden = true; bar.value = 0; }, 900); }
+  }, 400);
+});
+
+/* Inbox: conversation search, image + video-share messages, read receipts */
+$("#conversationSearch")?.addEventListener("input", (e) => {
+  const q = e.target.value.toLowerCase();
+  [...$("#conversationList").children].forEach((li) =>
+    li.hidden = !!q && !li.textContent.toLowerCase().includes(q));
+});
+$("#chatImageInput")?.addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f || !chatPeer) return;
+  let url = URL.createObjectURL(f);
+  if (kwiktokSupabase && authUser) {
+    try {
+      const path = authUser.id + "/chat-image-" + Date.now() + "-" + f.name.replace(/[^\w.]+/g, "_");
+      const up = await kwiktokSupabase.storage.from("videos").upload(path, f, { contentType: f.type });
+      if (up.error) throw up.error;
+      url = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
+    } catch (err) { toast("Image saved on this phone only: " + (err.message || err)); }
+  }
+  sendChatMessage("", null, url);
+});
+$("#chatShareVideoBtn")?.addEventListener("click", () => {
+  const v = allVideos().find((x) => x.id === currentVideoId) || allVideos()[0];
+  if (!v) { toast("No video to share yet."); return; }
+  sendChatMessage("🎥 " + v.caption + " " + location.href.split("#")[0] + "#video=" + v.id);
+});
+const sendChatMessageBase = sendChatMessage;
+sendChatMessage = async function(body, voiceUrl = null, imageUrl = null) {
+  if (!chatPeer) return;
+  if (store.get("messagePermission", "everyone") === "none") { toast("Messages are off in your Settings."); return; }
+  const cid = clientUuid();
+  const msg = { id: "local-" + cid, mine: true, body: body || "", voice: voiceUrl, image: imageUrl,
+    when: new Date().toISOString(), delivered: false };
+  (chatMessagesCache[chatPeer.id] = chatMessagesCache[chatPeer.id] || []).push(msg);
+  saveLocalChat(chatPeer.id, msg); renderChatMessages(); playSound("message");
+  if (kwiktokSupabase && authUser && isUuid(chatPeer.id)) {
+    let row = { sender_id: authUser.id, receiver_id: chatPeer.id, body: body || null,
+      voice_url: voiceUrl, image_url: imageUrl, client_id: cid };
+    let { error } = await kwiktokSupabase.from("messages").insert(row);
+    if (error) ({ error } = await kwiktokSupabase.from("messages").insert(
+      { sender_id: authUser.id, receiver_id: chatPeer.id, body: body || (imageUrl ? "🖼 Image: " + imageUrl : null), voice_url: voiceUrl }));
+    msg.delivered = !error; renderChatMessages();
+    if (error) toast("Saved on this phone only — online send failed: " + error.message);
+  }
+};
+const renderChatMessagesBase = renderChatMessages;
+renderChatMessages = function() {
+  renderChatMessagesBase();
+  const msgs = chatMessagesCache[chatPeer?.id] || [];
+  [...$("#chatMessages").children].forEach((li, i) => {
+    const m = msgs[i]; if (!m) return;
+    if (m.image && !li.querySelector(".chat-image")) {
+      const img = document.createElement("img"); img.className = "chat-image"; img.src = m.image; img.alt = "Shared image"; img.loading = "lazy";
+      li.prepend(img);
+    }
+    if (m.mine) { const s = li.querySelector("small");
+      if (s) s.textContent += m.readAt ? " · Seen ✓✓" : (m.delivered ? " · Delivered ✓" : " · On this phone"); }
+  });
+};
+const openChatBase = openChat;
+openChat = async function(peer) {
+  await openChatBase(peer);
+  if (kwiktokSupabase && authUser && isUuid(peer.id)) {
+    try { await kwiktokSupabase.from("messages").update({ read_at: new Date().toISOString() })
+      .eq("sender_id", peer.id).eq("receiver_id", authUser.id).is("read_at", null); } catch {}
+  }
+};
+
+/* Notifications deep-link + dedupe + device notification */
+document.addEventListener("click", (e) => {
+  const row = e.target.closest?.(".notif-row"); if (!row) return;
+  const text = row.textContent.toLowerCase();
+  if (text.includes("message")) { inboxTab = "chats"; showView("inbox"); }
+  else if (text.includes("live")) showView("liveCenter");
+  else if (text.includes("wallet") || text.includes("coin") || text.includes("gift")) showView("wallet");
+  else if (text.includes("follower") || text.includes("follow")) showView("people");
+  else showView("feed");
+});
+const pushNotificationBase = pushNotification;
+pushNotification = function(icon, text, kind = "system") {
+  const prefs = store.get("notifPrefs", {});
+  if (prefs[kind] === false) return;
+  if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
+  pushNotificationBase(icon, text, kind);
+  if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=26" }); } catch {}
+  }
+};
+
+/* Wallet freeze: preview balance is never spendable; gifts need backend ledger */
+sendGift = function(emoji, name, coins) {
+  toast("🎁 Gifts open with the payment + LIVE backend. No fake coins are spent.");
+  addLiveComment("KwikTok", "Gift " + emoji + " " + name + " needs real coins — purchases open with the payment provider.");
+};
+const renderWalletBase = renderWallet;
+renderWallet = function() {
+  renderWalletBase();
+  const note = $("#walletPreviewNote");
+  if (note) note.textContent = "Preview only — this balance is not real money and cannot be spent or withdrawn. Real coins, gifts and payouts open with the payment provider and backend ledger. No fake charges.";
+};
+
+/* Settings: account, theme, permissions, push */
+function refreshV26Settings() {
+  const em = $("#settingsEmail"); if (em) em.textContent = authUser?.email || user?.email || "Sign in first";
+  const theme = store.get("theme", "dark");
+  document.body.classList.toggle("light", theme === "light");
+  const tb = $("#themeBtn"); if (tb) tb.textContent = theme === "light" ? "☀️ Light" : "🌙 Dark";
+  const cp = $("#commentPermission"); if (cp) cp.value = store.get("commentPermission", "everyone");
+  const mp = $("#messagePermission"); if (mp) mp.value = store.get("messagePermission", "everyone");
+  const pb = $("#pushBtn");
+  if (pb) pb.textContent = !("Notification" in window) ? "Not supported"
+    : Notification.permission === "granted" ? "On ✓" : Notification.permission === "denied" ? "Blocked in browser" : "Enable";
+}
+$("#themeBtn")?.addEventListener("click", () => {
+  store.set("theme", store.get("theme", "dark") === "dark" ? "light" : "dark"); refreshV26Settings();
+});
+$("#commentPermission")?.addEventListener("change", (e) => { store.set("commentPermission", e.target.value); toast("Comment permission saved ✓"); });
+$("#messagePermission")?.addEventListener("change", (e) => { store.set("messagePermission", e.target.value); toast("Message permission saved ✓"); });
+$("#pushBtn")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { toast("Device notifications are not supported in this browser."); return; }
+  const r = await Notification.requestPermission(); refreshV26Settings();
+  toast(r === "granted" ? "Device notifications on ✓ (server push connects with the push service)"
+    : "Notifications not enabled.");
+});
+$("#passwordResetBtn")?.addEventListener("click", async () => {
+  const email = authUser?.email || user?.email;
+  if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
+  const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=26" });
+  toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
+});
+$("#changeEmailBtn")?.addEventListener("click", async () => {
+  const email = $("#newEmailInput").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Enter a valid new email."); return; }
+  if (!kwiktokSupabase || !authUser) { toast("Sign in first."); return; }
+  const { error } = await kwiktokSupabase.auth.updateUser({ email });
+  toast(error ? "Email change failed: " + error.message
+    : "Confirmation sent — check both inboxes to finish the email change ✓");
+});
+setInterval(refreshV26Settings, 3000); refreshV26Settings();
+
+/* LIVE moderation (local host controls; server moderation with streaming backend) */
+$("#liveMuteCommentsBtn")?.addEventListener("click", (e) => {
+  liveCommentsMuted = !liveCommentsMuted;
+  e.currentTarget.textContent = liveCommentsMuted ? "Unmute comments" : "Mute comments";
+  $("#liveComments").style.opacity = liveCommentsMuted ? ".25" : "";
+  toast(liveCommentsMuted ? "LIVE comments muted on this device." : "LIVE comments on.");
+});
+$("#liveReportBtn")?.addEventListener("click", () => requireSignIn(() => {
+  reports.push({ videoId: "live", at: new Date().toISOString(), reason: "live report" });
+  store.set("reports", reports); toast("LIVE reported. Thank you — our team will review.");
+}));
+$("#liveBlockHostBtn")?.addEventListener("click", () => toast("You are the host of this LIVE — block viewers from Guests when streaming connects."));
+
+/* Studio real views */
+const renderStudioBase = renderStudio;
+renderStudio = async function() {
+  await renderStudioBase();
+  const el = $("#studioViews"); if (!el) return;
+  const mine = myVideos().filter((v) => isUuid(v.id));
+  if (!kwiktokSupabase || !mine.length) { el.textContent = formatCount(mine.reduce((a, v) => a + (v.views || 0), 0)); return; }
+  try {
+    const { count, error } = await kwiktokSupabase.from("video_views")
+      .select("video_id", { count: "exact", head: true }).in("video_id", mine.map((v) => v.id));
+    el.textContent = error ? formatCount(mine.reduce((a, v) => a + (v.views || 0), 0)) : formatCount(count || 0);
+  } catch { el.textContent = "—"; }
+};
+
+/* Own likes sync so counts never double */
+async function syncOwnLikes() {
+  if (!kwiktokSupabase || !authUser) return;
+  try {
+    const { data } = await kwiktokSupabase.from("likes").select("video_id").eq("user_id", authUser.id).limit(1000);
+    (data || []).forEach((r) => { liked.add(r.video_id);
+      const v = remoteVideos.find((x) => x.id === r.video_id); if (v) v.likedByMe = true; });
+    store.set("liked", [...liked]);
+  } catch {}
+}
+setInterval(syncOwnLikes, 15000); setTimeout(syncOwnLikes, 2500);
+
+/* Blocks sync to backend when table exists */
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest?.('[data-share="block"]')) return;
+  if (kwiktokSupabase && authUser && shareVideo && isUuid(shareVideo.authorId)) {
+    try { await kwiktokSupabase.from("blocks").insert({ blocker_id: authUser.id, blocked_id: shareVideo.authorId }); } catch {}
+  }
+});
+console.info("KwikTok " + APP_VERSION + " — Snap it, Kwik it, Chat it.");

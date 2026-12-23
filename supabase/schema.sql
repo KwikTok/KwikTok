@@ -217,3 +217,239 @@ create policy "own products insert" on public.products for insert with check (au
 create policy "own products update" on public.products for update using (auth.uid() = seller_id);
 create policy "own products delete" on public.products for delete using (auth.uid() = seller_id);
 -- Orders/checkout tables come with the payment provider; no fake orders before then.
+
+-- ===== v26 complete audit migration (SAFE/ADDITIVE; run in SQL editor) =====
+-- No data is deleted. Policy replacements below are config, not data loss.
+-- STAGED: do NOT revoke profiles.email/phone until username login moves to a
+-- server-side Edge Function (an RPC returning email would keep the leak).
+create extension if not exists pgcrypto;
+alter table public.profiles add column if not exists is_verified boolean not null default false;
+alter table public.profiles add column if not exists role text not null default 'user';
+alter table public.profiles add column if not exists is_private boolean not null default false;
+alter table public.profiles add column if not exists bio text;
+alter table public.profiles add column if not exists status text;
+alter table public.profiles add column if not exists link text;
+alter table public.profiles add column if not exists comment_permission text not null default 'everyone';
+alter table public.profiles add column if not exists message_permission text not null default 'everyone';
+alter table public.videos add column if not exists title text;
+alter table public.videos add column if not exists video_url text;
+alter table public.videos add column if not exists cover_url text;
+alter table public.videos add column if not exists sound_name text;
+alter table public.videos add column if not exists visibility text not null default 'public';
+alter table public.videos add column if not exists client_id uuid;
+alter table public.comments add column if not exists parent_id uuid references public.comments(id) on delete cascade;
+alter table public.comments add column if not exists voice_url text;
+alter table public.comments add column if not exists client_id uuid;
+alter table public.messages add column if not exists client_id uuid;
+alter table public.messages add column if not exists image_url text;
+alter table public.messages add column if not exists read_at timestamptz;
+alter table public.notifications add column if not exists actor_id uuid references public.profiles(id) on delete set null;
+alter table public.notifications add column if not exists entity_type text;
+alter table public.notifications add column if not exists entity_id uuid;
+alter table public.notifications add column if not exists dedupe_key text;
+alter table public.notifications add column if not exists read_at timestamptz;
+
+create table if not exists public.profile_private (
+  id uuid primary key references public.profiles(id) on delete cascade,
+  email text, phone text, first_name text, last_name text,
+  updated_at timestamptz not null default now());
+create table if not exists public.blocks (
+  blocker_id uuid not null references public.profiles(id) on delete cascade,
+  blocked_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id), check (blocker_id <> blocked_id));
+create table if not exists public.follow_requests (
+  requester_id uuid not null references public.profiles(id) on delete cascade,
+  target_id uuid not null references public.profiles(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','declined')),
+  created_at timestamptz not null default now(), primary key (requester_id, target_id));
+create table if not exists public.comment_likes (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  comment_id uuid not null references public.comments(id) on delete cascade,
+  created_at timestamptz not null default now(), primary key (user_id, comment_id));
+create table if not exists public.video_views (
+  video_id uuid not null references public.videos(id) on delete cascade,
+  viewer_id uuid references public.profiles(id) on delete cascade,
+  session_hash text, viewed_on date not null default current_date,
+  created_at timestamptz not null default now());
+create unique index if not exists video_views_user_day on public.video_views(video_id, viewer_id, viewed_on) where viewer_id is not null;
+create unique index if not exists video_views_session_day on public.video_views(video_id, session_hash, viewed_on) where session_hash is not null;
+create unique index if not exists videos_client_id_uq on public.videos(author_id, client_id) where client_id is not null;
+create unique index if not exists comments_client_id_uq on public.comments(user_id, client_id) where client_id is not null;
+create unique index if not exists messages_client_id_uq on public.messages(sender_id, client_id) where client_id is not null;
+create unique index if not exists notifications_dedupe_uq on public.notifications(user_id, dedupe_key) where dedupe_key is not null;
+create index if not exists videos_feed_idx on public.videos(created_at desc);
+create index if not exists videos_author_idx on public.videos(author_id, created_at desc);
+create index if not exists comments_video_idx on public.comments(video_id, created_at);
+create index if not exists comments_parent_idx on public.comments(parent_id);
+create index if not exists likes_video_idx on public.likes(video_id);
+create index if not exists follows_following_idx on public.follows(following_id);
+create index if not exists messages_pair_idx on public.messages(sender_id, receiver_id, created_at);
+create index if not exists messages_receiver_idx on public.messages(receiver_id, created_at desc);
+create index if not exists notifications_user_idx on public.notifications(user_id, is_read, created_at desc);
+create index if not exists products_feed_idx on public.products(created_at desc);
+
+insert into public.profile_private (id, email, phone, first_name, last_name)
+select id, email, phone, first_name, last_name from public.profiles
+on conflict (id) do nothing;
+
+alter table public.profile_private enable row level security;
+alter table public.blocks enable row level security;
+alter table public.follow_requests enable row level security;
+alter table public.comment_likes enable row level security;
+alter table public.video_views enable row level security;
+drop policy if exists "own private profile" on public.profile_private;
+create policy "own private profile" on public.profile_private for all to authenticated
+  using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "own blocks" on public.blocks;
+create policy "own blocks" on public.blocks for all to authenticated
+  using (auth.uid() = blocker_id) with check (auth.uid() = blocker_id);
+drop policy if exists "follow requests involved" on public.follow_requests;
+create policy "follow requests involved" on public.follow_requests for select to authenticated
+  using (auth.uid() in (requester_id, target_id));
+drop policy if exists "follow requests insert" on public.follow_requests;
+create policy "follow requests insert" on public.follow_requests for insert to authenticated
+  with check (auth.uid() = requester_id);
+drop policy if exists "follow requests update" on public.follow_requests;
+create policy "follow requests update" on public.follow_requests for update to authenticated
+  using (auth.uid() = target_id) with check (auth.uid() = target_id);
+drop policy if exists "comment likes read" on public.comment_likes;
+create policy "comment likes read" on public.comment_likes for select to anon, authenticated using (true);
+drop policy if exists "own comment likes insert" on public.comment_likes;
+create policy "own comment likes insert" on public.comment_likes for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "own comment likes delete" on public.comment_likes;
+create policy "own comment likes delete" on public.comment_likes for delete to authenticated using (auth.uid() = user_id);
+drop policy if exists "record view" on public.video_views;
+create policy "record view" on public.video_views for insert to anon, authenticated
+  with check (viewer_id is null or viewer_id = auth.uid());
+-- No SELECT policy on video_views: viewer lists never leak. Counts via RPC:
+create or replace function public.video_view_count(p_video uuid) returns bigint
+language sql security definer set search_path = public stable as
+$$ select count(*) from public.video_views where video_id = p_video $$;
+grant execute on function public.video_view_count(uuid) to anon, authenticated;
+
+-- Privilege guard: users cannot self-set role/verified.
+create or replace function public.guard_profile_privileges() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not exists (
+       select 1 from public.profiles p where p.id = auth.uid() and p.role in ('staff','admin')) then
+    if tg_op = 'INSERT' then new.role := 'user'; new.is_verified := false;
+    else new.role := old.role; new.is_verified := old.is_verified; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_profile_privileges on public.profiles;
+create trigger guard_profile_privileges before insert or update on public.profiles
+  for each row execute function public.guard_profile_privileges();
+
+-- Ownership WITH CHECK replacements (config only).
+drop policy if exists "own videos update" on public.videos;
+create policy "own videos update" on public.videos for update to authenticated
+  using (auth.uid() = author_id) with check (auth.uid() = author_id);
+drop policy if exists "own notifications update" on public.notifications;
+create policy "own notifications update" on public.notifications for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "receiver marks read" on public.messages;
+create policy "receiver marks read" on public.messages for update to authenticated
+  using (auth.uid() = receiver_id) with check (auth.uid() = receiver_id);
+
+-- Notification producer triggers (dedupe; never copy DM content).
+create or replace function public.notify_event() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_user uuid; v_kind text; v_actor uuid; v_entity uuid; v_body text;
+begin
+  if tg_table_name = 'likes' then
+    select author_id into v_user from public.videos where id = new.video_id;
+    v_kind := 'like'; v_actor := new.user_id; v_entity := new.video_id; v_body := 'Someone liked your video ❤️';
+  elsif tg_table_name = 'follows' then
+    v_user := new.following_id; v_kind := 'follow'; v_actor := new.follower_id; v_entity := new.follower_id; v_body := 'You have a new follower 👥';
+  elsif tg_table_name = 'comments' then
+    select author_id into v_user from public.videos where id = new.video_id;
+    v_kind := 'comment'; v_actor := new.user_id; v_entity := new.id; v_body := 'New comment on your video 💬';
+  elsif tg_table_name = 'messages' then
+    v_user := new.receiver_id; v_kind := 'message'; v_actor := new.sender_id; v_entity := new.id; v_body := 'New message ✉️';
+  end if;
+  if v_user is not null and v_user <> v_actor then
+    insert into public.notifications (user_id, kind, body, actor_id, entity_type, entity_id, dedupe_key)
+    values (v_user, v_kind, v_body, v_actor, tg_table_name, v_entity,
+            v_kind || ':' || v_actor || ':' || v_entity)
+    on conflict (user_id, dedupe_key) where dedupe_key is not null do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists notify_like on public.likes;
+create trigger notify_like after insert on public.likes for each row execute function public.notify_event();
+drop trigger if exists notify_follow on public.follows;
+create trigger notify_follow after insert on public.follows for each row execute function public.notify_event();
+drop trigger if exists notify_comment on public.comments;
+create trigger notify_comment after insert on public.comments for each row execute function public.notify_event();
+drop trigger if exists notify_message on public.messages;
+create trigger notify_message after insert on public.messages for each row execute function public.notify_event();
+
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='messages') then
+    alter publication supabase_realtime add table public.messages; end if;
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='notifications') then
+    alter publication supabase_realtime add table public.notifications; end if;
+end $$;
+
+-- Wallet ledger: balance is derived, never client-writable.
+create table if not exists public.gift_catalog (
+  id text primary key, name text not null,
+  coin_price bigint not null check (coin_price > 0),
+  diamond_value bigint not null check (diamond_value >= 0),
+  active boolean not null default true);
+create table if not exists public.wallet_ledger (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  currency text not null check (currency in ('coins','diamonds')),
+  amount bigint not null check (amount <> 0),
+  kind text not null,
+  counterparty_id uuid references public.profiles(id),
+  gift_id text references public.gift_catalog(id),
+  idempotency_key uuid,
+  created_at timestamptz not null default now());
+create unique index if not exists wallet_ledger_idem_uq
+  on public.wallet_ledger(user_id, idempotency_key) where idempotency_key is not null;
+alter table public.gift_catalog enable row level security;
+alter table public.wallet_ledger enable row level security;
+drop policy if exists "gift catalog read" on public.gift_catalog;
+create policy "gift catalog read" on public.gift_catalog for select to anon, authenticated using (active);
+drop policy if exists "own ledger read" on public.wallet_ledger;
+create policy "own ledger read" on public.wallet_ledger for select to authenticated using (auth.uid() = user_id);
+revoke insert, update, delete on public.wallet_ledger from anon, authenticated;
+insert into public.gift_catalog (id, name, coin_price, diamond_value) values
+  ('rose','Rose',1,1),('heart','Heart',5,5),('music','Music note',10,10),
+  ('diamond','Diamond',30,30),('crown','Crown',50,50),('lion','Lion',299,299),
+  ('rocket','Rocket',500,500),('castle','Castle',1000,1000)
+on conflict (id) do nothing;
+
+create or replace function public.send_gift(p_receiver uuid, p_gift text, p_idem uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_price bigint; v_diamonds bigint; v_balance bigint;
+begin
+  if auth.uid() is null then raise exception 'sign in required'; end if;
+  if p_receiver = auth.uid() then raise exception 'cannot gift yourself'; end if;
+  select coin_price, diamond_value into v_price, v_diamonds
+    from public.gift_catalog where id = p_gift and active;
+  if v_price is null then raise exception 'gift not available'; end if;
+  perform pg_advisory_xact_lock(hashtext(auth.uid()::text));
+  if exists (select 1 from public.wallet_ledger where user_id = auth.uid() and idempotency_key = p_idem) then
+    return jsonb_build_object('ok', true, 'replayed', true);
+  end if;
+  select coalesce(sum(amount),0) into v_balance from public.wallet_ledger
+    where user_id = auth.uid() and currency = 'coins';
+  if v_balance < v_price then raise exception 'not enough coins'; end if;
+  insert into public.wallet_ledger (user_id,currency,amount,kind,counterparty_id,gift_id,idempotency_key)
+    values (auth.uid(),'coins',-v_price,'gift_sent',p_receiver,p_gift,p_idem);
+  insert into public.wallet_ledger (user_id,currency,amount,kind,counterparty_id,gift_id)
+    values (p_receiver,'diamonds',v_diamonds,'gift_received',auth.uid(),p_gift);
+  return jsonb_build_object('ok', true, 'coins_spent', v_price);
+end $$;
+revoke execute on function public.send_gift(uuid,text,uuid) from anon;
+grant execute on function public.send_gift(uuid,text,uuid) to authenticated;
+-- Coin purchases: credit ONLY from payment-provider webhook (service role).
+-- Private media bucket for DM voice/images + private videos (signed URLs):
+insert into storage.buckets (id, name, public) values ('private-media','private-media',false)
+  on conflict (id) do nothing;

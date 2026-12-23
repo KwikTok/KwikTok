@@ -318,3 +318,30 @@ body.reduce-motion *{animation:none!important;transition:none!important}
 .brand-text{display:flex;flex-direction:column;line-height:1.05}.brand-slogan{font-size:9px;font-weight:700;letter-spacing:.04em;opacity:.85;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}.share-slogan{font-size:12px;font-weight:700;opacity:.85;margin-left:auto;margin-right:10px}
 
 .about-logo{display:block;width:min(100%,320px);margin:8px auto;border-radius:24px}.about-logo-row{list-style:none}#splash img{width:min(92vw,560px);border-radius:28px}.auth-logo{border-radius:24px}
+
+/* ===== v26 premium audit polish ===== */
+:root{--cyan:#25f4ee;--violet:#8b5cf6;--pink:#fe2c55;--gold:#ffd60a;--glass:rgba(23,23,34,.78);--radius:18px}
+body{background:radial-gradient(900px 600px at 15% -10%,rgba(37,244,238,.14),transparent 60%),radial-gradient(900px 700px at 110% 10%,rgba(254,44,85,.16),transparent 55%),var(--bg)}
+body.light{--bg:#f6f6fb;--surface:#fff;--text:#14141f;--muted:#5c5c72;--border:#dddde8}
+body.light #topbar,body.light #bottomNav{background:rgba(255,255,255,.94)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.card{background:linear-gradient(160deg,#171722,#05050a)}
+.card::after{content:"";position:absolute;inset:auto 0 0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
+.meta,.actions{z-index:2}.video-meta-line{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;opacity:.95;margin:4px 0}
+.hashtag{color:var(--cyan);font-weight:800;cursor:pointer;background:none;border:0;padding:0}
+.feed-status{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:35;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:999px;padding:9px 14px;display:flex;gap:10px;align-items:center}
+.skeleton{height:calc(100dvh - 120px);background:linear-gradient(110deg,#11111c 30%,#232336 45%,#11111c 60%);background-size:220% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{to{background-position:-220% 0}}
+.view{animation:viewIn .22s ease}@keyframes viewIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wallet-card,.product-card,.modal-card{box-shadow:0 14px 38px rgba(0,0,0,.28)}
+button.primary{background:linear-gradient(90deg,#2f7bff,var(--violet),var(--pink))}
+#bottomNav{backdrop-filter:blur(16px)}#bottomNav button.active{color:#fff}body.light #bottomNav button.active{color:#14141f}
+.reply-banner{display:flex;justify-content:space-between;gap:10px;background:rgba(37,244,238,.12);border:1px solid rgba(37,244,238,.35);padding:9px 12px;border-radius:12px}
+.comment-actions{display:flex;gap:12px;margin-top:4px}.comment-actions button{background:none;border:0;color:var(--muted);cursor:pointer;padding:2px}
+.comment-replies{margin-inline-start:28px;border-inline-start:2px solid var(--border);padding-inline-start:10px}
+.notif-row{cursor:pointer}.notif-row.unread{background:rgba(37,244,238,.07);border-radius:12px}
+.chat-image{max-width:min(260px,72vw);border-radius:14px;display:block}
+#coverPreview{width:110px;aspect-ratio:9/16;object-fit:cover;border-radius:12px}
+#uploadProgress{width:100%;height:10px;accent-color:var(--pink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:520px){.brand-slogan{display:none}.wallet-cards{grid-template-columns:repeat(2,1fr)}.tabs{gap:0}.tab{padding:8px 6px;font-size:15px}}

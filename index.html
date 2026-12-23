@@ -7,14 +7,14 @@
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon.svg?v=25" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon.svg?v=25">
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="icon" href="icons/icon.svg?v=26" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg?v=26">
+<link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=25" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=26" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=25" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=26" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist">
     <button class="tab" id="tabLive">LIVE</button>
     <button class="tab active" id="tabForYou" data-i18n="forYou">For You</button>
@@ -37,6 +37,7 @@
   <button id="announcementClose" aria-label="Close">×</button>
 </div>
 
+<div id="feedStatus" class="feed-status" role="status" hidden><span id="feedStatusText">Loading KwikTok…</span><button id="feedRetryBtn" class="chip" type="button">Retry</button></div>
 <main id="feed" aria-label="Video feed"></main>
 
 <section id="discoverView" class="view wide" hidden>
@@ -45,6 +46,14 @@
     <button id="soundsBtn" class="chip">🎵 <span data-i18n="sounds">Sounds</span></button>
   </div>
   <div class="chip-row" id="trendChips"></div>
+  <div class="chip-row" id="recentSearches" aria-label="Recent searches"></div>
+  <div class="profile-tabs" role="tablist" aria-label="Search categories">
+    <button class="ptab active" data-search-tab="videos" type="button">Videos</button>
+    <button class="ptab" data-search-tab="people" type="button">People</button>
+    <button class="ptab" data-search-tab="hashtags" type="button">Hashtags</button>
+    <button class="ptab" data-search-tab="sounds" type="button">Sounds</button>
+  </div>
+  <div id="searchPeople" class="list"></div>
   <h2 data-i18n="trending">Trending</h2>
   <div id="discoverGrid" class="grid"></div>
   <p id="discoverEmpty" class="muted" hidden>No results. Try another search.</p>
@@ -53,6 +62,7 @@
 <section id="soundsView" class="view" hidden>
   <button class="back-btn" data-back="discover">←</button>
   <h2 data-i18n="sounds">Sounds</h2>
+  <input type="search" id="soundSearch" placeholder="Search sounds" aria-label="Search sounds">
   <ul id="soundList" class="list"></ul>
 </section>
 
@@ -112,6 +122,7 @@
     <button id="doneRecordBtn" class="cam-btn" type="button">✔ Done</button>
   </div>
   <div class="camera-bottom">
+    <button class="cam-tool" id="photoBtn" type="button">📸<span>Photo</span></button>
     <button class="cam-tool" id="effectsBtn">😀<span>Effects</span></button>
     <button id="recordBtn" aria-label="Record"><span></span></button>
     <button class="cam-tool" id="uploadBtn">🖼<span>Upload</span></button>
@@ -124,6 +135,9 @@
       <select id="overlayPos" aria-label="Text position"><option value="top">Top</option><option value="center">Center</option><option value="bottom" selected>Bottom</option></select>
       <button id="applyOverlayBtn" type="button">Apply text/sticker</button>
     </div>
+    <label class="muted small">Cover frame <input type="range" id="coverFrame" min="0" max="100" value="10"></label>
+    <button id="coverBtn" type="button">🖼 Use this cover frame</button><img id="coverPreview" alt="Selected cover" hidden>
+    <progress id="uploadProgress" max="100" value="0" hidden></progress>
     <input type="text" id="postCaption" placeholder="Describe your video #kwiktok">
     <label class="muted small">Who can watch
       <select id="postVisibility"><option value="public">🌍 Public</option><option value="private">🔒 Private (only me)</option></select></label>
@@ -181,6 +195,11 @@
     <div class="drawer-head"><strong>👥 Guests &amp; requests</strong><button id="guestPanelClose" aria-label="Close">×</button></div>
     <p class="muted small">Guests join here when real viewers request. Multi-user broadcast connects with the streaming backend.</p>
     <h4>🙋 Requests to join</h4><ul id="joinRequests" class="list"></ul>
+    <h4>🛡️ Moderation</h4>
+    <div class="row wrap-row"><button id="liveMuteCommentsBtn" class="mini ghost" type="button">Mute comments</button>
+    <button id="liveReportBtn" class="mini ghost" type="button">Report LIVE</button>
+    <button id="liveBlockHostBtn" class="mini ghost" type="button">Block host</button></div>
+    <p class="muted small">Rankings and battles open with the real streaming backend — no fake rankings.</p>
     <h4>✉️ Invite viewers</h4><button id="inviteLinkBtn" class="primary" type="button">Copy LIVE invite link</button><ul id="inviteList" class="list"></ul>
   </div>
   <div id="liveHearts"></div>
@@ -208,6 +227,7 @@
   <div id="inboxChats">
     <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video preview</button><button class="primary" data-call="voice">🎤 Mic check</button></div>
     <p class="muted small">Tap a person to text them. Voice and video calls ring on this device; person-to-person streaming connects with the call backend.</p>
+    <input type="search" id="conversationSearch" placeholder="Search conversations" aria-label="Search conversations">
     <ul id="conversationList" class="list"></ul>
   </div>
   <div id="inboxNotifications" hidden>
@@ -229,6 +249,8 @@
   </div>
   <ul id="chatMessages" aria-live="polite"></ul>
   <form id="chatForm">
+    <label class="chip" aria-label="Send image">🖼<input type="file" id="chatImageInput" accept="image/*" hidden></label>
+    <button type="button" id="chatShareVideoBtn" class="chip" aria-label="Share a video">🎥</button>
     <button type="button" id="chatVoiceBtn" class="primary" aria-label="Record voice message">🎤</button>
     <input type="text" id="chatInput" placeholder="Message…" maxlength="1000" autocomplete="off">
     <button type="submit" class="primary">Send</button>
@@ -317,7 +339,7 @@
 <section id="walletView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2>👛 Wallet</h2>
-  <p class="muted">Balances are tracked here. Purchases and withdrawals stay disabled until Dah-Master Studios connects a payment provider — no fake money.</p>
+  <p class="muted" id="walletPreviewNote">Preview balance only — not spendable and not real money. Balances are tracked here. Purchases and withdrawals stay disabled until Dah-Master Studios connects a payment provider — no fake money.</p>
   <div class="wallet-cards">
     <div class="wallet-card"><span>🪙 Coins</span><strong id="walletCoins">0</strong><small>Buy coins to send gifts</small></div>
     <div class="wallet-card"><span>💎 Diamonds</span><strong id="walletDiamonds">0</strong><small>Earned from gifts on your LIVE</small></div>
@@ -368,6 +390,16 @@
     <li><button id="settingsWallet" type="button">👛 Wallet &amp; gifts</button></li>
     <li><button id="settingsShop" type="button">🛍️ Shop &amp; orders</button></li>
   </ul>
+  <h3>👤 Account &amp; security</h3>
+  <ul class="list settings-list">
+    <li><span>Email</span><span class="muted" id="settingsEmail">—</span></li>
+    <li><button id="passwordResetBtn" type="button">🔑 Email me a password reset</button></li>
+    <li><span>New email</span><span><input id="newEmailInput" type="email" placeholder="new@email.com" style="width:170px"> <button id="changeEmailBtn" type="button">Change</button></span></li>
+    <li><span>Appearance</span><button id="themeBtn" type="button">🌙 Dark</button></li>
+    <li><span>Who can comment</span><select id="commentPermission"><option value="everyone">Everyone</option><option value="followers">Followers</option><option value="none">No one</option></select></li>
+    <li><span>Who can message me</span><select id="messagePermission"><option value="everyone">Everyone</option><option value="followers">Followers</option><option value="none">No one</option></select></li>
+    <li><span>Device notifications</span><button id="pushBtn" type="button">Enable</button></li>
+  </ul>
   <h3>🔔 Notifications</h3>
   <ul class="list settings-list" id="notifSettings"></ul>
   <h3>🛡️ Privacy &amp; safety</h3>
@@ -385,8 +417,8 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v25 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=25" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v26 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=26" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -440,7 +472,7 @@
     <div class="wallet-card"><span>👥 Followers</span><strong id="studioFollowers">0</strong><small>Real follows</small></div>
     <div class="wallet-card"><span>❤️ Likes received</span><strong id="studioLikes">0</strong><small>On your videos</small></div>
     <div class="wallet-card"><span>➡️ Following</span><strong id="studioFollowing">0</strong><small>Accounts you follow</small></div>
-    <div class="wallet-card"><span>👁 Views</span><strong>—</strong><small>Connects with view counting</small></div>
+    <div class="wallet-card"><span>👁 Views</span><strong id="studioViews">—</strong><small>Connects with view counting</small></div>
     <div class="wallet-card"><span>💎 Diamonds</span><strong id="studioDiamonds">0</strong><small>From LIVE gifts</small></div>
   </div>
   <h3>📊 Likes per video</h3><div id="studioChart"></div>
@@ -536,6 +568,7 @@
 <div id="commentDrawer" class="drawer" hidden role="dialog" aria-label="Comments">
   <div class="drawer-head"><strong data-i18n="comments">Comments</strong>
     <button id="commentClose" aria-label="Close">×</button></div>
+  <div id="replyBanner" class="reply-banner" hidden><span id="replyBannerText"></span><button id="replyCancel" type="button">Cancel</button></div>
   <ul id="commentList"></ul>
   <form id="commentForm">
     <input type="text" id="commentInput" placeholder="Add a comment" maxlength="300" autocomplete="off">
@@ -562,7 +595,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=25" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=26" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -599,7 +632,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 <section id="callView" class="camera-view" hidden>
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>

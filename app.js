@@ -4124,32 +4124,25 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
    Trending Discover (scroll tabs), language/search/bell right. */
 (function v32() {
   const topbar = $("#topbar"), tabs = topbar?.querySelector(".tabs");
-  if (tabs && !$("#tabTrending")) {
-    const mkTab = (id, label, fn) => { const b = document.createElement("button");
-      b.className = "tab"; b.id = id; b.type = "button"; b.textContent = label;
-      b.addEventListener("click", fn); return b; };
+  if (tabs) {
     const setActive = (id) => tabs.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.id === id));
     window.__v32SetActiveTab = setActive;
-    const feedTabGo = (tab, id) => { feedTab = tab; setActive(id); showView("feed"); renderFeed(); };
-    tabs.prepend(mkTab("tabShopTop", "Shop", () => { setActive("tabShopTop"); showView("shop"); }));
-    tabs.prepend(mkTab("tabFollowing2", "Following", () => feedTabGo("following", "tabFollowing2")));
-    tabs.prepend(mkTab("tabLocal", "Local", () => feedTabGo("local", "tabLocal")));
-    tabs.prepend(mkTab("tabCommunity", "Community", () => feedTabGo("community", "tabCommunity")));
-    const liveBtn = $("#tabLive"); if (liveBtn) { liveBtn.textContent = "📺 LIVE"; tabs.prepend(liveBtn); }
-    tabs.appendChild(mkTab("tabTrending", "Trending", () => feedTabGo("trending", "tabTrending")));
-    tabs.appendChild(mkTab("tabDiscoverTop", "Discover", () => { setActive("tabDiscoverTop"); showView("discover"); }));
-    // search + bell right of language
-    const search = document.createElement("button"); search.className = "top-icon"; search.type = "button";
-    search.setAttribute("aria-label", "Search"); search.textContent = "🔍";
-    search.addEventListener("click", () => { showView("discover"); setTimeout(() => $("#searchInput")?.focus(), 100); });
-    const bell = document.createElement("button"); bell.className = "top-icon"; bell.type = "button";
-    bell.setAttribute("aria-label", "Notifications"); bell.textContent = "🔔";
-    bell.addEventListener("click", () => { showView("inbox");
+    const feedTabGo = (tab, id) => { feedTab = tab; setActive(id); showView("feed"); renderFeed();
+      document.querySelector(".tab.active")?.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}); };
+    $("#tabCommunity")?.addEventListener("click", () => feedTabGo("community", "tabCommunity"));
+    $("#tabLocal")?.addEventListener("click", () => feedTabGo("local", "tabLocal"));
+    $("#tabTrending")?.addEventListener("click", () => feedTabGo("trending", "tabTrending"));
+    $("#tabShopTop")?.addEventListener("click", () => { setActive("tabShopTop"); showView("shop"); });
+    $("#tabDiscoverTop")?.addEventListener("click", () => { setActive("tabDiscoverTop"); showView("discover"); });
+    $("#topSearchBtn")?.addEventListener("click", () => { setActive("tabDiscoverTop"); showView("discover");
+      setTimeout(() => $("#searchInput")?.focus(), 100); });
+    $("#topBellBtn")?.addEventListener("click", () => { showView("inbox");
       document.querySelector('[data-inbox-tab="notifications"]')?.click(); });
-    topbar.append(search, bell);
-    // keep original For You/Following handlers in sync with active state
     $("#tabForYou")?.addEventListener("click", () => setActive("tabForYou"));
     $("#tabFollowing")?.addEventListener("click", () => setActive("tabFollowing"));
+    $("#tabLive")?.addEventListener("click", () => setActive("tabLive"));
+    // center For You on load like TikTok/old app
+    setTimeout(() => $("#tabForYou")?.scrollIntoView({inline:"center",block:"nearest"}), 60);
   }
   /* Trending/Community/Local feed ordering (real videos, real counts) */
   const renderFeedV31 = renderFeed;

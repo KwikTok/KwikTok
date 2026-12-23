@@ -113,3 +113,28 @@ create policy "staff announcements write" on public.announcements for all using 
 -- (path prefix = auth.uid()). Set that in Storage > Policies.
 -- Free-tier note: storage/bandwidth quotas apply; compress uploads and
 -- move to paid storage only when revenue exists. No card needed to start.
+
+-- ===== REQUIRED after the first schema run (actual live columns) =====
+-- The live tables use: profiles(id,username,display_name,avatar_url,is_verified),
+-- videos(author_id,title,video_url), comments(user_id,video_id,body,voice_url).
+-- Run this block in the SQL editor so signed-in users can write, and create
+-- the public "videos" storage bucket. Without it, RLS blocks all inserts.
+create policy "own profile insert" on public.profiles for insert with check (auth.uid() = id);
+create policy "own profile update" on public.profiles for update using (auth.uid() = id);
+create policy "own videos insert" on public.videos for insert with check (auth.uid() = author_id);
+create policy "own likes insert" on public.likes for insert with check (auth.uid() = user_id);
+create policy "own likes delete" on public.likes for delete using (auth.uid() = user_id);
+create policy "likes readable" on public.likes for select using (true);
+create policy "own comments insert" on public.comments for insert with check (auth.uid() = user_id);
+create policy "own follows insert" on public.follows for insert with check (auth.uid() = follower_id);
+create policy "own follows delete" on public.follows for delete using (auth.uid() = follower_id);
+create policy "follows readable" on public.follows for select using (true);
+create policy "own reports insert" on public.reports for insert with check (auth.uid() = reporter_id);
+
+insert into storage.buckets (id, name, public) values ('videos', 'videos', true)
+  on conflict (id) do update set public = true;
+create policy "videos public read" on storage.objects for select using (bucket_id = 'videos');
+create policy "own folder upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own folder delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);

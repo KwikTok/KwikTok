@@ -61,6 +61,19 @@ function requireSignIn(action) {
   $("#signInPrompt").hidden = false;
 }
 
+let authUser = null, authMode = "in";
+const isUuid = (x) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x || "");
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast"); if (!el) { alert(msg); return; }
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+}
+async function sbWrite(label, promise) {
+  try { const { error } = await promise; if (error) throw error; return true; }
+  catch (e) { toast(label + " saved on this phone only: " + (e.message || e)); return false; }
+}
+
 function likeCount(v) { return v.likes + (liked.has(v.id) ? 1 : 0); }
 
 function toggleLike(v, card) {
@@ -71,6 +84,11 @@ function toggleLike(v, card) {
     btn.classList.toggle("liked", liked.has(v.id));
     btn.querySelector(".count").textContent = likeCount(v);
     updateStats();
+    if (authUser && kwiktokSupabase && isUuid(v.id)) {
+      sbWrite("Like", liked.has(v.id)
+        ? kwiktokSupabase.from("likes").insert({ user_id: authUser.id, video_id: v.id })
+        : kwiktokSupabase.from("likes").delete().eq("user_id", authUser.id).eq("video_id", v.id));
+    }
   });
 }
 
@@ -82,7 +100,8 @@ function heartPop(card) {
 }
 
 let localVideos = store.get("localVideos", []);
-function allVideos() { return [...localVideos, ...SEED_VIDEOS]; }
+let remoteVideos = [];
+function allVideos() { return [...remoteVideos, ...localVideos, ...SEED_VIDEOS]; }
 function renderFeed() {
   const feed = $("#feed");
   feed.innerHTML = "";
@@ -130,6 +149,11 @@ function renderFeed() {
       e.target.textContent = follows.has(v.author) ? t("following") : t("follow");
       e.target.classList.toggle("following", follows.has(v.author));
       updateStats();
+      if (authUser && kwiktokSupabase && isUuid(v.authorId)) {
+        sbWrite("Follow", follows.has(v.author)
+          ? kwiktokSupabase.from("follows").insert({ follower_id: authUser.id, following_id: v.authorId })
+          : kwiktokSupabase.from("follows").delete().eq("follower_id", authUser.id).eq("following_id", v.authorId));
+      }
     }));
     feed.appendChild(card);
   });
@@ -188,10 +212,13 @@ $("#commentForm").addEventListener("submit", (e) => {
     store.set("comments", comments);
     $("#commentInput").value = "";
     renderComments(); renderFeed();
+    if (authUser && kwiktokSupabase && isUuid(commentVideoId)) {
+      sbWrite("Comment", kwiktokSupabase.from("comments").insert({ user_id: authUser.id, video_id: commentVideoId, body: text }));
+    }
   });
 });
 
-/* Sign-in (local demo; real auth = Supabase Auth free tier) */
+/* Sign-in (real Supabase Auth, free tier) */
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
   $("#signOutBtn").hidden = !user;
@@ -203,14 +230,97 @@ function updateStats() {
   $("#statLikes").textContent = liked.size;
 }
 $("#signInBtn").addEventListener("click", () => requireSignIn(() => {}));
-$("#signOutBtn").addEventListener("click", () => { user = null; store.set("user", null); refreshUser(); });
-$("#signInCancel").addEventListener("click", () => { $("#signInPrompt").hidden = true; pendingAction = null; });
-$("#signInConfirm").addEventListener("click", () => {
-  const name = $("#signInName").value.trim() || "KwikTok user";
-  user = { name }; store.set("user", user);
-  $("#signInPrompt").hidden = true; refreshUser();
-  if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+$("#signOutBtn").addEventListener("click", async () => {
+  try { if (kwiktokSupabase) await kwiktokSupabase.auth.signOut(); } catch {}
+  authUser = null; user = null; store.set("user", null); refreshUser(); toast("Signed out.");
 });
+$("#signInCancel").addEventListener("click", () => { $("#signInPrompt").hidden = true; pendingAction = null; });
+$("#signInToggle").addEventListener("click", () => {
+  authMode = authMode === "in" ? "up" : "in";
+  $("#signInConfirm").textContent = authMode === "in" ? "Sign in" : "Create account";
+  $("#signInToggle").textContent = authMode === "in" ? "New here? Create account" : "Already have an account? Sign in";
+  $("#signInPassword").autocomplete = authMode === "in" ? "current-password" : "new-password";
+  $("#signInStatus").textContent = "";
+});
+async function saveProfile(auth, displayName) {
+  if (!kwiktokSupabase || !auth) return;
+  const name = displayName || auth.user_metadata?.display_name || (auth.email || "KwikTok user").split("@")[0];
+  const username = (name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "kwiktok") + "-" + auth.id.slice(0, 6);
+  const { error } = await kwiktokSupabase.from("profiles")
+    .upsert({ id: auth.id, username, display_name: name }, { onConflict: "id" });
+  if (error) toast("Signed in, but profile save failed: " + error.message);
+  return name;
+}
+async function applySession(session, displayName) {
+  authUser = session?.user || null;
+  if (!authUser) { if (user && !user.id) { user = null; store.set("user", null); } refreshUser(); return; }
+  let name = displayName || authUser.user_metadata?.display_name || "";
+  try {
+    const { data } = await kwiktokSupabase.from("profiles").select("display_name").eq("id", authUser.id).maybeSingle();
+    if (data?.display_name) name = data.display_name;
+    else name = await saveProfile(authUser, name) || name;
+  } catch {}
+  user = { id: authUser.id, email: authUser.email, name: name || "KwikTok user" };
+  store.set("user", user); refreshUser();
+}
+$("#signInConfirm").addEventListener("click", async () => {
+  const name = $("#signInName").value.trim();
+  const email = $("#signInEmail").value.trim();
+  const password = $("#signInPassword").value;
+  const status = $("#signInStatus");
+  if (!kwiktokSupabase) { // CDN/offline fallback: local-only session
+    user = { name: name || "KwikTok user" }; store.set("user", user);
+    $("#signInPrompt").hidden = true; refreshUser();
+    toast("Backend unreachable — signed in on this phone only.");
+    if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+    return;
+  }
+  if (!email || !password) { status.textContent = "Enter your email and password."; return; }
+  if (authMode === "up" && password.length < 6) { status.textContent = "Password needs at least 6 characters."; return; }
+  const btn = $("#signInConfirm"); btn.disabled = true; status.textContent = "Please wait…";
+  try {
+    const res = authMode === "up"
+      ? await kwiktokSupabase.auth.signUp({ email, password, options: { data: { display_name: name || email.split("@")[0] } } })
+      : await kwiktokSupabase.auth.signInWithPassword({ email, password });
+    if (res.error) throw res.error;
+    if (!res.data.session) { status.textContent = "Account created — check your email to confirm, then sign in."; toast("Check your email to confirm your account."); return; }
+    await applySession(res.data.session, name);
+    $("#signInPrompt").hidden = true; status.textContent = "";
+    toast("Welcome, " + user.name + " 🎉");
+    if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
+  } catch (e) {
+    status.textContent = e.message || "Sign-in failed. Try again.";
+    toast("Sign-in failed: " + (e.message || e));
+  } finally { btn.disabled = false; }
+});
+async function loadRemoteVideos() {
+  if (!kwiktokSupabase) return;
+  try {
+    const { data, error } = await kwiktokSupabase.from("videos")
+      .select("id,author_id,title,video_url,created_at").order("created_at", { ascending: false }).limit(50);
+    if (error) throw error;
+    if (!data?.length) return; // keep seed videos
+    const authorIds = [...new Set(data.map((v) => v.author_id).filter(Boolean))];
+    const { data: profs } = await kwiktokSupabase.from("profiles")
+      .select("id,username,display_name,is_verified").in("id", authorIds);
+    const byId = Object.fromEntries((profs || []).map((x) => [x.id, x]));
+    const { data: likeRows } = await kwiktokSupabase.from("likes").select("video_id").in("video_id", data.map((v) => v.id));
+    const likeCounts = {}; (likeRows || []).forEach((r) => { likeCounts[r.video_id] = (likeCounts[r.video_id] || 0) + 1; });
+    remoteVideos = data.filter((v) => v.video_url).map((v) => ({
+      id: v.id, authorId: v.author_id,
+      author: byId[v.author_id]?.username || "kwiktok",
+      name: byId[v.author_id]?.display_name || "KwikTok user",
+      verified: !!byId[v.author_id]?.is_verified,
+      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0
+    }));
+    if (remoteVideos.length) renderFeed();
+  } catch (e) { toast("Could not load online videos — showing seed videos."); }
+}
+if (kwiktokSupabase) {
+  kwiktokSupabase.auth.getSession().then(({ data }) => applySession(data.session)).catch(() => {});
+  kwiktokSupabase.auth.onAuthStateChange((_e, session) => { if (!session) applySession(null); });
+  loadRemoteVideos();
+}
 
 /* Views */
 function showView(name) {
@@ -509,18 +619,38 @@ $("#recordBtn").addEventListener("click", () => {
   } else begin();
 });
 $("#discardBtn").addEventListener("click", () => { recordedBlob = null; $("#postPanel").hidden = true; });
-$("#postBtn").addEventListener("click", () => requireSignIn(() => {
+$("#postBtn").addEventListener("click", () => requireSignIn(async () => {
   if (!recordedBlob) return;
-  const url = URL.createObjectURL(recordedBlob);
-  const v = { id: "local-" + Date.now(), author: "itsdavincci", name: user.name,
-    verified: true, mine: true, caption: $("#postCaption").value.trim() || "New KwikTok video 🔥",
-    src: url, likes: 0 };
-  localVideos = [v, ...localVideos];
-  // Blob URLs do not survive reload; persist metadata only, real file goes to backend storage.
-  store.set("localVideos", localVideos.filter((x) => !x.src.startsWith("blob:")));
-  $("#postPanel").hidden = true;
-  $("#postStatus").textContent = "";
-  showView("feed"); renderFeed();
+  const caption = $("#postCaption").value.trim() || "New KwikTok video 🔥";
+  const btn = $("#postBtn"); btn.disabled = true;
+  const finishLocal = (msg) => {
+    const v = { id: "local-" + Date.now(), author: "itsdavincci", name: user.name,
+      verified: false, mine: true, caption, src: URL.createObjectURL(recordedBlob), likes: 0 };
+    localVideos = [v, ...localVideos];
+    store.set("localVideos", localVideos.filter((x) => !x.src.startsWith("blob:")));
+    $("#postPanel").hidden = true; $("#postStatus").textContent = "";
+    showView("feed"); renderFeed(); if (msg) toast(msg);
+  };
+  try {
+    if (!authUser || !kwiktokSupabase) { finishLocal("Posted on this phone only — sign in with email to publish online."); return; }
+    $("#postStatus").textContent = "Uploading to KwikTok…";
+    const ext = (recordedBlob.name?.split(".").pop() || recordedBlob.type.split("/")[1] || "mp4").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "mp4";
+    const path = authUser.id + "/" + Date.now() + "." + ext;
+    const up = await kwiktokSupabase.storage.from("videos")
+      .upload(path, recordedBlob, { contentType: recordedBlob.type || "video/mp4", upsert: false });
+    if (up.error) throw up.error;
+    const videoUrl = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
+    const ins = await kwiktokSupabase.from("videos")
+      .insert({ author_id: authUser.id, title: caption, video_url: videoUrl }).select().single();
+    if (ins.error) throw ins.error;
+    remoteVideos = [{ id: ins.data.id, authorId: authUser.id, author: user.name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "kwiktok",
+      name: user.name, verified: false, mine: true, caption, src: videoUrl, likes: 0 }, ...remoteVideos];
+    $("#postPanel").hidden = true; $("#postStatus").textContent = "";
+    showView("feed"); renderFeed(); toast("Published online 🎉 Everybody can see it now.");
+  } catch (e) {
+    $("#postStatus").textContent = "";
+    finishLocal("Online upload failed: " + (e.message || e) + " Posted on this phone only.");
+  } finally { btn.disabled = false; }
 }));
 
 /* ===== LIVE (real local camera + full room UI; broadcast needs backend) ===== */

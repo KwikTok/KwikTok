@@ -453,3 +453,16 @@ grant execute on function public.send_gift(uuid,text,uuid) to authenticated;
 -- Private media bucket for DM voice/images + private videos (signed URLs):
 insert into storage.buckets (id, name, public) values ('private-media','private-media',false)
   on conflict (id) do nothing;
+
+-- v28 saved/reused sounds + filters metadata
+alter table public.videos add column if not exists sound_id text;
+alter table public.videos add column if not exists filter_name text;
+alter table public.videos add column if not exists filter_css text;
+create table if not exists public.saved_sounds (user_id uuid not null references public.profiles(id) on delete cascade, sound_key text not null, name text not null, author text, source_video_id uuid references public.videos(id) on delete set null, created_at timestamptz not null default now(), primary key(user_id,sound_key));
+create table if not exists public.saved_filters (user_id uuid not null references public.profiles(id) on delete cascade, filter_key text not null, name text not null, css text not null, author text, created_at timestamptz not null default now(), primary key(user_id,filter_key));
+alter table public.saved_sounds enable row level security;
+alter table public.saved_filters enable row level security;
+drop policy if exists "own saved sounds" on public.saved_sounds;
+create policy "own saved sounds" on public.saved_sounds for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+drop policy if exists "own saved filters" on public.saved_filters;
+create policy "own saved filters" on public.saved_filters for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);

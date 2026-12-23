@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=27#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=28#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -610,7 +610,7 @@ async function loadRemoteVideos() {
   if (!kwiktokSupabase) return;
   try {
     let { data, error } = await kwiktokSupabase.from("videos")
-      .select("id,author_id,title,video_url,created_at,allow_download").order("created_at", { ascending: false }).limit(50);
+      .select("id,author_id,title,video_url,created_at,allow_download,sound_name,sound_id,filter_name,filter_css").order("created_at", { ascending: false }).limit(50);
     if (error) ({ data, error } = await kwiktokSupabase.from("videos")
       .select("id,author_id,title,video_url,created_at").order("created_at", { ascending: false }).limit(50));
     if (error) throw error;
@@ -629,7 +629,7 @@ async function loadRemoteVideos() {
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
       email: byId[v.author_id]?.email || "", avatarUrl: byId[v.author_id]?.avatar_url || "",
-      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false
+      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||""
     }));
     if (remoteVideos.length) renderFeed();
   } catch (e) { toast("Could not load online videos — showing seed videos."); }
@@ -1671,7 +1671,7 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
     const v = { id: "local-" + Date.now(), author: (user.username || "kwiktok").toLowerCase(),
       name: user.name, email: user.email || "", mine: true, caption,
       private: $("#postVisibility").value === "private", allowDownload: $("#postAllowDownload").checked,
-      src: URL.createObjectURL(recordedBlob), likes: 0 };
+      src: URL.createObjectURL(recordedBlob), likes: 0, soundName: selectedSound?.name||'', soundId: selectedSound?.id||'', filterName: (FILTERS.find(f=>f[1]===currentFilter)||[])[0]||'', filterCss: currentFilter };
     localVideos = [v, ...localVideos];
     store.set("localVideos", localVideos.filter((x) => !x.src.startsWith("blob:")));
     $("#postPanel").hidden = true; $("#postStatus").textContent = "";
@@ -1689,14 +1689,16 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
     const videoUrl = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
     let ins = await kwiktokSupabase.from("videos")
       .insert({ author_id: authUser.id, title: caption, video_url: videoUrl,
-        allow_download: $("#postAllowDownload").checked }).select().single();
+        allow_download: $("#postAllowDownload").checked,
+        sound_name: selectedSound?.name || null, sound_id: selectedSound?.id || null,
+        filter_name: (FILTERS.find(f=>f[1]===currentFilter)||[])[0] || null, filter_css: currentFilter }).select().single();
     let downloadSettingSaved = !ins.error;
     if (ins.error) ins = await kwiktokSupabase.from("videos")
       .insert({ author_id: authUser.id, title: caption, video_url: videoUrl }).select().single();
     if (ins.error) throw ins.error;
     remoteVideos = [{ id: ins.data.id, authorId: authUser.id,
       author: (user.username || "kwiktok").toLowerCase(), email: user.email || "",
-      name: user.name, mine: true, caption, src: videoUrl, likes: 0, allowDownload: $("#postAllowDownload").checked }, ...remoteVideos];
+      name: user.name, mine: true, caption, src: videoUrl, likes: 0, allowDownload: $("#postAllowDownload").checked, soundName: selectedSound?.name||'', soundId: selectedSound?.id||'', filterName: (FILTERS.find(f=>f[1]===currentFilter)||[])[0]||'', filterCss: currentFilter }, ...remoteVideos];
     $("#postPanel").hidden = true; $("#postStatus").textContent = "";
     showView("feed"); renderFeed();
     toast(downloadSettingSaved ? "Published online 🎉 Everybody can see it now."
@@ -2843,7 +2845,7 @@ renderSettingsExtras(); refreshUser(); renderShop();
    Honest limits: multi-user LIVE/calls need WebRTC/LiveKit signaling; coin
    purchases/withdrawals/checkout need a payment provider; server push needs
    a push service. No fake success is shown for those. */
-const APP_VERSION = "v27";
+const APP_VERSION = "v28";
 let replyToComment = null, searchTab = "videos", liveCommentsMuted = false;
 let viewedVideos = new Set(store.get("viewedVideos", []));
 let savedSounds = new Set(store.get("savedSounds", []));
@@ -3216,7 +3218,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=27" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=28" }); } catch {}
   }
 };
 
@@ -3259,7 +3261,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=27" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=28" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -3393,3 +3395,291 @@ addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   ["#commentDrawer","#shareSheet","#guestPanel","#giftTray","#filterTray","#soundTray"].forEach((id)=>{ const el=$(id); if(el) el.hidden=true; });
 });
+
+/* ===== v28: save/reuse other people's sounds + filters, sound profile,
+   profile Sounds/Filters tabs, synced countdown timer ===== */
+let savedSoundItems = store.get("savedSoundItems", []);
+let savedFilterItems = store.get("savedFilterItems", []);
+// migrate v27 library saved sounds
+[...savedSounds].forEach((id) => {
+  const s = SOUNDS.find((x) => x.id === id);
+  if (s && !savedSoundItems.some((x) => x.key === id))
+    savedSoundItems.push({ key: id, beatId: id, name: s.name, author: "kwiktok" });
+});
+function persistSavedSounds() {
+  store.set("savedSoundItems", savedSoundItems);
+  savedSounds = new Set(savedSoundItems.map((x) => x.key));
+  store.set("savedSounds", [...savedSounds]);
+}
+function persistSavedFilters() { store.set("savedFilterItems", savedFilterItems); }
+function soundKeyOf(v) {
+  if (v.soundId && BEATS.some((b) => b.id === v.soundId)) return v.soundId;
+  return "video:" + v.id;
+}
+function soundNameOf(v) { return v.soundName || ("Original sound · @" + v.author); }
+async function syncSavedSound(item, on) {
+  if (!authUser || !kwiktokSupabase) return;
+  try {
+    if (on) await kwiktokSupabase.from("saved_sounds").upsert({
+      user_id: authUser.id, sound_key: item.key, name: item.name, author: item.author || null,
+      source_video_id: isUuid(item.sourceVideoId) ? item.sourceVideoId : null });
+    else await kwiktokSupabase.from("saved_sounds").delete()
+      .eq("user_id", authUser.id).eq("sound_key", item.key);
+  } catch {}
+}
+async function syncSavedFilter(item, on) {
+  if (!authUser || !kwiktokSupabase) return;
+  try {
+    if (on) await kwiktokSupabase.from("saved_filters").upsert({
+      user_id: authUser.id, filter_key: item.key, name: item.name, css: item.css, author: item.author || null });
+    else await kwiktokSupabase.from("saved_filters").delete()
+      .eq("user_id", authUser.id).eq("filter_key", item.key);
+  } catch {}
+}
+function toggleSaveSound(item) {
+  const i = savedSoundItems.findIndex((x) => x.key === item.key);
+  if (i >= 0) { savedSoundItems.splice(i, 1); syncSavedSound(item, false); toast("Removed from Profile → Sounds."); }
+  else { savedSoundItems.unshift(item); syncSavedSound(item, true); toast("🔖 Sound saved to your profile."); }
+  persistSavedSounds();
+}
+function toggleSaveFilter(item) {
+  const i = savedFilterItems.findIndex((x) => x.key === item.key);
+  if (i >= 0) { savedFilterItems.splice(i, 1); syncSavedFilter(item, false); toast("Removed from Profile → Filters."); }
+  else { savedFilterItems.unshift(item); syncSavedFilter(item, true); toast("🔖 Filter saved to your profile."); }
+  persistSavedFilters();
+}
+async function useSoundItem(item) {
+  requireSignIn(async () => {
+    showView("create"); startCamera();
+    const beat = BEATS.find((b) => b.id === (item.beatId || item.key));
+    if (beat) { await selectBeat(beat); toast("🎵 Sound ready — set Timer, sing and move on GO."); return; }
+    const srcVideo = allVideos().find((v) => String(v.id) === String(item.sourceVideoId)) ||
+      (item.src ? { src: item.src } : null);
+    if (!srcVideo?.src) { toast("That sound is saved, but its video is not available to reuse."); return; }
+    toast("🎵 Loading sound from @" + (item.author || "creator") + "…");
+    try {
+      const res = await fetch(srcVideo.src);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const buf = await getMixCtx().decodeAudioData(await res.arrayBuffer());
+      selectedSound = { id: item.key, name: item.name, buffer: buf };
+      soundTrim = 0; stopSoundPreview(); updateSoundUI(); swapRecordSong();
+      $("#postCaption").value = "🎵 " + item.name + " ";
+      toast("🎵 Sound ready — set Timer, sing and move on GO.");
+    } catch {
+      toast("Could not reuse that sound on this phone (file access blocked). It stays saved in your profile.");
+    }
+  });
+}
+function useFilterItem(item) {
+  requireSignIn(() => {
+    currentFilter = item.css; applyCameraLook();
+    showView("create"); startCamera();
+    toast("🎨 Filter on: " + item.name);
+  });
+}
+/* Sound profile page */
+let currentSoundProfile = null;
+function openSoundProfile(v) {
+  const item = { key: soundKeyOf(v), beatId: BEATS.some((b) => b.id === v.soundId) ? v.soundId : "",
+    name: soundNameOf(v), author: v.author, sourceVideoId: v.id, src: v.src };
+  currentSoundProfile = item;
+  $("#soundProfileName").textContent = item.name;
+  const using = allVideos().filter((x) =>
+    (item.beatId && x.soundId === item.beatId) ||
+    String(x.id) === String(item.sourceVideoId) ||
+    (x.soundName && x.soundName === item.name));
+  $("#soundProfileMeta").textContent = "by @" + item.author + " · " + using.length +
+    (using.length === 1 ? " video" : " videos") + " using this sound";
+  const saveBtn = $("#soundProfileSave");
+  const sync = () => saveBtn.textContent = savedSoundItems.some((x) => x.key === item.key)
+    ? "🔖 Saved — tap to remove" : "🔖 Save sound";
+  sync();
+  saveBtn.onclick = () => { toggleSaveSound(item); sync(); };
+  $("#soundProfileUse").onclick = () => useSoundItem(item);
+  const grid = $("#soundProfileGrid"); grid.innerHTML = "";
+  using.forEach((x) => grid.appendChild(tile(x)));
+  $("#soundProfileEmpty").hidden = using.length > 0;
+  showView("soundProfile");
+}
+$("#soundProfileBack")?.addEventListener("click", () => showView("feed"));
+const showViewV27 = showView;
+showView = function(name) {
+  showViewV27(name === "soundProfile" ? "sounds" : name);
+  const sp = $("#soundProfileView");
+  if (sp) sp.hidden = name !== "soundProfile";
+  if (name === "soundProfile") $("#soundsView").hidden = true;
+};
+/* Feed: clickable sound line + reuse/save sound & filter row */
+const renderFeedV27 = renderFeed;
+renderFeed = function() {
+  renderFeedV27();
+  document.querySelectorAll("#feed .card").forEach((card) => {
+    const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+    if (!v) return;
+    const line = card.querySelector(".sound-line");
+    if (line) {
+      line.style.cursor = "pointer"; line.title = "Open sound";
+      line.addEventListener("click", (e) => { e.stopPropagation(); openSoundProfile(v); });
+    }
+    const meta = card.querySelector(".meta");
+    if (!meta || meta.querySelector(".reuse-row")) return;
+    const row = document.createElement("div"); row.className = "reuse-row";
+    const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button";
+      b.textContent = label; b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); }); return b; };
+    const sItem = { key: soundKeyOf(v), beatId: BEATS.some((b) => b.id === v.soundId) ? v.soundId : "",
+      name: soundNameOf(v), author: v.author, sourceVideoId: v.id, src: v.src };
+    row.appendChild(mk("🎵 Use sound", () => useSoundItem(sItem)));
+    row.appendChild(mk(savedSoundItems.some((x) => x.key === sItem.key) ? "🔖 Sound saved" : "🔖 Save sound",
+      (b) => { toggleSaveSound(sItem);
+        b.textContent = savedSoundItems.some((x) => x.key === sItem.key) ? "🔖 Sound saved" : "🔖 Save sound"; }));
+    if (v.filterName && v.filterCss && v.filterCss !== "none") {
+      const fItem = { key: "filter:" + v.filterName, name: v.filterName, css: v.filterCss, author: v.author };
+      const fl = document.createElement("span"); fl.textContent = "🎨 " + v.filterName;
+      fl.style.cssText = "color:#fff;font-size:12px;align-self:center";
+      row.appendChild(fl);
+      row.appendChild(mk("Use filter", () => useFilterItem(fItem)));
+      row.appendChild(mk(savedFilterItems.some((x) => x.key === fItem.key) ? "🔖 Filter saved" : "🔖 Save filter",
+        (b) => { toggleSaveFilter(fItem);
+          b.textContent = savedFilterItems.some((x) => x.key === fItem.key) ? "🔖 Filter saved" : "🔖 Save filter"; }));
+    }
+    meta.appendChild(row);
+  });
+};
+/* Sounds page: saved sounds from other people on top */
+const renderSoundsV27 = renderSounds;
+renderSounds = function() {
+  renderSoundsV27();
+  const list = $("#soundList");
+  [...savedSoundItems].reverse().forEach((item) => {
+    if (SOUNDS.some((s) => s.id === item.key)) return;
+    const li = document.createElement("li"); li.className = "sound-row";
+    const span = document.createElement("span");
+    span.innerHTML = "🔖 <strong></strong><br><span class='muted'>Saved · by @" +
+      escapeHtml(item.author || "creator") + "</span>";
+    span.querySelector("strong").textContent = item.name;
+    span.style.cursor = "pointer";
+    span.addEventListener("click", () => openSoundProfile(
+      allVideos().find((v) => String(v.id) === String(item.sourceVideoId)) ||
+      { id: item.sourceVideoId, author: item.author, soundName: item.name, soundId: item.beatId, src: item.src }));
+    const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use sound";
+    use.addEventListener("click", () => useSoundItem(item));
+    const rm = document.createElement("button"); rm.className = "chip"; rm.textContent = "Remove";
+    rm.addEventListener("click", () => { toggleSaveSound(item); renderSounds(); });
+    li.append(span, use, rm); list.prepend(li);
+  });
+};
+/* Camera filter tray: save current filter + saved filters row */
+const buildToolTrayV27 = buildToolTray;
+buildToolTray = function(tray, section) {
+  buildToolTrayV27(tray, section);
+  if (!tray) return;
+  const name = (FILTERS.find((f) => f[1] === currentFilter) || ["None"])[0];
+  const extra = [];
+  if (currentFilter !== "none") {
+    const item = { key: "filter:" + name, name, css: currentFilter, author: user?.username || "me" };
+    extra.push(toolBtn(savedFilterItems.some((x) => x.key === item.key)
+      ? "🔖 " + name + " saved" : "🔖 Save " + name + " filter",
+      false, () => { toggleSaveFilter(item); buildToolTray(tray, section); }));
+  }
+  savedFilterItems.forEach((item) => {
+    extra.push(toolBtn("🔖 " + item.name, currentFilter === item.css,
+      () => { currentFilter = item.css; applyCameraLook(); buildToolTray(tray, section); }));
+  });
+  if (extra.length) tray.appendChild(toolRow("🔖 Saved filters (Profile → Filters)", extra));
+};
+/* Profile Sounds / Filters tabs */
+const renderProfileGridV27 = renderProfileGrid;
+renderProfileGrid = async function() {
+  if (profileTab !== "sounds" && profileTab !== "filters") return renderProfileGridV27();
+  const grid = $("#profileGrid"); grid.innerHTML = ""; grid.style.gridTemplateColumns = "1fr";
+  const note = $("#profileGridNote"); $("#playlistTools").hidden = true;
+  if (profileTab === "sounds") {
+    note.textContent = "Sounds you saved from other people. Tap Use sound to create with the same sound.";
+    if (!savedSoundItems.length) grid.innerHTML =
+      '<p class="muted">No saved sounds yet. On any video tap 🔖 Save sound, or tap the sound name.</p>';
+    savedSoundItems.forEach((item) => {
+      const d = document.createElement("div"); d.className = "saved-item";
+      const s = document.createElement("span");
+      s.innerHTML = "🎵 <strong></strong><br><span class='muted small'>by @" +
+        escapeHtml(item.author || "creator") + "</span>";
+      s.querySelector("strong").textContent = item.name;
+      s.style.cursor = "pointer";
+      s.addEventListener("click", () => openSoundProfile(
+        allVideos().find((v) => String(v.id) === String(item.sourceVideoId)) ||
+        { id: item.sourceVideoId, author: item.author, soundName: item.name, soundId: item.beatId, src: item.src }));
+      const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use sound";
+      use.addEventListener("click", () => useSoundItem(item));
+      const rm = document.createElement("button"); rm.className = "chip"; rm.textContent = "Remove";
+      rm.addEventListener("click", () => { toggleSaveSound(item); renderProfileGrid(); });
+      d.append(s, use, rm); grid.appendChild(d);
+    });
+  } else {
+    note.textContent = "Filters you saved. Tap Use filter to create with the same filter.";
+    if (!savedFilterItems.length) grid.innerHTML =
+      '<p class="muted">No saved filters yet. In camera Filters tap 🔖 Save, or save one from a video.</p>';
+    savedFilterItems.forEach((item) => {
+      const d = document.createElement("div"); d.className = "saved-item";
+      const s = document.createElement("span");
+      s.innerHTML = "🎨 <strong></strong><br><span class='muted small'>by @" +
+        escapeHtml(item.author || "creator") + "</span>";
+      s.querySelector("strong").textContent = item.name;
+      const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use filter";
+      use.addEventListener("click", () => useFilterItem(item));
+      const rm = document.createElement("button"); rm.className = "chip"; rm.textContent = "Remove";
+      rm.addEventListener("click", () => { toggleSaveFilter(item); renderProfileGrid(); });
+      d.append(s, use, rm); grid.appendChild(d);
+    });
+  }
+};
+/* Timer: 3s / 5s / 10s, beeps, tap to cancel, song+recording+singing on GO */
+let countdownActive = false, countdownCancel = null;
+$("#timerBtn")?.addEventListener("click", (e) => {
+  e.stopImmediatePropagation(); e.preventDefault();
+  timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 5 : timerSecs === 5 ? 10 : 0;
+  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer";
+  toast(timerSecs
+    ? "⏱ " + timerSecs + "s timer — get ready, song and recording start together on GO. Sing and move then."
+    : "Timer off.");
+}, true);
+function countdownBeep(freq) {
+  try {
+    const ctx = getMixCtx(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; g.gain.setValueAtTime(.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .18);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .2);
+  } catch {}
+}
+$("#recordBtn")?.addEventListener("click", (e) => {
+  if (countdownActive) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (countdownCancel) countdownCancel();
+    return;
+  }
+  if (!timerSecs || (recorder && recorder.state !== "inactive")) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  countdownActive = true;
+  const overlay = $("#countdownOverlay");
+  overlay.hidden = false;
+  $("#recordTimer").hidden = false;
+  let n = timerSecs;
+  const show = () => {
+    overlay.textContent = n > 0 ? n : "GO!";
+    $("#recordTimer").textContent = n > 0 ? "⏱ " + n + " — get ready…" : "GO!";
+    countdownBeep(n > 0 ? 660 : 990);
+  };
+  show();
+  const iv = setInterval(() => {
+    n -= 1;
+    if (n > 0) { show(); return; }
+    clearInterval(iv); show();
+    setTimeout(() => { overlay.hidden = true; }, 450);
+    countdownActive = false; countdownCancel = null;
+    beginRecording(); // song + recorder start same moment; sing/move now
+  }, 1000);
+  countdownCancel = () => {
+    clearInterval(iv); overlay.hidden = true; $("#recordTimer").hidden = true;
+    countdownActive = false; countdownCancel = null;
+    toast("Timer cancelled.");
+  };
+}, true);
+console.info("KwikTok v28 — saved sounds/filters, sound profile, synced timer.");

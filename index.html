@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header id="topbar">
@@ -102,6 +102,7 @@
   <button class="back-btn" data-back="create">←</button>
   <h2>Go LIVE</h2>
   <video id="liveSetupPreview" autoplay playsinline muted class="live-preview"></video>
+  <button class="primary" data-smooth>🧴 Smooth clean glow</button>
   <input type="text" id="liveTitle" placeholder="Live title — e.g. Dah-Master vibes 🔥" maxlength="80">
   <label class="file-label">Cover image <input type="file" id="liveCover" accept="image/*"></label>
   <img id="liveCoverPreview" alt="" hidden>
@@ -112,6 +113,7 @@
 
 <section id="liveRoomView" class="camera-view" hidden>
   <video id="liveHostVideo" autoplay playsinline muted></video>
+  <button class="cam-tool" data-smooth style="position:absolute;right:16px;top:110px;z-index:5">🧴<span>Smooth</span></button>
   <div class="live-top">
     <div class="live-host"><div class="avatar" id="liveHostAvatar">D</div>
       <div><strong id="liveHostName">it's Davincci</strong> <span class="k-badge small">K</span>
@@ -237,6 +239,6 @@
   <button data-view="profile"><span aria-hidden="true">◉</span><span data-i18n="profile">Profile</span></button>
 </nav>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

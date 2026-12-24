@@ -1031,3 +1031,8 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-tile-beauty{justify-content:flex-end;padding-bottom:12px}
 .fx-circle.fx-beauty{justify-content:flex-end;padding-bottom:7px}
 .fx-circle.fx-beauty small{font-size:9px}
+
+/* v81 all effect tiles/circles: clean face + name pill at bottom */
+.fx-tile{justify-content:flex-end;padding-bottom:12px}
+.fx-circle{justify-content:flex-end;padding-bottom:7px}
+.fx-circle small{font-size:9px}

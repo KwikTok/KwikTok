@@ -1655,3 +1655,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 #profileView #editProfileBtn.primary{background:linear-gradient(135deg,#800020,#5c0017)!important;
   color:#fff!important;box-shadow:0 8px 24px rgba(128,0,32,.45)!important}
 #profileView #editProfileBtn.primary:active{background:linear-gradient(135deg,#6d001b,#4a0012)!important}
+
+/* ===== v117 classic compact professional profile ===== */
+#profileView .profile-head{padding:14px;row-gap:8px;border-radius:20px}
+#profileView .profile-avatar-wrap .avatar.big{width:72px;height:72px;font-size:28px}
+#profileView .profile-plus{width:22px;height:22px;font-size:15px}
+#profileView .profile-head h2{font-size:20px;font-weight:800;letter-spacing:0;
+  background:none;-webkit-background-clip:initial;background-clip:initial;
+  color:#fff;-webkit-text-fill-color:#fff}
+#profileHandle{font-size:14px}
+#profileView .biz-pill{font-size:11px;font-weight:700;line-height:1.2;
+  padding:2px 8px;background:rgba(124,58,237,.28);color:#c4b5fd;
+  border:1px solid rgba(167,139,250,.45);box-shadow:none}
+#profileView .profile-top-actions #profileMessageBtn,
+#profileView .profile-top-actions #settingsBtn{width:38px;height:38px;
+  min-width:38px;min-height:38px;flex-basis:38px}
+#profileView .profile-stats{padding:10px 6px;margin:12px 0;border-radius:16px}
+#profileView .profile-stats strong{font-size:17px}
+#profileView .profile-stats span{font-size:12px}
+#profileView .profile-actions{gap:8px;margin:10px 0}
+#profileView .profile-actions button{min-height:44px;border-radius:12px;font-size:15px}
+#shareProfileBtn{width:44px}
+#profileView .highlights-row{gap:12px;padding:8px 2px 2px}
+#profileView .live-battles-card{padding:10px 12px;border-radius:16px}

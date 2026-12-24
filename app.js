@@ -372,6 +372,9 @@ function refreshUser() {
      Account information in Settings only. */
   $("#settingsPhoneRow").hidden = !phone;
   $("#settingsPhone").textContent = phone;
+  const dob = store.get("dob", "");
+  const dobRow = $("#settingsDobRow");
+  if (dobRow) { dobRow.hidden = !dob; $("#settingsDob").textContent = dob; }
   syncPrivateToggles(); updateStats();
 }
 function updateStats() {
@@ -9967,3 +9970,6 @@ console.info("KwikTok v112 — video Share sheet cleaned: WhatsApp and Messenger
 /* v116 profile privacy/layout: phone/email hidden on profile, handle+pill
    never break mid-word, name full width, Edit burgundy (styles.css). */
 console.info("KwikTok v116 — profile privacy: phone/email never shown on profile card; phone kept in own Settings + profile_private; handle/Personal pill no mid-word wrap; Edit burgundy.");
+
+/* v117 classic compact profile; phone/email/DOB only in Account information. */
+console.info("KwikTok v117 — classic compact professional profile, small Personal badge, phone/email/DOB only inside Account information.");

@@ -5680,3 +5680,69 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   refreshGate(); setInterval(refreshGate, 30000);
   console.info("KwikTok v46 — payout gate: verification approved + provider payout + provider live, no bank details in app.");
 })();
+
+/* ===== v47 Settings trim: screenshot top + essentials only =====
+   Removed duplicates/extras/clutter: Tools section (dup of top), Record/
+   Upload/People, duplicate privacy/playback/help groups, test-call demo,
+   interests chips, duplicate Child Safety/Orders/Studio/Language/Support
+   rows, About logo/text. Kept: exact TikTok screenshot top, then Account,
+   Privacy, Security, Notifications, Content, LIVE, Family, Orders, Wallet,
+   Creator, Connected, Accessibility, General, Support, Policies, About,
+   Admin, Switch account, Sign out. */
+(function v47(){
+  const view = $("#settingsView"); if (!view || view.dataset.v47) return;
+  view.dataset.v47 = "1";
+  const kill = (el) => el?.remove();
+  const killRow = (id) => kill(document.getElementById(id)?.closest("li"));
+  /* Tools section duplicates the screenshot top */
+  const toolsHead = $("#settingsAccountHead");
+  const accountHead = [...view.querySelectorAll("h3.settings-head")]
+    .find(h => h.textContent.includes("Account"));
+  if (accountHead) accountHead.id = "settingsAccountHead";
+  kill(toolsHead?.nextElementSibling); kill(toolsHead);
+  /* Account clutter (Create tab / Profile already cover these) */
+  ["settingsPeople", "settingsRecord", "settingsUpload"].forEach(killRow);
+  /* Account-type extra: keep type + age safety, drop dup verification/policy */
+  document.querySelectorAll("#acctExtra li").forEach(li => {
+    if (/^Verification/.test(li.textContent.trim()) ||
+        li.querySelector('a[href="child-safety-standards.html"]')) kill(li);
+  });
+  const acctH = document.querySelector("#acctExtra h3");
+  if (acctH) acctH.textContent = "👤 Account type";
+  /* Privacy extra: keep only unique interaction toggles, no sub-heading */
+  document.querySelectorAll("#privacyExtra [data-pref]").forEach(b => {
+    if (["privateDefault", "dmFollowersOnly", "allowDownload"].includes(b.dataset.pref))
+      kill(b.closest("li"));
+  });
+  kill(document.querySelector("#privacyExtra h3"));
+  /* Playback extra: keep captions + data saver only */
+  document.querySelectorAll("#playbackExtra [data-pref]").forEach(b => {
+    if (!["captions", "dataSaver"].includes(b.dataset.pref)) kill(b.closest("li"));
+  });
+  ["freeSpaceBtn", "deactivateBtn", "sellerBtn"].forEach(killRow);
+  kill(document.querySelector("#playbackExtra h3"));
+  /* Help extra duplicates Support section */
+  kill($("#helpExtra"));
+  /* Notifications / Content clutter */
+  killRow("testVoiceCallBtn");
+  kill($("#interestChips"));
+  [...view.querySelectorAll("p.muted.small")].forEach(p => {
+    if (p.textContent.startsWith("Interests (saved")) kill(p);
+  });
+  /* Duplicate rows elsewhere */
+  killRow("ordersBtn");            // Shop & orders covers it
+  killRow("settingsStudio");       // KwikTok Studio in screenshot top
+  kill($("#settingsLang")?.closest("li")); // Content language covers it
+  kill($("#faceIdStatus")?.closest("li"));
+  view.querySelectorAll('a[href="child-safety-standards.html"]').forEach(a => {
+    if (!a.closest("ul")?.previousElementSibling?.textContent.includes("Policies"))
+      kill(a.closest("li"));       // keep only Policies copy
+  });
+  view.querySelectorAll('a[href^="mailto:kwiktokapp"]').forEach(a => kill(a.closest("li")));
+  /* About: version only */
+  kill(view.querySelector(".about-logo-row"));
+  [...view.querySelectorAll("li")].forEach(li => {
+    if (li.textContent.startsWith("AboutSnap it")) kill(li);
+  });
+  console.info("KwikTok v47 — Settings trimmed: screenshot top + essentials, duplicates/clutter removed.");
+})();

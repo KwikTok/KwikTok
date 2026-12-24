@@ -6211,3 +6211,117 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   };
   console.info("KwikTok v56 — DM exact old layout, attach Photo/Video/Document/Sticker, emoji/sticker panels, real voice/document storage.");
 })();
+
+/* ===== v57 Founder/Staff people controls: remove / delete / restore =====
+   Founder, or Staff with 'people' permission. Backend RPCs enforce the
+   permission (can_manage_people); delete is soft-delete, restore brings the
+   account back. Verification approve/decline: Verification Review (v45),
+   gated by can_verify in backend. Founder account can never be targeted. */
+(function v57(){
+  const adminView = $("#adminView"); if (!adminView || adminView.dataset.v57) return;
+  adminView.dataset.v57 = "1";
+  const canPeople = () => myStaff?.role === "founder" || !!myStaff?.permissions?.people;
+
+  /* People permission tick in Staff manager + include it when adding staff */
+  const verifyLabel = $("#staffPermVerify")?.closest("label");
+  if (verifyLabel && !$("#staffPermPeople")) {
+    const l = document.createElement("label");
+    l.innerHTML = '<input type="checkbox" id="staffPermPeople"> People (remove/delete/restore accounts)';
+    verifyLabel.after(l);
+  }
+  $("#staffAddBtn")?.addEventListener("click", async (e) => {
+    if (!$("#staffPermPeople")) return; // fall back to original handler
+    e.stopImmediatePropagation();
+    if (myStaff?.role !== "founder") { toast("Founder only."); return; }
+    const email = $("#staffEmail").value.trim().toLowerCase();
+    if (!email.includes("@")) { toast("Enter staff email."); return; }
+    try {
+      const { error } = await kwiktokSupabase.rpc("add_staff", {
+        p_email: email, p_role: $("#staffRole").value,
+        p_permissions: { support: $("#staffPermSupport").checked,
+          verify: $("#staffPermVerify").checked, people: $("#staffPermPeople").checked } });
+      if (error) throw error;
+      $("#staffStatus").textContent = "🛡️ Staff added: " + email + " — only the ticked access is active when they sign in.";
+      $("#staffEmail").value = ""; loadStaffList();
+    } catch (err) { $("#staffStatus").textContent = "Could not add staff yet: " + (err.message || err); }
+  }, true);
+
+  const panel = document.createElement("div"); panel.id = "peopleControls"; panel.hidden = true;
+  panel.innerHTML = `
+    <h3>👥 People controls</h3>
+    <p class="muted small">Remove = account taken down (can restore). Delete account = deleted
+      (Founder/Staff can still restore it). Every action is logged. Founder account is protected.</p>
+    <input type="search" id="peopleSearch" placeholder="Search name, @username or email" aria-label="Search people">
+    <button class="chip" id="peopleRefresh" type="button">↻ Refresh people</button>
+    <button class="chip" id="peopleVerify" type="button">✅ Verification Review (approve/decline)</button>
+    <div id="peopleList"></div>`;
+  adminView.insertBefore(panel, $("#staffManager") || null);
+  $("#peopleVerify").addEventListener("click", () =>
+    document.getElementById("verificationReview")?.scrollIntoView({ behavior: "smooth" }));
+  $("#peopleRefresh").addEventListener("click", loadPeopleAdmin);
+  let searchT = null;
+  $("#peopleSearch").addEventListener("input", () => { clearTimeout(searchT); searchT = setTimeout(loadPeopleAdmin, 350); });
+
+  async function setStatus(person, status, label) {
+    const reason = prompt(label + " @" + person.username + "?\nReason (optional, logged):", "");
+    if (reason === null) return;
+    if (!confirm(label + " @" + person.username + " — are you sure?")) return;
+    try {
+      const { error } = await kwiktokSupabase.rpc("admin_set_account_status",
+        { p_user_id: person.id, p_status: status, p_reason: reason.trim() });
+      if (error) throw error;
+      toast(label + " done: @" + person.username); loadPeopleAdmin();
+    } catch (e) { toast(label + " failed: " + (e.message || e) +
+      " (people-controls database update may still be needed)"); }
+  }
+  async function loadPeopleAdmin() {
+    const box = $("#peopleList"); if (!box || !canPeople()) return;
+    box.innerHTML = '<p class="muted">Loading people…</p>';
+    try {
+      const { data, error } = await kwiktokSupabase.rpc("admin_people",
+        { p_search: $("#peopleSearch").value.trim() });
+      if (error) throw error;
+      box.innerHTML = data?.length ? "" : '<p class="muted">No people found.</p>';
+      (data || []).forEach((person) => {
+        const card = document.createElement("div"); card.className = "card";
+        const st = person.account_status || "active";
+        card.innerHTML = `<strong>${escapeHtml(person.display_name || person.username)}</strong>
+          <span class="muted">@${escapeHtml(person.username)} · ${escapeHtml(person.role || "user")}</span>
+          <p class="muted small">${escapeHtml(person.email || "")}</p>
+          <p><strong>${st === "active" ? "✅ Active" : st === "removed" ? "🚫 Removed" : "🗑️ Deleted"}</strong>
+          ${person.account_status_reason ? `<span class="muted small"> — ${escapeHtml(person.account_status_reason)}</span>` : ""}</p>`;
+        const mk = (label, status) => { const b = document.createElement("button");
+          b.className = "chip"; b.type = "button"; b.textContent = label;
+          b.addEventListener("click", () => setStatus(person, status, label.replace(/^\S+\s/, "")));
+          card.appendChild(b); };
+        if (st === "active") { mk("🚫 Remove", "removed"); mk("🗑️ Delete account", "deleted"); }
+        else mk("♻️ Restore account", "active");
+        box.appendChild(card);
+      });
+    } catch (e) {
+      box.innerHTML = '<p class="muted">People list loads after the people-controls database update. (' +
+        escapeHtml(e.message || e) + ")</p>";
+    }
+  }
+  function syncPeople() {
+    const show = canPeople();
+    if (panel.hidden === show) { panel.hidden = !show; if (show) loadPeopleAdmin(); }
+  }
+  syncPeople(); setInterval(syncPeople, 2000);
+  console.info("KwikTok v57 — Founder/Staff people controls remove/delete/restore, people permission, backend gated.");
+})();
+/* v57b: People Controls entry row for staff with people permission */
+(function v57b(){
+  const adminUl = $("#settingsAdmin")?.closest("ul"); if (!adminUl || $("#peopleControlsBtn")) return;
+  const li = document.createElement("li"); li.hidden = true; li.id = "peopleControlsBtnLi";
+  li.dataset.keywords = "people controls remove delete restore account admin staff founder";
+  li.innerHTML = '<button class="set-row" id="peopleControlsBtn" type="button">👥 People Controls <span class="chev">›</span></button>';
+  adminUl.appendChild(li);
+  $("#peopleControlsBtn").addEventListener("click", () => {
+    if (!(myStaff?.role === "founder" || myStaff?.permissions?.people)) { toast("Founder/Staff with people permission only."); return; }
+    showView("admin");
+    setTimeout(() => document.getElementById("peopleControls")?.scrollIntoView({ behavior: "smooth" }), 150);
+  });
+  const sync = () => { li.hidden = !(myStaff?.role === "founder" || myStaff?.permissions?.people); };
+  sync(); setInterval(sync, 2000);
+})();

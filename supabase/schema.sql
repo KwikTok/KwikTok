@@ -851,3 +851,75 @@ grant execute on function public.payout_eligibility() to authenticated;
 alter table public.messages add column if not exists document_url text;
 alter table public.messages add column if not exists document_name text;
 alter table public.messages add column if not exists sticker text;
+
+-- ===== v57 founder/staff people controls (additive, no data deleted) =====
+-- Remove / delete / restore accounts: Founder, or Staff with the 'people'
+-- permission only. Backend RPCs enforce it (not just UI). Delete is a
+-- soft-delete status so Founder/Staff can restore; no rows are destroyed.
+-- Verification approve/decline stays on review_verification (can_verify).
+alter table public.profiles add column if not exists account_status text
+  not null default 'active' check (account_status in ('active','removed','deleted'));
+alter table public.profiles add column if not exists account_status_reason text;
+alter table public.profiles add column if not exists account_status_at timestamptz;
+alter table public.profiles add column if not exists account_status_by text;
+create table if not exists public.admin_actions (
+  id uuid primary key default gen_random_uuid(),
+  actor_email text, action text not null, target_user_id uuid,
+  target_username text, reason text, created_at timestamptz not null default now());
+alter table public.admin_actions enable row level security;
+revoke insert,update,delete on public.admin_actions from anon,authenticated;
+drop policy if exists "admin actions founder read" on public.admin_actions;
+create policy "admin actions founder read" on public.admin_actions
+  for select to authenticated using (public.is_founder());
+create or replace function public.can_manage_people() returns boolean
+language sql stable security definer set search_path=public as
+$$ select public.is_founder() or exists(select 1 from public.staff_members s
+  where lower(s.email)=lower(coalesce(auth.jwt()->>'email','')) and s.active
+  and coalesce((s.permissions->>'people')::boolean,false)) $$;
+create or replace function public.admin_people(p_search text default '')
+returns table(id uuid, username text, display_name text, email text, role text,
+  account_status text, account_status_reason text, created_at timestamptz)
+language plpgsql stable security definer set search_path=public as $$
+begin
+  if not public.can_manage_people() then raise exception 'people permission required'; end if;
+  return query select p.id,p.username,p.display_name,p.email,p.role,
+    p.account_status,p.account_status_reason,p.created_at
+    from public.profiles p
+    where coalesce(p_search,'')='' or p.username ilike '%'||p_search||'%'
+      or p.display_name ilike '%'||p_search||'%' or coalesce(p.email,'') ilike '%'||p_search||'%'
+    order by p.created_at desc limit 200;
+end $$;
+create or replace function public.admin_set_account_status(
+  p_user_id uuid, p_status text, p_reason text default '')
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_target public.profiles;
+begin
+  if not public.can_manage_people() then raise exception 'people permission required'; end if;
+  if p_status not in ('active','removed','deleted') then raise exception 'bad status'; end if;
+  select * into v_target from public.profiles where id=p_user_id;
+  if not found then raise exception 'account not found'; end if;
+  if lower(coalesce(v_target.email,''))='kwiktokapp@gmail.com' then
+    raise exception 'founder account cannot be removed or deleted'; end if;
+  if p_user_id=auth.uid() and p_status<>'active' then
+    raise exception 'you cannot remove or delete your own account here'; end if;
+  update public.profiles set account_status=p_status,
+    account_status_reason=left(coalesce(p_reason,''),500),
+    account_status_at=now(), account_status_by=lower(auth.jwt()->>'email')
+    where id=p_user_id;
+  insert into public.admin_actions(actor_email,action,target_user_id,target_username,reason)
+  values(lower(auth.jwt()->>'email'),
+    case p_status when 'removed' then 'remove_account'
+      when 'deleted' then 'delete_account' else 'restore_account' end,
+    p_user_id, v_target.username, left(coalesce(p_reason,''),500));
+  insert into public.notifications(user_id,kind,body) values(p_user_id,'system',
+    case p_status when 'removed' then 'Your KwikTok account was removed by Founder/Staff. Contact Support to appeal.'
+      when 'deleted' then 'Your KwikTok account was deleted by Founder/Staff. Contact Support to appeal.'
+      else '✅ Your KwikTok account was restored. Welcome back!' end);
+  return jsonb_build_object('ok',true,'user_id',p_user_id,'account_status',p_status);
+end $$;
+revoke execute on function public.can_manage_people() from anon;
+revoke execute on function public.admin_people(text) from anon;
+revoke execute on function public.admin_set_account_status(uuid,text,text) from anon;
+grant execute on function public.can_manage_people() to authenticated;
+grant execute on function public.admin_people(text) to authenticated;
+grant execute on function public.admin_set_account_status(uuid,text,text) to authenticated;

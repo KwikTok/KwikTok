@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "kwiktok-v105";
+const CACHE = "kwiktok-v106";
 const ASSETS = ["./", "index.html", "styles.css?v=105", "app.js?v=105", "manifest.json?v=105",
   "icons/icon.svg?v=105", "icons/logo-wordmark.svg?v=105",
   "child-safety-standards.html", "privacy-policy.html", "terms.html",

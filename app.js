@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v105")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v105", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v106")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v106", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=105", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=106", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2756,7 +2756,7 @@ $("#chatForm")?.addEventListener("submit", (e) => {
 });
 let chatRec = null, chatChunks = [];
 $("#chatVoiceBtn")?.addEventListener("click", async (e) => {
-  if (chatRec && chatRec.state === "recording") { chatRec.stop(); e.currentTarget.textContent = "🎤"; return; }
+  if (chatRec && chatRec.state === "recording") { chatRec.stop(); e.currentTarget.classList.remove("recording"); e.currentTarget.setAttribute("aria-label","Record voice message"); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     chatChunks = []; chatRec = new MediaRecorder(stream);
@@ -2775,7 +2775,7 @@ $("#chatVoiceBtn")?.addEventListener("click", async (e) => {
       }
       sendChatMessage("", url);
     };
-    chatRec.start(); e.currentTarget.textContent = "⏹"; toast("Recording voice message… tap ⏹ to send");
+    chatRec.start(); e.currentTarget.classList.add("recording"); e.currentTarget.setAttribute("aria-label","Stop and send voice message"); toast("Recording voice message… tap the mic again to send");
   } catch { toast("Allow microphone for voice message."); }
 });
 
@@ -2785,7 +2785,7 @@ window.kwiktokIncomingCall = function ({ name = "KwikTok", kind = "voice", peer 
   incomingPeer = peer; incomingKind = kind;
   $("#incomingName").textContent = name;
   $("#incomingAvatar").textContent = (name || "?")[0];
-  $("#incomingKind").textContent = kind === "video" ? "📹 Incoming video call…" : "📞 Incoming voice call…";
+  $("#incomingKind").textContent = kind === "video" ? "Incoming video call…" : "Incoming voice call…";
   $("#incomingCall").hidden = false;
   playSound(kind === "video" ? "ringVideo" : "ringVoice");
   pushNotification(kind === "video" ? "📹" : "📞", "Incoming " + kind + " call from " + name, "call");
@@ -2796,7 +2796,7 @@ $("#incomingAccept")?.addEventListener("click", async () => {
   endIncoming();
   const video = incomingKind === "video";
   $("#callView").hidden = false;
-  $("#callTitle").textContent = (video ? "📹 Video call" : "📞 Voice call") + (incomingPeer ? " · " + incomingPeer.name : "");
+  $("#callTitle").textContent = (video ? "Video call" : "Voice call") + (incomingPeer ? " · " + incomingPeer.name : "");
   $("#callStatus").textContent = "Connected on this device — person-to-person streaming connects with the call backend.";
   try {
     callStream = await navigator.mediaDevices.getUserMedia({ video: video ? { facingMode: "user" } : false, audio: true });
@@ -2807,7 +2807,7 @@ $("#incomingAccept")?.addEventListener("click", async () => {
 function startOutgoingCall(kind) {
   requireSignIn(async () => {
     $("#callView").hidden = false;
-    $("#callTitle").textContent = (kind === "video" ? "📹 Video call" : "📞 Voice call") + (chatPeer ? " · " + chatPeer.name : "");
+    $("#callTitle").textContent = (kind === "video" ? "Video call" : "Voice call") + (chatPeer ? " · " + chatPeer.name : "");
     $("#callStatus").textContent = "Calling…";
     playSound("outgoing");
     try {
@@ -7008,13 +7008,13 @@ console.info("KwikTok v60 — Profile tabs icon-only TikTok-style, no word label
     const mk = (label, icon, fn) => { const b = document.createElement("button");
       b.type = "button"; b.className = "creator-action-btn"; b.setAttribute("aria-label", label); b.title = label;
       b.innerHTML = icon; b.addEventListener("click", () => requireSignIn(fn)); return b; };
-    const svg = (p) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const svg = (p) => `<svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
     row.append(
-      mk("Message", svg('<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/>'),
+      mk("Message", svg('<path class="dm-fill" d="M12 3a8.5 8.5 0 0 0-7.3 13L3.5 20.5l4.7-1.2A8.5 8.5 0 1 0 12 3z"/><circle class="dm-cut" cx="8.2" cy="11.5" r="1.25"/><circle class="dm-cut" cx="12" cy="11.5" r="1.25"/><circle class="dm-cut" cx="15.8" cy="11.5" r="1.25"/>'),
         () => { view.hidden = true; openChat(peer); }),
-      mk("Voice call", svg('<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+      mk("Voice call", svg('<path class="dm-fill" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>'),
         () => { chatPeer = peer; startOutgoingCall("voice"); }),
-      mk("Video call", svg('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10 6-3v10l-6-3"/>'),
+      mk("Video call", svg('<path class="dm-fill" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/><circle class="dm-cut" cx="9.5" cy="12" r="2.6"/><circle class="dm-fill" cx="9.5" cy="12" r="1.15"/>'),
         () => { chatPeer = peer; startOutgoingCall("video"); }));
     head.appendChild(row);
   };
@@ -9654,3 +9654,5 @@ console.info("KwikTok v103 — premium interface: midnight, electric violet, neo
 console.info("KwikTok v103 — wallet gold hero redesign, floating premium bottom dock, profile identity card, inbox gradient tabs, premium gift tray, LIVE upgrade.");
 console.info("KwikTok v104 — premium masculine black-leather/gold/burgundy bifold wallet icon on profile Wallet button, wallet heading, Settings, Studio and Balance; no purse.");
 console.info("KwikTok v105 — minimal wallet icon: gold credit card in black wallet, on profile button, wallet heading, Settings, Studio and Balance.");
+
+console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video camera, mic, gallery/photo, video, document, sticker, emoji, attach and send all one platinum filled family; no basic cartoon emoji icons.");

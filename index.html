@@ -6,16 +6,16 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=105">
+<link rel="manifest" href="manifest.json?v=106">
 <link rel="icon" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-192-v93.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" sizes="180x180" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-180-v93.png">
 <link rel="icon" type="image/png" sizes="512x512" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-512-v93.png">
-<link rel="stylesheet" href="styles.css?v=105">
+<link rel="stylesheet" href="styles.css?v=106">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=105" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=106" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=105" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=106" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab tab-live" id="tabLive" type="button" aria-label="LIVE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m8 3 4 4 4-4"/></svg><span>LIVE</span></button>
     <button class="tab" id="tabStem" type="button">STEM</button>
@@ -346,25 +346,25 @@
     <button class="back-btn" id="chatBack" aria-label="Back to inbox">←</button>
     <div class="avatar" id="chatAvatar">?</div>
     <div class="grow"><strong id="chatName">Chat</strong><div class="muted small" id="chatHandle">Direct message</div></div>
-    <button class="chat-head-btn" id="chatVoiceCall" type="button" aria-label="Voice call">📞</button>
-    <button class="chat-head-btn" id="chatVideoCall" type="button" aria-label="Video call">📹</button>
+    <button class="chat-head-btn" id="chatVoiceCall" type="button" aria-label="Voice call" title="Voice call"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button>
+    <button class="chat-head-btn" id="chatVideoCall" type="button" aria-label="Video call" title="Video call"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/><circle class="dm-cut" cx="9.5" cy="12" r="2.6"/><circle class="dm-fill" cx="9.5" cy="12" r="1.15"/></svg></button>
   </div>
   <ul id="chatMessages" aria-live="polite"></ul>
   <div id="dmAttachPanel" class="dm-panel" hidden>
-    <label class="dm-attach-item">🖼<span>Photo</span><input type="file" id="chatImageInput" accept="image/*" hidden></label>
-    <label class="dm-attach-item">🎥<span>Video</span><input type="file" id="chatVideoInput" accept="video/*" hidden></label>
-    <label class="dm-attach-item">📄<span>Document</span><input type="file" id="chatDocInput" hidden></label>
-    <button type="button" class="dm-attach-item" id="dmAttachSticker">🏷️<span>Sticker</span></button>
+    <label class="dm-attach-item"><svg class="dm-ico dm-ico-lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle class="dm-cut" cx="8.7" cy="9" r="1.9"/><path class="dm-cut" d="M4.5 18.5 10 12.8l3.4 3.2 2.4-2.2 3.7 3.4v1.3a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z" opacity=".9"/></svg><span>Photo</span><input type="file" id="chatImageInput" accept="image/*" hidden></label>
+    <label class="dm-attach-item"><svg class="dm-ico dm-ico-lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/><circle class="dm-cut" cx="9.5" cy="12" r="2.6"/><circle class="dm-fill" cx="9.5" cy="12" r="1.15"/></svg><span>Video</span><input type="file" id="chatVideoInput" accept="video/*" hidden></label>
+    <label class="dm-attach-item"><svg class="dm-ico dm-ico-lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M7 2.8h6.2L18 7.6V20a1.2 1.2 0 0 1-1.2 1.2H7A1.2 1.2 0 0 1 5.8 20V4A1.2 1.2 0 0 1 7 2.8z"/><path class="dm-cut" d="M13.2 2.8v4.8H18z" opacity=".55"/><path class="dm-cut-stroke" d="M8.8 12h6.4M8.8 15.4h6.4M8.8 18.6h4"/></svg><span>Document</span><input type="file" id="chatDocInput" hidden></label>
+    <button type="button" class="dm-attach-item" id="dmAttachSticker"><svg class="dm-ico dm-ico-lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M5 3h14a2 2 0 0 1 2 2v9.2L14.8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="dm-cut" d="M21 14.2h-4.7a2.3 2.3 0 0 1-2.3-2.3V7.2l6.2 6.2c.5.5.8 1.1.8 1.8z" opacity=".55"/><circle class="dm-cut" cx="8.6" cy="10" r="1.25"/><circle class="dm-cut" cx="15" cy="10" r="1.25"/><path class="dm-cut-stroke" d="M8.2 13.6c1 1.3 2.3 2 3.8 2s2.8-.7 3.8-2"/></svg><span>Sticker</span></button>
   </div>
   <div id="dmEmojiPanel" class="dm-panel dm-emoji-panel" hidden aria-label="Emoji"></div>
   <div id="dmStickerPanel" class="dm-panel dm-sticker-panel" hidden aria-label="Stickers"></div>
   <form id="chatForm">
-    <button type="button" id="dmAttachBtn" class="dm-composer-btn" aria-label="Attach">＋</button>
+    <button type="button" id="dmAttachBtn" class="dm-composer-btn" aria-label="Attach photo, video, document or sticker" title="Attach"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-stroke dm-stroke-bold" d="M12 5v14M5 12h14"/></svg></button>
     <input type="text" id="chatInput" placeholder="Message" maxlength="1000" autocomplete="off">
-    <button type="button" id="dmStickerBtn" class="dm-composer-btn" aria-label="Stickers">🏷️</button>
-    <button type="button" id="dmEmojiBtn" class="dm-composer-btn" aria-label="Emoji">😀</button>
-    <button type="button" id="chatVoiceBtn" class="dm-composer-btn" aria-label="Record voice message">🎤</button>
-    <button type="submit" class="primary dm-send-btn" aria-label="Send message">➤</button>
+    <button type="button" id="dmStickerBtn" class="dm-composer-btn" aria-label="Stickers" title="Stickers"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M5 3h14a2 2 0 0 1 2 2v9.2L14.8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="dm-cut" d="M21 14.2h-4.7a2.3 2.3 0 0 1-2.3-2.3V7.2l6.2 6.2c.5.5.8 1.1.8 1.8z" opacity=".55"/><circle class="dm-cut" cx="8.6" cy="10" r="1.25"/><circle class="dm-cut" cx="15" cy="10" r="1.25"/><path class="dm-cut-stroke" d="M8.2 13.6c1 1.3 2.3 2 3.8 2s2.8-.7 3.8-2"/></svg></button>
+    <button type="button" id="dmEmojiBtn" class="dm-composer-btn" aria-label="Emoji" title="Emoji"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="dm-fill" cx="12" cy="12" r="9"/><circle class="dm-cut" cx="8.7" cy="10" r="1.35"/><circle class="dm-cut" cx="15.3" cy="10" r="1.35"/><path class="dm-cut-stroke" d="M7.8 14.2c1.1 1.7 2.5 2.6 4.2 2.6s3.1-.9 4.2-2.6"/></svg></button>
+    <button type="button" id="chatVoiceBtn" class="dm-composer-btn" aria-label="Record voice message" title="Voice message"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M12 14.5a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5.5a3 3 0 0 0 3 3z"/><path class="dm-stroke" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+    <button type="submit" class="primary dm-send-btn" aria-label="Send message" title="Send"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M21.9 3.1 10.8 14.2M21.9 3.1 15 21l-4.2-6.8L4 10z"/></svg></button>
   </form>
 </section>
 
@@ -373,8 +373,8 @@
   <h2 id="incomingName">KwikTok</h2>
   <p id="incomingKind">Incoming voice call…</p>
   <div class="incoming-actions">
-    <button id="incomingDecline" class="call-decline" type="button">📞<span>Decline</span></button>
-    <button id="incomingAccept" class="call-accept" type="button">📞<span>Accept</span></button>
+    <button id="incomingDecline" class="call-decline" type="button"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span>Decline</span></button>
+    <button id="incomingAccept" class="call-accept" type="button"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span>Accept</span></button>
   </div>
 </div>
 
@@ -423,7 +423,7 @@
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <div class="founder-card" id="founderCard" hidden>
-    <div class="founder-card-head"><img src="icons/icon.svg?v=105" alt="" width="34" height="34">
+    <div class="founder-card-head"><img src="icons/icon.svg?v=106" alt="" width="34" height="34">
       <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
       <span class="biz-pill">FOUNDER</span></div>
     <ul class="founder-rows">
@@ -682,8 +682,8 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v105 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=105" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v106 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=106" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
 
@@ -929,7 +929,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=105" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=106" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -972,14 +972,14 @@
   <video id="callVideo" autoplay playsinline muted></video>
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center"><h2 id="callTitle">Video call</h2><p id="callStatus">Calling…</p></div>
   <div style="position:absolute;bottom:40px;left:0;right:0;display:flex;gap:18px;justify-content:center">
-    <button class="cam-tool" id="callMute">🎤<span>Mute</span></button>
+    <button class="cam-tool" id="callMute"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M12 14.5a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5.5a3 3 0 0 0 3 3z"/><path class="dm-stroke" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span>Mute</span></button>
     
-    <button class="cam-tool" id="callFlip">🔄<span>Flip</span></button>
-    <button class="cam-tool" id="callEnd" style="background:#e0245e">📞<span>End</span></button>
+    <button class="cam-tool" id="callFlip"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-stroke" d="M20 8a8 8 0 0 0-14.9-2M4 16a8 8 0 0 0 14.9 2"/><path class="dm-fill" d="M19.5 2.8v5h-5zM4.5 21.2v-5h5z"/></svg><span>Flip</span></button>
+    <button class="cam-tool" id="callEnd" style="background:#e0245e"><svg class="dm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="dm-fill" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span>End</span></button>
   </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=105"></script>
-<script src="app.js?v=105"></script>
+<script src="supabase-config.js?v=106"></script>
+<script src="app.js?v=106"></script>
 </body>
 </html>

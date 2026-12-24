@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v99")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v99", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v100")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v100", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=99", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=100", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -9481,4 +9481,170 @@ console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");
 
 console.info("KwikTok v98 — Profile Share button icon only ↗, no word.");
 
-console.info("KwikTok v99 — Compact share card: logo, name, QR, link, premium brand icons only.");
+console.info("KwikTok v100 — Compact share card: logo, name, QR, link, premium brand icons only.");
+
+/* ===== v100 premium realistic icons everywhere =====
+   Davincci: everything premium/real, nothing basic cartoon. UI emoji icons
+   are swapped for layered-gradient SVG. User content is NOT touched:
+   emoji/sticker pickers, gift items/photos, DM/comment bubbles, captions,
+   inputs and selects keep exactly what the person chose. */
+(() => {
+  const P = {
+    mail:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M4 8 L12 14 L20 8"/>',
+    gear:'<circle cx="12" cy="12" r="3.4"/><path d="M12 3 L12 6 M12 18 L12 21 M3 12 L6 12 M18 12 L21 12 M5.6 5.6 L7.7 7.7 M16.3 16.3 L18.4 18.4 M18.4 5.6 L16.3 7.7 M7.7 16.3 L5.6 18.4"/>',
+    bell:'<path d="M18 16 L18 11 a6 6 0 1 0 -12 0 L6 16 L4 19 L20 19 Z"/><path d="M10 21 a2.2 2.2 0 0 0 4 0"/>',
+    heart:'<path d="M12 20.5 C7 16.5 3.5 13.3 3.5 9.6 C3.5 7 5.4 5 7.9 5 C9.6 5 11.1 5.9 12 7.3 C12.9 5.9 14.4 5 16.1 5 C18.6 5 20.5 7 20.5 9.6 C20.5 13.3 17 16.5 12 20.5 Z"/>',
+    comment:'<path d="M21 12 a8 8 0 0 1 -8 8 L4 20 L6.3 17.1 A8 8 0 1 1 21 12 Z"/><path d="M8.5 11 L8.51 11 M12 11 L12.01 11 M15.5 11 L15.51 11"/>',
+    bookmark:'<path d="M6 3 L18 3 L18 21 L12 16.5 L6 21 Z"/>',
+    share:'<path d="M7 17 L17 7 M9 7 L17 7 L17 15"/>',
+    flag:'<path d="M5 21 L5 4 M5 5 L19 5 L15.5 9.5 L19 14 L5 14"/>',
+    eye:'<path d="M2.5 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 21.5 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2.5 12 Z"/><circle cx="12" cy="12" r="3.2"/>',
+    music:'<path d="M9 18 L9 5 L20 3 L20 16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/>',
+    volume:'<path d="M4 10 L8 10 L14 5 L14 19 L8 14 L4 14 Z"/><path d="M17 9 a4.5 4.5 0 0 1 0 6 M19.5 6.5 a8 8 0 0 1 0 11"/>',
+    mute:'<path d="M4 10 L8 10 L14 5 L14 19 L8 14 L4 14 Z"/><path d="M17 10 L22 15 M22 10 L17 15"/>',
+    mic:'<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11 a7 7 0 0 0 14 0 M12 18 L12 21.5"/>',
+    camera:'<path d="M4 8 L7 8 L9.5 5 L14.5 5 L17 8 L20 8 a1.5 1.5 0 0 1 1.5 1.5 L21.5 18 a1.5 1.5 0 0 1 -1.5 1.5 L4 19.5 A1.5 1.5 0 0 1 2.5 18 L2.5 9.5 A1.5 1.5 0 0 1 4 8 Z"/><circle cx="12" cy="13.5" r="3.6"/>',
+    video:'<rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 L21.5 7 L21.5 17 L15.5 13.5"/>',
+    image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18 L10 12.5 L14 16 L17 13.5 L20 16.5"/>',
+    gift:'<rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12 L5.5 21 L18.5 21 L18.5 12 M12 8 L12 21"/><path d="M12 8 C9 8 6.5 6.8 6.5 4.8 C6.5 3 8.2 2.2 9.6 3 C11.2 3.9 12 6 12 8 C12 6 12.8 3.9 14.4 3 C15.8 2.2 17.5 3 17.5 4.8 C17.5 6.8 15 8 12 8 Z"/>',
+    coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2"/><path d="M12 8.5 L12 15.5 M9.8 10.2 C10.4 9.4 13.6 9.4 14.2 10.4 C14.7 11.3 13.8 12 12 12 C10.2 12 9.3 12.7 9.8 13.6 C10.4 14.6 13.6 14.6 14.2 13.8"/>',
+    diamond:'<path d="M7 3.5 L17 3.5 L21 9 L12 20.5 L3 9 Z"/><path d="M3 9 L21 9 M12 20.5 L8.5 9 L12 3.5 L15.5 9 L12 20.5"/>',
+    crown:'<path d="M3.5 18.5 L4.5 8 L9.5 12.5 L12 5.5 L14.5 12.5 L19.5 8 L20.5 18.5 Z"/><path d="M4 21 L20 21"/>',
+    shield:'<path d="M12 3 L19 5.5 L19 12 C19 16.5 16 19.5 12 21 C8 19.5 5 16.5 5 12 L5 5.5 Z"/><path d="M9 12 L11.2 14.2 L15.5 9.8"/>',
+    lock:'<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11 L8 8 a4 4 0 0 1 8 0 L16 11"/><circle cx="12" cy="15.5" r="1.6"/>',
+    key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 L20 3 M16.5 6.5 L19.5 9.5 M13.8 9.2 L16 11.4"/>',
+    people:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20 C3.7 16.6 6 15 9 15 C12 15 14.3 16.6 15 20"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2 C18.4 15.4 20.2 16.9 20.8 20"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21 C5.4 17 8.4 15 12 15 C15.6 15 18.6 17 19.5 21"/>',
+    phone:'<path d="M5 3.5 L9 3.5 L11 8 L8.8 10 C10 12.4 11.6 14 14 15.2 L16 13 L20.5 15 L20.5 19 C20.5 20 19.7 20.7 18.7 20.6 C11 19.8 4.2 13 3.4 5.3 C3.3 4.3 4 3.5 5 3.5 Z"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="M20 20 L16.2 16.2"/>',
+    fire:'<path d="M12 3 C13.5 6.5 17.5 8.8 17.5 13.5 a5.5 5.5 0 0 1 -11 0 C6.5 10.8 8 9.3 9.3 7.6 C9.6 9.3 10.4 10.3 11.5 10.8 C11 8.2 11.2 5.6 12 3 Z"/>',
+    sparkles:'<path d="M11 4 L12.4 8.6 L17 10 L12.4 11.4 L11 16 L9.6 11.4 L5 10 L9.6 8.6 Z"/><path d="M18.5 14.5 L19.2 16.8 L21.5 17.5 L19.2 18.2 L18.5 20.5 L17.8 18.2 L15.5 17.5 L17.8 16.8 Z"/>',
+    star:'<path d="M12 3.5 L14.7 9.2 L21 10 L16.4 14.3 L17.7 20.5 L12 17.4 L6.3 20.5 L7.6 14.3 L3 10 L9.3 9.2 Z"/>',
+    check:'<path d="M4.5 12.5 L9.5 17.5 L19.5 6.5"/>',
+    checkCircle:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5 L11 15.5 L16.5 9"/>',
+    x:'<path d="M5 5 L19 19 M19 5 L5 19"/>',
+    plus:'<path d="M12 5 L12 19 M5 12 L19 12"/>',
+    download:'<path d="M12 4 L12 15 M7 10.5 L12 15.5 L17 10.5"/><path d="M4 19.5 L20 19.5"/>',
+    upload:'<path d="M12 15 L12 4 M7 8.5 L12 3.5 L17 8.5"/><path d="M4 19.5 L20 19.5"/>',
+    link:'<path d="M10 14 a5 5 0 0 0 7.1 0 L19.5 11.6 a5 5 0 0 0 -7.1 -7.1 L11 5.9"/><path d="M14 10 a5 5 0 0 0 -7.1 0 L4.5 12.4 a5 5 0 0 0 7.1 7.1 L13 18.1"/>',
+    wallet:'<path d="M3.5 7.5 a2 2 0 0 1 2 -2 L19 5.5 a1.5 1.5 0 0 1 1.5 1.5 L20.5 9 L18 9 a3 3 0 0 0 0 6 L20.5 15 L20.5 17 a1.5 1.5 0 0 1 -1.5 1.5 L5.5 18.5 a2 2 0 0 1 -2 -2 Z"/><circle cx="17.8" cy="12" r="1.3"/>',
+    card:'<rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10 L21.5 10 M6 15 L10 15"/>',
+    bank:'<path d="M3 9.5 L12 4 L21 9.5 M5 9.5 L5 18 M10 9.5 L10 18 M14 9.5 L14 18 M19 9.5 L19 18 M3 21 L21 21"/>',
+    shop:'<path d="M4.5 10 L5.8 4.5 L18.2 4.5 L19.5 10 C19.5 12 18 13.2 16.2 12.8 C15 12.6 14.4 11.8 14.2 11 C13.8 12.2 12.8 12.9 11.5 12.9 C10.2 12.9 9.2 12.2 8.8 11 C8.6 11.8 8 12.6 6.8 12.8 C5 13.2 3.5 12 4.5 10 Z"/><path d="M6 13.5 L6 20.5 L18 20.5 L18 13.5 M9.5 20.5 L9.5 16.5 L14.5 16.5 L14.5 20.5"/>',
+    cart:'<path d="M3 4 L6 4 L8.5 16.5 L19 16.5 L21 8 L7 8"/><circle cx="9.5" cy="20" r="1.6"/><circle cx="17.5" cy="20" r="1.6"/>',
+    box:'<path d="M12 3 L20 7.5 L20 16.5 L12 21 L4 16.5 L4 7.5 Z"/><path d="M4 7.5 L12 12 L20 7.5 M12 12 L12 21"/>',
+    tag:'<path d="M3.5 12.5 L12.5 3.5 L20.5 3.5 L20.5 11.5 L11.5 20.5 a2 2 0 0 1 -2.8 0 L3.5 15.3 a2 2 0 0 1 0 -2.8 Z"/><circle cx="16.5" cy="7.5" r="1.5"/>',
+    chart:'<path d="M4 4 L4 20 L20 20"/><path d="M8 16 L8 11 M12.5 16 L12.5 7.5 M17 16 L17 9.5"/>',
+    rocket:'<path d="M12 2.8 C15.5 5.5 17 9.5 16.5 14 L12 16.5 L7.5 14 C7 9.5 8.5 5.5 12 2.8 Z"/><circle cx="12" cy="9" r="2.2"/><path d="M7.5 14 L4.5 19 L8.5 17.5 M16.5 14 L19.5 19 L15.5 17.5 M10.5 18.5 C11 20 13 20 13.5 18.5"/>',
+    trophy:'<path d="M7 4 L17 4 L17 10 a5 5 0 0 1 -10 0 Z"/><path d="M7 6 L4 6 a3.5 3.5 0 0 0 3.6 5 M17 6 L20 6 a3.5 3.5 0 0 1 -3.6 5 M12 15 L12 18 M8.5 21 L15.5 21 M10 18 L14 18 L14.8 21 L9.2 21 Z"/>',
+    megaphone:'<path d="M4 10.5 L18 5 L18 19 L4 13.5 Z"/><path d="M7 13.8 L8.2 20 L11.5 20 L10.3 14.8 M20.5 9.5 a4 4 0 0 1 0 5"/>',
+    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12 L21 12 M12 3 C14.5 6 15.8 9 15.8 12 C15.8 15 14.5 18 12 21 C9.5 18 8.2 15 8.2 12 C8.2 9 9.5 6 12 3 Z"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7 L12 12 L15.5 14"/>',
+    trash:'<path d="M4.5 6.5 L19.5 6.5 M9.5 6.5 L10 4 L14 4 L14.5 6.5 M6.5 6.5 L7.3 20 L16.7 20 L17.5 6.5 M10 10.5 L10.3 16.5 M14 10.5 L13.7 16.5"/>',
+    edit:'<path d="M16.8 4.2 a2.4 2.4 0 0 1 3.4 0 L20 5 a2.4 2.4 0 0 1 0 3.4 L8.5 20 L3.8 21.2 L5 16.5 Z"/><path d="M14.5 6.5 L17.5 9.5"/>',
+    scissors:'<circle cx="6.5" cy="7" r="3"/><circle cx="6.5" cy="17" r="3"/><path d="M9 9.2 L20.5 19 M9 14.8 L20.5 5"/>',
+    refresh:'<path d="M20.5 12 a8.5 8.5 0 1 1 -2.5 -6"/><path d="M21 3 L21 9 L15 9"/>',
+    play:'<path d="M7 4.5 L19.5 12 L7 19.5 Z"/>',
+    pause:'<path d="M7.5 5 L7.5 19 M16.5 5 L16.5 19"/>',
+    live:'<circle cx="12" cy="12" r="4"/><path d="M5.5 5.5 a9.2 9.2 0 0 0 0 13 M18.5 5.5 a9.2 9.2 0 0 1 0 13 M8.2 8.2 a5.4 5.4 0 0 0 0 7.6 M15.8 8.2 a5.4 5.4 0 0 1 0 7.6"/>',
+    home:'<path d="M4 11 L12 4 L20 11 L20 20 L15 20 L15 14 L9 14 L9 20 L4 20 Z"/>',
+    tools:'<path d="M14.5 6.5 a4.5 4.5 0 0 1 6 -4.2 L17.5 5.3 L20 7.8 L23 4.8 a4.5 4.5 0 0 1 -5.8 5.4 L8 19.4 a2.1 2.1 0 0 1 -3 -3 Z" transform="scale(.92)"/>',
+    support:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M6.2 6.2 L9.2 9.2 M17.8 6.2 L14.8 9.2 M6.2 17.8 L9.2 14.8 M17.8 17.8 L14.8 14.8"/>',
+    ticket:'<path d="M3.5 8 a2 2 0 0 1 2 -2 L18.5 6 a2 2 0 0 1 2 2 L20.5 10 a2.5 2.5 0 0 0 0 5 L20.5 16 a2 2 0 0 1 -2 2 L5.5 18 a2 2 0 0 1 -2 -2 L3.5 15 a2.5 2.5 0 0 0 0 -5 Z"/><path d="M14.5 6 L14.5 18"/>',
+    doc:'<path d="M6.5 3 L14 3 L18.5 7.5 L18.5 21 L6.5 21 Z"/><path d="M14 3 L14 7.5 L18.5 7.5 M9.5 13 L15.5 13 M9.5 16.8 L15.5 16.8"/>',
+    save:'<path d="M5 3.5 L16.5 3.5 L20 7 L20 20.5 L5 20.5 Z"/><path d="M8 3.5 L8 9 L16 9 L16 3.5 M8 20.5 L8 14 L16.5 14 L16.5 20.5"/>',
+    film:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7.5 4.5 L7.5 19.5 M16.5 4.5 L16.5 19.5 M3 9 L7.5 9 M3 15 L7.5 15 M16.5 9 L21 9 M16.5 15 L21 15"/>',
+    palette:'<path d="M12 3.5 a8.5 8.5 0 1 0 0 17 C14 20.5 14.8 19.6 14.3 18.2 C13.9 17 14.7 15.8 16.2 15.8 L17.8 15.8 a3.4 3.4 0 0 0 2.7 -5.5 C18.3 6.2 15.4 3.5 12 3.5 Z"/><circle cx="8" cy="9.5" r="1.3"/><circle cx="12.5" cy="7.5" r="1.3"/><circle cx="16.5" cy="10.5" r="1.3"/>',
+    headphones:'<path d="M4.5 15 L4.5 12 a7.5 7.5 0 0 1 15 0 L19.5 15"/><rect x="3" y="14" width="4.5" height="7" rx="2"/><rect x="16.5" y="14" width="4.5" height="7" rx="2"/>',
+    tv:'<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 3.5 L12 7.5 L15.5 3.5"/>',
+    phoneDevice:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.8"/><path d="M10.8 18.6 L13.2 18.6"/>',
+    building:'<rect x="5" y="3.5" width="14" height="17.5" rx="1.5"/><path d="M9 8 L11 8 M13 8 L15 8 M9 12 L11 12 M13 12 L15 12 M10 21 L10 16.5 L14 16.5 L14 21"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.8"/>',
+    warn:'<path d="M12 3.8 L21.5 20 L2.5 20 Z"/><path d="M12 10 L12 14.8 M12 17.6 L12.01 17.6"/>',
+    ban:'<circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 L18.2 18.2"/>',
+    repost:'<path d="M17 3 L21 7 L17 11"/><path d="M21 7 L9 7 a5 5 0 0 0 -5 5 L4 13"/><path d="M7 21 L3 17 L7 13"/><path d="M3 17 L15 17 a5 5 0 0 0 5 -5 L20 11"/>',
+    reply:'<path d="M9.5 6 L4.5 11 L9.5 16"/><path d="M5 11 L13 11 a6 6 0 0 1 6 6 L19 19"/>',
+    pin:'<path d="M12 21 C12 21 5 15.3 5 9.8 a7 7 0 0 1 14 0 C19 15.3 12 21 12 21 Z"/><circle cx="12" cy="9.8" r="2.8"/>',
+    smile:'<circle cx="12" cy="12" r="9"/><circle cx="8.8" cy="10" r="1.15"/><circle cx="15.2" cy="10" r="1.15"/><path d="M8 14.8 C9.2 16.2 14.8 16.2 16 14.8"/>',
+    flower:'<circle cx="12" cy="12" r="2.6"/><path d="M12 3.5 a3 3.6 0 0 1 0 7 a3 3.6 0 0 1 0 -7 M12 20.5 a3 3.6 0 0 1 0 -7 a3 3.6 0 0 1 0 7 M3.5 12 a3.6 3 0 0 1 7 0 a3.6 3 0 0 1 -7 0 M20.5 12 a3.6 3 0 0 1 -7 0 a3.6 3 0 0 1 7 0"/>',
+    hand:'<path d="M8 12.5 L8 6 a1.8 1.8 0 0 1 3.6 0 L11.6 10 L11.6 4.8 a1.8 1.8 0 0 1 3.6 0 L15.2 10 L15.2 6.2 a1.8 1.8 0 0 1 3.6 0 L18.8 13 C18.8 17.5 16 21 12.2 21 C9 21 7 19.3 5.6 16.2 L4 12.6 C3.6 11.7 4.2 10.8 5.2 10.9 C6 11 6.6 11.6 7 12.4"/>',
+    swords:'<path d="M5 4 L16.5 15.5 M19 4 L7.5 15.5 M14 18.5 L18.5 14 M10 18.5 L5.5 14 M16.8 20.2 L20.2 16.8 M7.2 20.2 L3.8 16.8"/>',
+    receipt:'<path d="M6 3 L18 3 L18 21 L15.8 19.6 L13.6 21 L11.4 19.6 L9.2 21 L7 19.6 L6 20.4 Z"/><path d="M9 8 L15 8 M9 12 L15 12 M9 16 L13 16"/>',
+    idcard:'<rect x="2.8" y="5" width="18.4" height="14" rx="2.8"/><circle cx="8.2" cy="10.6" r="2.2"/><path d="M5.2 16.8 C5.8 14.9 10.6 14.9 11.2 16.8 M14.5 9.5 L18.5 9.5 M14.5 13 L18.5 13"/>',
+    ai:'<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8 L12 4.5 M8.5 4.5 L15.5 4.5"/><circle cx="9.3" cy="13" r="1.25"/><circle cx="14.7" cy="13" r="1.25"/><path d="M9.5 16.4 L14.5 16.4"/>'
+  };
+  const FILLED = new Set(["heart","star","live","play","crown","coin","diamond","flower"]);
+  const MAP = {
+    "✉️":"mail","✉":"mail","📧":"mail","📩":"mail","⚙️":"gear","⚙":"gear","🔔":"bell",
+    "❤️":"heart","❤":"heart","🤍":"heart","💙":"heart","💜":"heart","🩷":"heart",
+    "💬":"comment","🔖":"bookmark","↗":"share","➤":"share","⚑":"flag","🚩":"flag","👁️":"eye","👁":"eye",
+    "🎵":"music","🎶":"music","♪":"music","🔊":"volume","🔇":"mute","🎤":"mic","🎙️":"mic","🎙":"mic",
+    "📷":"camera","📸":"camera","🎥":"video","📹":"video","🖼️":"image","🖼":"image",
+    "🎁":"gift","🪙":"coin","💰":"coin","💵":"coin","💎":"diamond","👑":"crown",
+    "🛡️":"shield","🛡":"shield","🔒":"lock","🔐":"lock","🔑":"key","👥":"people","👤":"user",
+    "📞":"phone","🔍":"search","🔥":"fire","✨":"sparkles","⭐":"star","🌟":"star",
+    "✅":"checkCircle","✔️":"check","✔":"check","✓":"check","❌":"x","✕":"x","➕":"plus",
+    "⬇️":"download","⬇":"download","⬆️":"upload","⬆":"upload","🔗":"link","👛":"wallet",
+    "💳":"card","🏦":"bank","🛍️":"shop","🛍":"shop","🏪":"shop","🛒":"cart","📦":"box","🏷️":"tag","🏷":"tag",
+    "📊":"chart","📈":"chart","🚀":"rocket","🏆":"trophy","📣":"megaphone","🌍":"globe","🌐":"globe",
+    "🕐":"clock","⏰":"clock","🗑️":"trash","🗑":"trash","✏️":"edit","✏":"edit","✂️":"scissors","✂":"scissors",
+    "🔄":"refresh","↻":"refresh","▶️":"play","▶":"play","⏸️":"pause","⏸":"pause","🔴":"live","🟢":"live",
+    "🏠":"home","🛠️":"tools","🛠":"tools","🔧":"tools","🛟":"support","🎫":"ticket","📄":"doc","📝":"doc","📜":"doc",
+    "💾":"save","🎬":"film","🎞️":"film","🎞":"film","🎨":"palette","🎧":"headphones","📺":"tv","📱":"phoneDevice",
+    "🏢":"building","🎯":"target","⚠️":"warn","⚠":"warn","🚫":"ban","🔁":"repost","↩️":"reply","📌":"pin",
+    "😀":"smile","🌺":"flower","🌹":"flower","👋":"hand","🙋":"hand","⚔️":"swords","⚔":"swords",
+    "🧾":"receipt","🪪":"idcard","🤖":"ai","🧩":"sparkles","🎭":"sparkles","♿":"support","ℹ️":"support",
+    "👨":"people","👩":"people","👧":"people","🧑":"user","🤝":"people","👍":"checkCircle","🎉":"sparkles",
+    "🍎":"card","🧴":"sparkles","🎆":"sparkles","🌀":"refresh","😎":"smile","😂":"smile","☆":"star","♡":"heart"
+  };
+  const KEYS = Object.keys(MAP).sort((a,b)=>b.length-a.length);
+  const RE = new RegExp("(" + KEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|") + ")", "g");
+  const SKIP = "script,style,textarea,input,select,option,.meta p,.author-name,#profileName,#profileBio,#profileStatus,#profileHandle,.sp-name,.cap,.dm-emoji-panel,.dm-sticker-panel,.cmt-emoji-grid,.gift-item,.gift-emoji,.gift-fly,.gift-hero,.bubble,#commentList .cmt-text,.dm-sticker,#overlayPreview,.effect-sticker,canvas,video,.pk-ico";
+  function svgFor(name){
+    const filled = FILLED.has(name);
+    return '<span class="pk-ico pk-' + name + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="' +
+      (filled ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="' + (filled ? "1.15" : "1.95") +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[name] +
+      '<ellipse cx="8.6" cy="5.4" rx="5.2" ry="1.7" fill="#ffffff" stroke="none" opacity=".20" transform="rotate(-18 8.6 5.4)"/></svg></span>';
+  }
+  function convertText(node){
+    const text = node.nodeValue;
+    if (!text || !RE.test(text)) { RE.lastIndex = 0; return; }
+    RE.lastIndex = 0;
+    const parent = node.parentElement;
+    if (!parent || parent.closest(SKIP)) return;
+    /* Keep captions / user-written lines intact: only convert when the emoji
+       leads the label or stands alone as an icon, not mid-sentence prose. */
+    const trimmed = text.trim();
+    const lead = KEYS.find(k => trimmed.startsWith(k));
+    const alone = KEYS.includes(trimmed);
+    const trail = KEYS.find(k => trimmed.endsWith(k));
+    const shortUi = trimmed.length <= 42 && parent.closest("button,h2,h3,h4,li,.chip,.badge,#toast,.toast,.set-row,.drawer-head,strong,small,label");
+    if (!lead && !alone && !trail && !shortUi) return;
+    const tpl = document.createElement("template");
+    tpl.innerHTML = text.replace(RE, m => svgFor(MAP[m]));
+    node.replaceWith(tpl.content);
+  }
+  function scan(root){
+    if (!root || root.nodeType !== 1) return;
+    if (root.closest && root.closest(SKIP)) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(convertText);
+  }
+  let queued = false;
+  function queueScan(){
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => { queued = false; scan(document.body); });
+  }
+  scan(document.body);
+  new MutationObserver(muts => {
+    for (const m of muts) {
+      if (m.type === "characterData") { convertText(m.target); }
+      else if (m.addedNodes.length) { queueScan(); break; }
+    }
+  }).observe(document.body, { childList:true, subtree:true, characterData:true });
+  window.kwiktokPremiumIcon = svgFor;
+  console.info("KwikTok v100 — premium realistic SVG icons everywhere: platinum settings gear, real envelope, no basic cartoon UI icons; user emoji/gifts untouched.");
+})();

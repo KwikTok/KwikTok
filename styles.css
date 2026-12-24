@@ -1228,3 +1228,47 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 #shareProfileSheet .sp-out{background:linear-gradient(135deg,#800020,#5c0017)}
 #shareProfileSheet [role="status"]{margin:4px 0 0;font-size:12px;color:#9a9ab0;overflow-wrap:anywhere}
 @media (max-height:640px){#shareProfileSheet img.qr{width:min(42vw,140px)}#shareProfileSheet .share-logo{width:104px}}
+
+/* ===== v100 premium realistic icons ===== */
+.pk-ico{display:inline-flex;align-items:center;justify-content:center;width:1.22em;height:1.22em;vertical-align:-.24em;flex:0 0 auto;pointer-events:none}
+.pk-ico svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 5px currentColor)}
+.pk-mail{color:#7dd3fc}.pk-gear{color:#e5e7eb}.pk-bell{color:#fbbf24}.pk-heart{color:#fe2c55}
+.pk-comment{color:#f8fafc}.pk-bookmark{color:#facc15}.pk-share{color:#f8fafc}.pk-flag{color:#fb7185}
+.pk-eye{color:#a5f3fc}.pk-music{color:#25f4ee}.pk-volume,.pk-mute{color:#f8fafc}.pk-mic{color:#fda4af}
+.pk-camera,.pk-video,.pk-image{color:#e0f2fe}.pk-gift{color:#f472b6}.pk-coin{color:#ffd60a}
+.pk-diamond{color:#67e8f9}.pk-crown{color:#fbbf24}.pk-shield{color:#34d399}.pk-lock,.pk-key{color:#fbbf24}
+.pk-people,.pk-user{color:#c4b5fd}.pk-phone{color:#4ade80}.pk-search{color:#f8fafc}.pk-fire{color:#fb923c}
+.pk-sparkles{color:#f0abfc}.pk-star{color:#fde047}.pk-check,.pk-checkCircle{color:#4ade80}.pk-x,.pk-ban{color:#fb7185}
+.pk-plus{color:#f8fafc}.pk-download,.pk-upload,.pk-link{color:#7dd3fc}.pk-wallet,.pk-card,.pk-bank{color:#fbbf24}
+.pk-shop,.pk-cart,.pk-box,.pk-tag{color:#fda4af}.pk-chart{color:#34d399}.pk-rocket{color:#fca5a5}
+.pk-trophy{color:#fde047}.pk-megaphone{color:#fda4af}.pk-globe{color:#7dd3fc}.pk-clock{color:#e5e7eb}
+.pk-trash{color:#fb7185}.pk-edit{color:#fecdd3}.pk-scissors{color:#e5e7eb}.pk-refresh{color:#7dd3fc}
+.pk-play,.pk-pause{color:#f8fafc}.pk-live{color:#fe2c55}.pk-home{color:#f8fafc}.pk-tools{color:#d1d5db}
+.pk-support{color:#fb7185}.pk-ticket{color:#fbbf24}.pk-doc,.pk-save,.pk-film{color:#bfdbfe}
+.pk-palette{color:#f0abfc}.pk-headphones{color:#c4b5fd}.pk-tv,.pk-phoneDevice,.pk-building{color:#dbeafe}
+.pk-target{color:#fb7185}.pk-warn{color:#fbbf24}.pk-repost,.pk-reply{color:#4ade80}.pk-pin{color:#fb7185}
+.pk-smile{color:#fde047}.pk-flower{color:#f472b6}.pk-hand{color:#fcd9b8}.pk-swords{color:#e5e7eb}
+.pk-receipt{color:#e5e7eb}.pk-idcard{color:#7dd3fc}.pk-ai{color:#a5f3fc}
+/* profile top: real envelope + platinum gear in glass platinum buttons */
+#profileView .profile-top-actions .pk-top-btn{width:48px;height:48px;min-width:48px;min-height:48px;padding:7px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,rgba(0,0,0,.35));border:1px solid rgba(229,231,235,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 14px rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.5);backdrop-filter:blur(10px)}
+#profileView .profile-top-actions .pk-top-btn:active{transform:scale(.95)}
+.pk-hero-ico{width:34px;height:34px;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+@media (max-width:380px){#profileView .profile-top-actions .pk-top-btn{width:44px;height:44px;min-width:44px;min-height:44px}}
+/* existing inline SVGs get the same premium finish */
+#bottomNav .nav-ico svg,.cam-tool svg,.live-setup-tool svg,.ptab svg,.top-icon svg,.tab-live svg,.cmt-ico svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) drop-shadow(0 0 4px rgba(255,255,255,.25))}
+#bottomNav button.active .nav-ico svg{color:#fe2c55;filter:drop-shadow(0 0 7px rgba(254,44,85,.8))}
+.top-icon{color:#fbbf24}
+.action .icon{display:grid;place-items:center}
+.action .icon .pk-ico{width:27px;height:27px}
+.like-btn.liked .pk-heart{color:#fe2c55;filter:drop-shadow(0 0 9px rgba(254,44,85,.9))}
+.save-btn.liked .pk-bookmark{color:#ffd60a}
+.live-tool-emoji{display:inline-flex}.live-tool-emoji .pk-ico{width:30px;height:30px}
+.effect-circle .pk-ico{width:24px;height:24px}
+.cam-gallery .pk-ico{width:26px;height:26px}
+.share-grid button .pk-ico{width:30px;height:30px}
+#shareProfileBtn .pk-ico{width:22px;height:22px}
+h2 .pk-ico,h3 .pk-ico{margin-right:.18em}
+.set-row .pk-ico,.chip .pk-ico{margin-right:.3em}
+.diamond-chip .pk-ico{width:14px;height:14px;vertical-align:-.18em}
+#liveRoseBtn .pk-ico,#giftBtn .pk-ico,#guestsBtn .pk-ico,#liveEmojiBtn .pk-ico,#liveShareBtn .pk-ico{width:26px;height:26px}
+.heart-pop .pk-ico,.tap-heart .pk-ico{width:1em;height:1em}

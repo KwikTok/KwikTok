@@ -5398,3 +5398,237 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   }
   console.info("KwikTok v44 — Settings top exact TikTok screenshot, KwikTok Minis playable.");
 })();
+
+/* ===== v45 Founder/Staff Settings + Verification Review + private ID docs =====
+   Founder Controls (founder), Staff Controls (staff/manager/founder),
+   Verification Review queue approve/decline — founder or staff with verify
+   permission only (backend RLS/RPC enforces). Users apply in Settings with a
+   private passport / driver's license / ID card upload (private bucket,
+   signed URLs for reviewers only, never public). Approval = eligibility
+   only; Blue-K badge still opens at 5,000 followers for everybody. */
+(function v45(){
+  const adminView = $("#adminView"), settingsView = $("#settingsView");
+  if (!adminView || !settingsView || adminView.dataset.v45) return;
+  adminView.dataset.v45 = "1";
+  const canVerify = () => myStaff?.role === "founder" || !!myStaff?.permissions?.verify;
+  const isFounder45 = () => myStaff?.role === "founder";
+  const DOC_LABEL = { passport: "🛂 Passport", drivers_license: "🪪 Driver's license", id_card: "🪪 ID card" };
+
+  /* --- Settings rows: Founder Controls / Staff Controls / Verification Review --- */
+  const adminUl = $("#settingsAdmin")?.closest("ul");
+  const mkRow = (id, label, keywords) => {
+    const li = document.createElement("li");
+    li.dataset.keywords = keywords; li.hidden = true; li.id = id + "Li";
+    li.innerHTML = `<button class="set-row" id="${id}" type="button">${label} <span class="chev">›</span></button>`;
+    adminUl?.appendChild(li); return li;
+  };
+  const founderLi = mkRow("founderControlsBtn", "👑 Founder Controls", "founder controls admin staff verification");
+  const staffLi = mkRow("staffControlsBtn", "🛡️ Staff Controls", "staff controls support verification");
+  const reviewLi = mkRow("verificationReviewBtn", "✅ Verification Review", "verification review approve decline identity passport");
+
+  /* --- Apply for verification (Settings → Account, under Verification tiers) --- */
+  const tiersLi = [...settingsView.querySelectorAll("li")].find(li => li.textContent.includes("Verification tiers"));
+  const applyLi = document.createElement("li");
+  applyLi.dataset.keywords = "apply verification verified blue k passport id license";
+  applyLi.innerHTML = `
+    <button class="set-row" id="applyVerificationBtn" type="button">✅ Apply for verification <span class="chev">›</span></button>
+    <div id="applyVerificationBox" hidden>
+      <p class="muted small" id="applyVerificationStatus">Founder/Staff review your application.
+        Approval means you are eligible — the Blue-K badge still opens at 5,000 followers.</p>
+      <label>Account type <select id="applyVerifType">
+        <option>Creator</option><option>Artist</option><option>Business</option><option>Personal</option></select></label>
+      <label>Why should you be verified? <textarea id="applyVerifReason" rows="3" maxlength="1000"
+        placeholder="Tell us who you are and what you create"></textarea></label>
+      <label>Links (music, brand, store, press) <input id="applyVerifLinks" type="text" maxlength="1000"
+        placeholder="https://…"></label>
+      <label>Identity document <select id="applyVerifDocType">
+        <option value="passport">🛂 Passport</option>
+        <option value="drivers_license">🪪 Driver's license</option>
+        <option value="id_card">🪪 ID card</option></select></label>
+      <label>Upload document (photo or PDF, private)
+        <input id="applyVerifDoc" type="file" accept="image/*,.pdf"></label>
+      <p class="muted small">🔒 Your document is stored privately. Only the Founder and Staff
+        with verify permission can view it for review — it is never public.</p>
+      <button id="applyVerifSubmit" class="primary" type="button">Submit application</button>
+    </div>`;
+  tiersLi?.after(applyLi);
+  $("#applyVerificationBtn").addEventListener("click", () => {
+    const box = $("#applyVerificationBox"); box.hidden = !box.hidden;
+    if (!box.hidden) loadMyApplication();
+  });
+  async function loadMyApplication() {
+    const st = $("#applyVerificationStatus"); if (!st) return;
+    if (!authUser || !kwiktokSupabase) { st.textContent = "Sign in first, then apply for verification."; return; }
+    try {
+      const { data, error } = await kwiktokSupabase.from("verification_applications")
+        .select("status,review_note,created_at").eq("user_id", authUser.id)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      if (!data) return;
+      st.textContent = data.status === "pending" ? "⏳ Application pending — Founder/Staff will review it."
+        : data.status === "approved" ? "✅ Approved — you are verification eligible. Blue-K badge opens at 5,000 followers."
+        : "❌ Declined" + (data.review_note ? ": " + data.review_note : "") + " — you can apply again below.";
+      $("#applyVerifSubmit").disabled = data.status !== "declined";
+    } catch { /* backend update may still be needed; form stays usable */ }
+  }
+  $("#applyVerifSubmit").addEventListener("click", async () => {
+    if (!authUser || !kwiktokSupabase) { requireSignIn(() => {}); return; }
+    const file = $("#applyVerifDoc").files?.[0];
+    if (!file) { toast("Upload your passport, driver's license, or ID card first."); return; }
+    if (file.size > 10 * 1024 * 1024) { toast("Document too large — 10 MB max."); return; }
+    const btn = $("#applyVerifSubmit"); btn.disabled = true; btn.textContent = "Uploading privately…";
+    const safe = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-80);
+    const path = authUser.id + "/" + Date.now() + "-" + safe;
+    try {
+      const up = await kwiktokSupabase.storage.from("verification-docs")
+        .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+      if (up.error) throw up.error;
+      const { data, error } = await kwiktokSupabase.rpc("apply_verification", {
+        p_account_type: $("#applyVerifType").value,
+        p_reason: $("#applyVerifReason").value.trim(),
+        p_links: $("#applyVerifLinks").value.trim(),
+        p_document_type: $("#applyVerifDocType").value,
+        p_document_path: path });
+      if (error) { await kwiktokSupabase.storage.from("verification-docs").remove([path]).catch(() => {}); throw error; }
+      toast(data?.status === "approved" ? "✅ Already approved — Blue-K at 5,000 followers."
+        : "⏳ Application sent — pending Founder/Staff review.");
+      loadMyApplication();
+    } catch (e) {
+      toast("Could not apply yet: " + (e.message || e) + " (verification database update may still be needed)");
+    } finally { btn.disabled = false; btn.textContent = "Submit application"; }
+  });
+
+  /* --- Admin: Founder Controls / Staff Controls / Verification Review queue --- */
+  const panel = document.createElement("div"); panel.id = "v45Panel";
+  panel.innerHTML = `
+    <div id="founderControls" hidden>
+      <h3>👑 Founder Controls</h3>
+      <p class="muted small">Announcements, staff access and verification decisions — Founder only.</p>
+      <button class="chip" id="fcAnnouncement" type="button">📣 Announcement</button>
+      <button class="chip" id="fcStaff" type="button">🛡️ Staff manager</button>
+      <button class="chip" id="fcReview" type="button">✅ Verification Review</button>
+    </div>
+    <div id="staffControls" hidden>
+      <h3>🛡️ Staff Controls</h3>
+      <p class="muted small">Support and verification review only — staff cannot change the app, data or settings.</p>
+      <button class="chip" id="scSupport" type="button">🎧 Support Inbox</button>
+      <button class="chip" id="scReview" type="button">✅ Verification Review</button>
+    </div>
+    <div id="verificationReview" hidden>
+      <h3>✅ Verification Review</h3>
+      <p class="muted small">Approve = verification eligible. Blue-K badge still opens at 5,000 followers — nobody is verified under 5,000.
+        ID documents are private; view opens a short-lived private link.</p>
+      <button class="chip" id="verifRefresh" type="button">↻ Refresh queue</button>
+      <label>Show <select id="verifFilter"><option value="pending">Pending</option>
+        <option value="all">All</option><option value="approved">Approved</option>
+        <option value="declined">Declined</option></select></label>
+      <div id="verifQueue"></div>
+    </div>`;
+  adminView.insertBefore(panel, $("#staffManager") || null);
+  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  $("#fcAnnouncement").addEventListener("click", () => { $("#adminAnnouncement")?.focus(); scrollTo("adminAnnouncement"); });
+  $("#fcStaff").addEventListener("click", () => scrollTo("staffManager"));
+  $("#fcReview").addEventListener("click", () => scrollTo("verificationReview"));
+  $("#scReview").addEventListener("click", () => scrollTo("verificationReview"));
+  $("#scSupport").addEventListener("click", () => openSupport());
+  $("#verifRefresh").addEventListener("click", loadQueue);
+  $("#verifFilter").addEventListener("change", loadQueue);
+
+  function gateAdmin() {
+    const founder = isFounder45();
+    // Non-founder staff see Staff Controls + queue only, never owner tools.
+    [$("#adminAnnouncement")?.closest("label"), $("#adminPublishAnnouncement"),
+     $("#staffManager")].forEach(el => { if (el) el.hidden = !founder; });
+    adminView.querySelectorAll("h3").forEach(h => {
+      if (["Reports", "Videos"].includes(h.textContent.trim())) h.hidden = !founder; });
+    ["#reportList", "#adminVideoList"].forEach(s => { const el = $(s); if (el) el.hidden = !founder; });
+    $("#founderControls").hidden = !founder;
+    $("#staffControls").hidden = !myStaff || founder;
+    $("#verificationReview").hidden = !canVerify();
+  }
+  function openControls() {
+    if (!myStaff) { toast("Founder/Staff only."); return; }
+    gateAdmin(); showView("admin");
+    if (canVerify()) loadQueue();
+  }
+  $("#founderControlsBtn").addEventListener("click", openControls);
+  $("#staffControlsBtn").addEventListener("click", openControls);
+  $("#verificationReviewBtn").addEventListener("click", openControls);
+  // Staff with verify permission reach the queue from Admin panel too.
+  $("#settingsAdmin")?.addEventListener("click", (e) => {
+    if (myStaff && !isFounder45() && canVerify()) { e.stopImmediatePropagation(); openControls(); }
+  }, true);
+
+  async function loadQueue() {
+    const box = $("#verifQueue"); if (!box || !canVerify()) return;
+    box.innerHTML = '<p class="muted">Loading applications…</p>';
+    try {
+      let q = kwiktokSupabase.from("verification_applications").select("*")
+        .order("created_at", { ascending: false }).limit(100);
+      const f = $("#verifFilter").value;
+      if (f !== "all") q = q.eq("status", f);
+      const { data, error } = await q; if (error) throw error;
+      box.innerHTML = data?.length ? "" : '<p class="muted">No applications here. 🎉</p>';
+      (data || []).forEach(app => box.appendChild(appCard(app)));
+    } catch (e) {
+      box.innerHTML = '<p class="muted">Queue loads after the verification database update. (' +
+        escapeHtml(e.message || e) + ")</p>";
+    }
+  }
+  function appCard(app) {
+    const card = document.createElement("div"); card.className = "card";
+    const when = app.created_at ? new Date(app.created_at).toLocaleDateString() : "";
+    card.innerHTML = `
+      <strong>${escapeHtml(app.display_name || app.username || "User")}</strong>
+      <span class="muted">@${escapeHtml(app.username || "")} · ${escapeHtml(app.account_type || "")} ·
+        ${app.follower_count ?? 0} followers · ${when}</span>
+      <p class="muted small">${escapeHtml(app.email || "")}</p>
+      ${app.reason ? `<p>${escapeHtml(app.reason)}</p>` : ""}
+      ${app.links ? `<p class="muted small">${escapeHtml(app.links)}</p>` : ""}
+      <p><strong>${app.status === "pending" ? "⏳ Pending" : app.status === "approved" ? "✅ Approved (eligible)" : "❌ Declined"}</strong>
+      ${app.reviewer_email ? `<span class="muted small"> by ${escapeHtml(app.reviewer_email)}</span>` : ""}
+      ${app.review_note ? `<span class="muted small"> — ${escapeHtml(app.review_note)}</span>` : ""}</p>`;
+    if (app.document_path) {
+      const view = document.createElement("button"); view.className = "chip"; view.type = "button";
+      view.textContent = "🔒 View " + (DOC_LABEL[app.document_type] || "ID document");
+      view.addEventListener("click", async () => {
+        const { data, error } = await kwiktokSupabase.storage.from("verification-docs")
+          .createSignedUrl(app.document_path, 300);
+        if (error || !data?.signedUrl) { toast("Could not open document: " + (error?.message || "no link")); return; }
+        window.open(data.signedUrl, "_blank", "noopener");
+      });
+      card.appendChild(view);
+    }
+    if (app.status === "pending") {
+      const note = document.createElement("input");
+      note.type = "text"; note.placeholder = "Review note (optional)"; note.maxLength = 1000;
+      card.appendChild(note);
+      [["approved", "✅ Approve eligibility"], ["declined", "❌ Decline"]].forEach(([decision, label]) => {
+        const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = label;
+        b.addEventListener("click", async () => {
+          if (!confirm(label + " for @" + (app.username || "user") + "?" +
+            (decision === "approved" ? "\nBlue-K badge still opens at 5,000 followers." : ""))) return;
+          b.disabled = true;
+          try {
+            const { error } = await kwiktokSupabase.rpc("review_verification",
+              { p_id: app.id, p_decision: decision, p_note: note.value.trim() });
+            if (error) throw error;
+            toast(decision === "approved" ? "✅ Approved — eligible, Blue-K at 5,000." : "❌ Declined.");
+            loadQueue();
+          } catch (e) { toast("Review failed: " + (e.message || e)); b.disabled = false; }
+        });
+        card.appendChild(b);
+      });
+    }
+    return card;
+  }
+
+  /* Visibility follows sign-in/staff load; search still filters rows. */
+  function syncRows() {
+    founderLi.hidden = !isFounder45();
+    staffLi.hidden = !myStaff || isFounder45();
+    reviewLi.hidden = !canVerify();
+  }
+  syncRows(); setInterval(syncRows, 2000);
+  console.info("KwikTok v45 — Founder/Staff Controls, Verification Review approve/decline, private ID documents.");
+})();

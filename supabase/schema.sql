@@ -706,3 +706,106 @@ drop trigger if exists notify_message on public.messages;
 create trigger notify_message after insert on public.messages for each row execute function public.notify_event();
 drop trigger if exists notify_repost on public.reposts;
 create trigger notify_repost after insert on public.reposts for each row execute function public.notify_event();
+
+
+-- ===== v45 founder/staff verification review + private ID documents (run in SQL editor; additive, no data deleted) =====
+-- Davincci rule: approval = verification eligibility only. Blue-K badge still
+-- opens at 5,000 followers for everybody; nothing here grants the badge early.
+create table if not exists public.verification_applications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  email text, username text, display_name text,
+  account_type text not null default 'Creator' check (account_type in ('Personal','Creator','Artist','Business')),
+  reason text not null default '', links text not null default '',
+  follower_count integer not null default 0,
+  document_type text check (document_type in ('passport','drivers_license','id_card')),
+  document_path text,
+  status text not null default 'pending' check (status in ('pending','approved','declined')),
+  reviewer_email text, review_note text, reviewed_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+alter table public.verification_applications add column if not exists document_type text;
+alter table public.verification_applications add column if not exists document_path text;
+create unique index if not exists verification_one_pending
+  on public.verification_applications(user_id) where status='pending';
+create index if not exists verification_status_idx
+  on public.verification_applications(status, created_at desc);
+alter table public.verification_applications enable row level security;
+drop policy if exists "verification read own or reviewer" on public.verification_applications;
+create policy "verification read own or reviewer" on public.verification_applications
+  for select to authenticated using (auth.uid()=user_id or public.can_verify());
+-- No direct insert/update/delete: RPCs below only (apply + review).
+revoke insert,update,delete on public.verification_applications from anon,authenticated;
+
+-- Private ID documents: passport / driver's license / ID card. Never public.
+insert into storage.buckets (id,name,public) values ('verification-docs','verification-docs',false)
+on conflict (id) do update set public=false;
+drop policy if exists "verification docs upload own" on storage.objects;
+create policy "verification docs upload own" on storage.objects for insert to authenticated
+  with check (bucket_id='verification-docs'
+    and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "verification docs read own or reviewer" on storage.objects;
+create policy "verification docs read own or reviewer" on storage.objects for select to authenticated
+  using (bucket_id='verification-docs' and (
+    (storage.foldername(name))[1]=auth.uid()::text or public.can_verify()));
+drop policy if exists "verification docs delete own" on storage.objects;
+create policy "verification docs delete own" on storage.objects for delete to authenticated
+  using (bucket_id='verification-docs'
+    and (storage.foldername(name))[1]=auth.uid()::text);
+-- No public/anon policy on verification-docs: documents are never public.
+-- Reviewers view via short-lived signed URLs only.
+
+create or replace function public.apply_verification(
+  p_account_type text, p_reason text, p_links text,
+  p_document_type text, p_document_path text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_uid uuid := auth.uid(); v_existing public.verification_applications;
+  v_profile public.profiles; v_followers integer; v_id uuid;
+begin
+  if v_uid is null then raise exception 'sign in required'; end if;
+  if p_account_type not in ('Personal','Creator','Artist','Business') then
+    raise exception 'bad account type'; end if;
+  if p_document_type not in ('passport','drivers_license','id_card') then
+    raise exception 'choose passport, driver''s license, or ID card'; end if;
+  if p_document_path is null or split_part(p_document_path,'/',1) <> v_uid::text then
+    raise exception 'document must be uploaded to your private folder'; end if;
+  select * into v_existing from public.verification_applications
+    where user_id=v_uid and status in ('pending','approved')
+    order by created_at desc limit 1;
+  if found then
+    return jsonb_build_object('ok',true,'id',v_existing.id,'status',v_existing.status,
+      'note','existing application'); end if;
+  select * into v_profile from public.profiles where id=v_uid;
+  select count(*) into v_followers from public.follows where following_id=v_uid;
+  insert into public.verification_applications
+    (user_id,email,username,display_name,account_type,reason,links,follower_count,
+     document_type,document_path)
+  values (v_uid, auth.jwt()->>'email', v_profile.username, v_profile.display_name,
+    p_account_type, left(coalesce(p_reason,''),1000), left(coalesce(p_links,''),1000),
+    v_followers, p_document_type, p_document_path)
+  returning id into v_id;
+  return jsonb_build_object('ok',true,'id',v_id,'status','pending');
+end $$;
+
+create or replace function public.review_verification(
+  p_id uuid, p_decision text, p_note text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_app public.verification_applications;
+begin
+  if not public.can_verify() then raise exception 'verify permission required'; end if;
+  if p_decision not in ('approved','declined') then raise exception 'bad decision'; end if;
+  update public.verification_applications
+    set status=p_decision, reviewer_email=lower(auth.jwt()->>'email'),
+        review_note=left(coalesce(p_note,''),1000), reviewed_at=now(), updated_at=now()
+    where id=p_id and status='pending' returning * into v_app;
+  if not found then raise exception 'application not pending'; end if;
+  insert into public.notifications (user_id, kind, body)
+  values (v_app.user_id, 'system',
+    case when p_decision='approved'
+      then '✅ Verification approved — you are eligible. Blue-K badge opens at 5,000 followers.'
+      else 'Verification application declined. You can apply again from Settings.' end);
+  return jsonb_build_object('ok',true,'id',v_app.id,'status',v_app.status);
+end $$;
+revoke execute on function public.apply_verification(text,text,text,text,text) from anon;
+revoke execute on function public.review_verification(uuid,text,text) from anon;
+grant execute on function public.apply_verification(text,text,text,text,text) to authenticated;
+grant execute on function public.review_verification(uuid,text,text) to authenticated;

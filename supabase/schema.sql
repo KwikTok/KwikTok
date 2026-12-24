@@ -970,3 +970,33 @@ end $$;
 drop trigger if exists notify_live_agent on public.support_tickets;
 create trigger notify_live_agent after insert on public.support_tickets
   for each row execute function public.notify_live_agent();
+
+-- ===== v66 For You real counts (additive, no data deleted) =====
+-- Share counts: one row per completed share; record_share() lets guests
+-- and signed-in users record a share without exposing other rows' owners.
+create table if not exists public.video_shares (
+  id uuid primary key default gen_random_uuid(),
+  video_id uuid not null references public.videos(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.video_shares enable row level security;
+drop policy if exists "video shares public read" on public.video_shares;
+create policy "video shares public read" on public.video_shares
+  for select using (true);
+create index if not exists video_shares_video_idx on public.video_shares(video_id);
+create or replace function public.record_share(p_video_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.video_shares (video_id, user_id) values (p_video_id, auth.uid());
+end $$;
+revoke all on function public.record_share(uuid) from public;
+grant execute on function public.record_share(uuid) to anon, authenticated;
+-- Save counts: totals only (saved_videos rows stay private to their owner).
+create or replace function public.video_save_counts()
+returns table (video_id uuid, saves bigint)
+language sql security definer set search_path = public as $$
+  select video_id, count(*) from public.saved_videos group by video_id
+$$;
+revoke all on function public.video_save_counts() from public;
+grant execute on function public.video_save_counts() to anon, authenticated;

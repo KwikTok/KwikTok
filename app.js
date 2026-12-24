@@ -6843,3 +6843,196 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
 })();
 console.info("KwikTok v64 — LIVE banner removed.");
 console.info("KwikTok v65 — LIVE Settings exact: About me, noise suppression, stability, market, moderators, gifts, guardian, ranking, recordings, client acquisition, AI summaries, 18+, AI disclosure, cover.");
+
+/* ===== v66 For You exact screenshot + correction: rail LEFT =====
+   Top: LIVE STEM Community Following For You (Local/Shop/Trending/Discover
+   scroll after) + search. Rail LEFT: live red-ring profile, heart, comment,
+   save, share — real counts — spinning music disc. Caption aligned beside
+   rail. Bottom: Home Friends + Inbox Profile. Repost/report live in the
+   share sheet so the rail stays clean/orderly. */
+(function v66() {
+  const SVG = {
+    heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.5 5.1 3.8 6.6L5 22l4.3-2.1c.9.2 1.8.3 2.7.3 5.5 0 10-3.9 10-8.7S17.5 3 12 3z"/><circle cx="8" cy="11.5" r="1.4" fill="#000"/><circle cx="12" cy="11.5" r="1.4" fill="#000"/><circle cx="16" cy="11.5" r="1.4" fill="#000"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.6L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 5.5V3l8 7-8 7v-2.6C7 14.4 4 16.6 2.5 20 2.8 13.5 6 8.6 13 5.5z"/></svg>'
+  };
+  const fmt = (n) => { n = Number(n) || 0;
+    return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n.toLocaleString("en-US"); };
+  let commentCounts = {}, saveCounts = {}, shareCounts = {}, liveHosts = new Set();
+  let myShares = store.get("myShares", {});
+  const commentCount = (v) => Math.max(commentCounts[v.id] || 0, (comments[v.id] || []).length);
+  const saveCount = (v) => Math.max(saveCounts[v.id] || 0, savedVideos.has(v.id) ? 1 : 0);
+  const shareCount = (v) => Math.max(shareCounts[v.id] || 0, myShares[v.id] || 0);
+
+  async function loadCounts() {
+    if (!kwiktokSupabase) return;
+    try {
+      const { data } = await kwiktokSupabase.from("comments").select("video_id")
+        .eq("status", "published").limit(2000);
+      commentCounts = {}; (data || []).forEach((r) =>
+        commentCounts[r.video_id] = (commentCounts[r.video_id] || 0) + 1);
+    } catch {}
+    try {
+      const { data, error } = await kwiktokSupabase.rpc("video_save_counts");
+      if (!error && data) { saveCounts = {};
+        data.forEach((r) => saveCounts[r.video_id] = Number(r.saves) || 0); }
+    } catch {}
+    try {
+      const { data, error } = await kwiktokSupabase.from("video_shares")
+        .select("video_id").limit(2000);
+      if (!error && data) { shareCounts = {};
+        data.forEach((r) => shareCounts[r.video_id] = (shareCounts[r.video_id] || 0) + 1); }
+    } catch {}
+    paintCounts();
+  }
+  async function loadLiveHosts() {
+    if (!kwiktokSupabase) return;
+    try {
+      const since = new Date(Date.now() - 120000).toISOString();
+      const { data, error } = await kwiktokSupabase.from("live_sessions")
+        .select("host_id").is("ended_at", null).gte("last_seen", since);
+      if (error) return;
+      liveHosts = new Set((data || []).map((r) => r.host_id));
+      paintLive();
+    } catch {}
+  }
+  function paintCounts() {
+    document.querySelectorAll("#feed .card").forEach((card) => {
+      const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+      if (!v) return;
+      const set = (sel, n) => { const c = card.querySelector(sel + " .count");
+        if (c) c.textContent = fmt(n); };
+      set(".like-btn", likeCount(v)); set(".comment-btn", commentCount(v));
+      set(".save-btn", saveCount(v)); set(".share-btn", shareCount(v));
+    });
+  }
+  function paintLive() {
+    document.querySelectorAll("#feed .card").forEach((card) => {
+      const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+      const av = card.querySelector(".creator-avatar");
+      if (!v || !av) return;
+      const live = !!(v.authorId && liveHosts.has(v.authorId));
+      av.classList.toggle("is-live", live);
+      av.querySelector(".live-pill")?.remove();
+      av.querySelector(".follow-plus")?.remove();
+      if (live) { const p = document.createElement("span");
+        p.className = "live-pill"; p.textContent = "LIVE"; av.appendChild(p);
+        av.setAttribute("aria-label", "@" + v.author + " is LIVE — tap to watch");
+      } else if (!follows.has(v.author)) { const p = document.createElement("span");
+        p.className = "follow-plus"; p.textContent = "+"; av.appendChild(p); }
+      av.onclick = (e) => { e.stopPropagation();
+        if (live) showView("liveCenter"); else openCreatorProfile(v); };
+    });
+  }
+
+  const STEM_RE = /stem|science|math|tech|engineer|code|coding|computer|physics|chemistry|biology|space|robot|ai\b|learn|school|education/i;
+  const renderFeedV65 = renderFeed;
+  renderFeed = function() {
+    const tab = feedTab;
+    if (tab === "stem") feedTab = "forYou";
+    renderFeedV65();
+    feedTab = tab;
+    if (tab === "stem") {
+      let kept = 0;
+      document.querySelectorAll("#feed .card").forEach((card) => {
+        const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+        const hit = v && STEM_RE.test((v.caption || "") + " " + (v.soundName || ""));
+        if (hit) kept++; else card.remove();
+      });
+      if (!kept) $("#feed").innerHTML =
+        '<div class="empty-feed"><h2>STEM</h2><p>No STEM videos yet — post science, tech, math or coding and it lands here.</p></div>';
+      observeCards();
+    }
+    document.querySelectorAll("#feed .card").forEach((card) => {
+      const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+      const actions = card.querySelector(".actions");
+      if (!v || !actions) return;
+      actions.querySelector(".repost-btn")?.remove();
+      actions.querySelector(".report-btn")?.remove();
+      const swap = (sel, svg) => { const b = actions.querySelector(sel);
+        if (!b) return null;
+        const icon = b.querySelector(".icon"); if (icon) icon.innerHTML = svg;
+        let c = b.querySelector(".count");
+        if (!c) { const last = b.querySelector("span:last-child");
+          if (last) { last.className = "count"; c = last; } }
+        return b; };
+      swap(".like-btn", SVG.heart); swap(".comment-btn", SVG.comment);
+      swap(".save-btn", SVG.save); swap(".share-btn", SVG.share);
+      // spinning music disc at the bottom of the rail
+      if (!actions.querySelector(".music-disc")) {
+        const disc = document.createElement("button");
+        disc.type = "button"; disc.className = "music-disc";
+        disc.setAttribute("aria-label", "Sound: " + (v.soundName || "Original sound"));
+        disc.title = v.soundName || ("Original sound · @" + v.author);
+        if (v.avatarUrl && /^https:\/\//.test(v.avatarUrl))
+          disc.style.backgroundImage = `url("${v.avatarUrl.replace(/"/g, "%22")}")`;
+        else disc.textContent = "♪";
+        disc.addEventListener("click", (e) => { e.stopPropagation();
+          if (typeof openSoundProfile === "function") openSoundProfile(v); });
+        actions.appendChild(disc);
+        const video = card.querySelector("video");
+        if (video) { const sync = () =>
+            disc.classList.toggle("paused", video.paused);
+          video.addEventListener("play", sync);
+          video.addEventListener("pause", sync); sync(); }
+      }
+      // caption: display name like the screenshot, sound line with ♪
+      const name = card.querySelector(".author-name");
+      if (name) name.textContent = v.name || v.author;
+      const sound = card.querySelector(".sound-line");
+      if (sound) sound.textContent = "♪ " + (v.soundName || ("Original sound · @" + v.author));
+    });
+    paintCounts(); paintLive();
+  };
+
+  // STEM tab + exact top order behaviour
+  $("#tabStem")?.addEventListener("click", () => {
+    feedTab = "stem";
+    document.querySelectorAll("#topbar .tab").forEach((x) =>
+      x.classList.toggle("active", x.id === "tabStem"));
+    showView("feed"); renderFeed();
+  });
+
+  // Friends bottom tab highlights itself (people view)
+  const showViewV65 = showView;
+  showView = function(name) {
+    showViewV65(name);
+    if (name === "people") document.querySelectorAll("#bottomNav button")
+      .forEach((b) => b.classList.toggle("active", b.dataset.view === "people"));
+    if (name === "feed") { loadCounts(); loadLiveHosts(); }
+  };
+
+  // Real share count: every completed share action records one share
+  document.querySelectorAll("[data-share]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const kind = b.dataset.share;
+      if (!["copy", "whatsapp", "x", "facebook"].includes(kind) || !shareVideo) return;
+      const id = shareVideo.id;
+      myShares[id] = (myShares[id] || 0) + 1; store.set("myShares", myShares);
+      shareCounts[id] = Math.max(shareCounts[id] || 0, myShares[id]);
+      paintCounts();
+      if (kwiktokSupabase && isUuid(id))
+        kwiktokSupabase.rpc("record_share", { p_video_id: id }).then(() => {}, () => {});
+    }));
+  // Repost moved into the share sheet (rail stays exact/orderly)
+  const sheet = $("#shareSheet");
+  if (sheet && !sheet.querySelector('[data-share="repost"]')) {
+    const rb = document.createElement("button");
+    rb.type = "button"; rb.dataset.share = "repost";
+    rb.innerHTML = "🔁<span>Repost</span>";
+    (sheet.querySelector(".share-grid") || sheet).appendChild(rb);
+    rb.addEventListener("click", () => { sheet.hidden = true;
+      if (shareVideo) requireSignIn(() => toggleRepost(shareVideo, null)); });
+  }
+  // Save/like/comment taps repaint real counts right away
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#feed .save-btn, #feed .like-btn"))
+      setTimeout(() => { paintCounts(); loadCounts(); }, 350);
+  });
+
+  loadCounts(); loadLiveHosts();
+  setInterval(loadLiveHosts, 60000);
+  if (!$("#feed").hidden) renderFeed();
+})();
+console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For You, rail LEFT with live profile + real counts + spinning disc, Home Friends + Inbox Profile.");

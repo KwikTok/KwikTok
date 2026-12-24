@@ -764,3 +764,46 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 .live-switch.on::after{left:24px}
 .live-mod-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
 .live-mod-row button{background:none;border:1px solid rgba(255,255,255,.25);color:#fe2c55;border-radius:999px;padding:6px 14px;cursor:pointer}
+
+/* v66 For You exact screenshot: LIVE STEM Community Following For You + search,
+   live red-ring avatar, heart/comment/save/share counts, spinning disc,
+   caption bottom-left, Home Friends + Inbox Profile. */
+#topbar{background:linear-gradient(rgba(0,0,0,.45),transparent);border-bottom:0;height:calc(54px + var(--sat));z-index:35}
+#topbar .brand,#topbar .lang-wrap,#topBellBtn{display:none}
+#topbar .tabs{justify-content:flex-start;gap:2px;padding-left:2px}
+#topbar .tab{font-size:17px;font-weight:600;color:rgba(255,255,255,.78);padding:8px 9px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#topbar .tab.active{color:#fff;font-weight:800}
+#topbar .tab.active::after{left:50%;right:auto;transform:translateX(-50%);width:30px;height:3px;background:#fff;border-radius:99px;bottom:0}
+#topbar .tab-live{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 8px 2px;line-height:1}
+#topbar .tab-live svg{width:24px;height:24px}
+#topbar .tab-live span{font-size:10px;font-weight:800;letter-spacing:.4px}
+#topSearchBtn svg{width:27px;height:27px;filter:drop-shadow(0 1px 5px rgba(0,0,0,.7))}
+#feed{padding-top:0;padding-bottom:0;height:100dvh}
+#feed .card{height:100dvh}
+#feed .card video{width:100%;height:100%;object-fit:cover}
+#feed .meta{left:12px;right:84px;bottom:calc(78px + var(--sab));z-index:3}
+#feed .meta .author{font-size:17px;font-weight:800}
+#feed .meta p{margin:5px 0;font-size:15px;line-height:1.35}
+#feed .meta .follow-btn,#feed .meta .view-count{display:none}
+#feed .sound-line{font-size:14px}
+#feed .actions{right:8px;bottom:calc(72px + var(--sab));gap:16px;z-index:3}
+#feed .action{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:0}
+#feed .action .icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+#feed .action .icon svg{width:38px;height:38px}
+#feed .action .count{font-size:13px;font-weight:700;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+#feed .like-btn.liked .icon{color:#fe2c55}
+#feed .save-btn.liked .icon{color:#f5c518}
+#feed .creator-avatar{width:52px;height:52px;border:2px solid #fff;margin-bottom:4px}
+#feed .creator-avatar.is-live{border:3px solid #fe2c55;box-shadow:0 0 0 2px rgba(254,44,85,.35)}
+#feed .creator-avatar .live-pill{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#fe2c55;color:#fff;font-size:9px;font-weight:900;letter-spacing:.5px;padding:2px 7px;border-radius:5px;line-height:1.3}
+.music-disc{width:46px;height:46px;border-radius:50%;border:9px solid #161616;background:linear-gradient(135deg,#fe2c55,#7b2ff7);background-size:cover;background-position:center;color:#fff;font-weight:900;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.6);animation:discSpin 4s linear infinite;padding:0}
+.music-disc.paused{animation-play-state:paused}
+@keyframes discSpin{to{transform:rotate(360deg)}}
+#bottomNav{height:calc(62px + var(--sab));background:#000;border-top:1px solid rgba(255,255,255,.08);z-index:35}
+#bottomNav button{font-size:11px;gap:1px;color:rgba(255,255,255,.85)}
+#bottomNav button.active{color:#fff;font-weight:800}
+#bottomNav .nav-ico svg{width:26px;height:26px;display:block}
+#bottomNav .create-plus{display:flex;align-items:center;justify-content:center;width:46px;height:32px;border-radius:9px;background:linear-gradient(90deg,#25f4ee 0 18%,#fff 18% 82%,#fe2c55 82%);color:#000;font-size:22px;font-weight:900;line-height:1}
+/* v66 correction (Davincci): action rail LEFT side, name/caption aligned with it */
+#feed .actions{left:8px;right:auto}
+#feed .meta{left:76px;right:14px}

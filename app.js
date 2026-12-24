@@ -906,7 +906,7 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
    perfectly erase skin marks. */
 let camStream = null, facing = "user", flashOn = false, timerSecs = 0;
 let speed = 1, currentFilter = "none", beauty = 0;
-let smoothLevel = Math.min(3, Math.max(0, Number(store.get("smoothLevel", 0)) || 0));
+let smoothLevel = 0; // v76: camera opens clean, no effect/Smooth until user chooses
 let recorder = null, recordedChunks = [], recordedBlob = null, recordTick = null;
 let activeVideo = null, activeCanvas = null, processedStream = null, rafId = null, lastFrameAt = 0;
 let bgState = { name: "No bg", css: "", stops: null, image: null };
@@ -949,8 +949,10 @@ function drawCover(ctx, img, dx, dy, dw, dh, filter) {
   ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh); ctx.restore();
 }
 function lookFilter() {
+  // v76: clean professional base lighting/glow always (not an effect, no label)
+  const base = "brightness(1.07) contrast(1.04) saturate(1.10)";
   const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
-  return ((currentFilter === "none" ? "" : currentFilter) + beautyCss).trim() || "none";
+  return (base + " " + (currentFilter === "none" ? "" : currentFilter) + beautyCss).trim();
 }
 function drawBackground(ctx, w, h) {
   if (!bgState.css && !bgState.image) return;
@@ -1401,7 +1403,7 @@ function renderFrame() {
 }
 function frameLoop(ts) {
   rafId = requestAnimationFrame(frameLoop);
-  if (ts - lastFrameAt < 32) return; // ~30fps, phone-friendly
+  if (ts - lastFrameAt < 15) return; // v76: ~60fps smooth preview
   lastFrameAt = ts;
   if (!document.hidden) renderFrame();
 }
@@ -1443,7 +1445,7 @@ async function startCamera(target) {
   try {
     try {
       camStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 2560 }, frameRate: { ideal: 60 } },
+        video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 }, frameRate: { ideal: 60 } },
         audio: true
       });
     } catch {
@@ -1457,7 +1459,7 @@ async function startCamera(target) {
     if (activeCanvas) {
       sizeCanvas(preview, activeCanvas);
       try {
-        processedStream = activeCanvas.captureStream(30);
+        processedStream = activeCanvas.captureStream(60); // v76 60fps
         camStream.getAudioTracks().forEach((tr) => processedStream.addTrack(tr));
         window.kwiktokProcessedStream = processedStream; // future LIVE backend sends this
       } catch { processedStream = null; }
@@ -1465,7 +1467,7 @@ async function startCamera(target) {
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frameLoop);
     const q = $("#camQuality");
     if (q && activeCanvas) q.textContent = activeCanvas.width + "×" + activeCanvas.height +
-      (activeCanvas.height >= 1440 ? " 2K" : " HD") + (smoothLevel ? " · Smooth " + smoothLevel : "");
+      (activeCanvas.height >= 1440 ? " 2K" : " HD") + " · " + Math.round(camStream?.getVideoTracks()[0]?.getSettings?.().frameRate || 60) + "fps" + (smoothLevel ? " · Smooth " + smoothLevel : " · Clean glow");
     if (preview === $("#cameraPreview")) $("#cameraFallback").hidden = true;
     if (duetMode === "duet") $("#duetVideo")?.play().catch(() => {});
     syncSmoothLabels(); applyCameraLook();
@@ -8365,3 +8367,60 @@ console.info("KwikTok v73 — camera tap screen/icon hides all side icons and pa
 console.info("KwikTok v74 — Camera tools panel (Filters/Effects/Backgrounds/Voice/Saved) tap-screen + auto-hide closes it too; effect label (Clean Glow) shows then hides after 2s, not permanent.");
 
 console.info("KwikTok v75 — Off/no-effect circle first in carousel + panel ⊘ clears instantly: AR stars/mask, sticker, filter, beauty, Smooth all off, clean face; camera opens with NO effect until you choose one.");
+
+/* ===== v76 camera clean glow 60fps + Connect PayPal/Facebook (honest OAuth) ===== */
+(function v76(){
+  const cfg = window.KWIKTOK_OAUTH || {};
+  const redirect = location.origin + location.pathname;
+  const PROVIDERS = {
+    paypal: { icon:"💳", name:"PayPal", use:"Wallet payouts — receive your gift/withdraw money (70% receiver share) to PayPal.",
+      id: cfg.paypalClientId, idName:"PayPal Client ID",
+      dev:"https://developer.paypal.com/dashboard/applications",
+      url: () => "https://www.paypal.com/connect?flowEntry=static&client_id=" + encodeURIComponent(cfg.paypalClientId) +
+        "&response_type=code&scope=" + encodeURIComponent("openid profile email") +
+        "&redirect_uri=" + encodeURIComponent(redirect) },
+    facebook: { icon:"👍", name:"Facebook", use:"Share your KwikTok videos to Facebook and link your profile.",
+      id: cfg.facebookAppId, idName:"Facebook App ID",
+      dev:"https://developers.facebook.com/apps/",
+      url: () => "https://www.facebook.com/v21.0/dialog/oauth?client_id=" + encodeURIComponent(cfg.facebookAppId) +
+        "&redirect_uri=" + encodeURIComponent(redirect) + "&response_type=code&scope=" +
+        encodeURIComponent("public_profile,email") }
+  };
+  let sheet = null;
+  function close(){ if (sheet) sheet.hidden = true; }
+  function openConnect(key){
+    const p = PROVIDERS[key]; if (!p) return;
+    if (!sheet) {
+      sheet = document.createElement("div"); sheet.className = "connect-sheet"; sheet.hidden = true;
+      sheet.innerHTML = '<div class="connect-card" role="dialog" aria-modal="true"></div>';
+      sheet.addEventListener("click", (e) => { if (e.target === sheet) close(); });
+      document.body.appendChild(sheet);
+    }
+    const card = sheet.querySelector(".connect-card");
+    const ready = !!p.id;
+    card.innerHTML =
+      '<div class="connect-head"><strong>' + p.icon + ' Connect ' + p.name + '</strong>' +
+      '<button type="button" class="connect-x" aria-label="Close">×</button></div>' +
+      '<p class="muted">' + p.use + '</p>' +
+      '<ul class="list"><li><span>Status</span><span class="muted">Not connected</span></li></ul>' +
+      (ready
+        ? '<p class="muted small">You will sign in on ' + p.name + '\'s own secure page. KwikTok never sees your password.</p>' +
+          '<button type="button" class="primary big connect-go">Continue to ' + p.name + '</button>'
+        : '<p class="muted small">⚠️ KwikTok still needs its own ' + p.idName + ' from the ' + p.name +
+          ' developer account before this can connect for real. Nothing is linked yet — no fake connected.</p>' +
+          '<a class="chip connect-dev" target="_blank" rel="noopener" href="' + p.dev + '">Open ' + p.name + ' developer apps ↗</a>') +
+      '<button type="button" class="chip connect-cancel">Cancel</button>';
+    card.querySelector(".connect-x").addEventListener("click", close);
+    card.querySelector(".connect-cancel").addEventListener("click", close);
+    card.querySelector(".connect-go")?.addEventListener("click", () => { location.href = p.url(); });
+    sheet.hidden = false;
+  }
+  window.kwiktokOpenConnect = openConnect;
+  [["connectPaypalBtn","paypal"],["walletConnectPaypalBtn","paypal"],
+   ["connectFacebookBtn","facebook"],["connectPayoutBtn","paypal"]].forEach(([id,key]) => {
+    document.getElementById(id)?.addEventListener("click", (e) => {
+      e.stopImmediatePropagation(); e.preventDefault(); openConnect(key);
+    }, true);
+  });
+  console.info("KwikTok v76 — camera opens clean professional glow, no effect default, 60fps ideal constraints + 60fps preview/capture; Connect PayPal + Connect Facebook orderly in Settings Connected accounts/Wallet, real OAuth when KwikTok client IDs are set, honest not-connected until then.");
+})();

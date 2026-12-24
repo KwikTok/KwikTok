@@ -288,7 +288,7 @@ function kwiktokVersion() {
     const m = script && script.getAttribute("src").match(/[?&]v=(\d+)/);
     if (m) return m[1];
   } catch {}
-  return "97";
+  return "98";
 }
 function kwiktokBaseUrl() {
   return "https://kwiktok.github.io/KwikTok/?v=" + kwiktokVersion();
@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v97")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v97", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v98")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v98", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=97", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=98", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -4770,7 +4770,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   }
   window.openShareProfile = openShareProfile;
   const shareBtn = $("#shareProfileBtn");
-  if (shareBtn) { shareBtn.textContent = "↗ Share"; shareBtn.setAttribute("aria-label", "Share profile");
+  if (shareBtn) { shareBtn.textContent = "↗"; shareBtn.setAttribute("aria-label", "Share profile"); shareBtn.title = "Share profile";
     shareBtn.addEventListener("click", (e) => { e.stopImmediatePropagation(); e.preventDefault(); openShareProfile(); }, true); }
   $("#qrProfileBtn")?.addEventListener("click", (e) => { e.stopImmediatePropagation(); e.preventDefault(); openShareProfile(); }, true);
   // Share LIVE inside/outside/copy
@@ -9473,3 +9473,5 @@ console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift sp
 console.info("KwikTok v96 — Share profile sheet fits/scrolls: whole QR, name, link and buttons visible on phone and desktop; profile link version follows the running build.");
 
 console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");
+
+console.info("KwikTok v98 — Profile Share button icon only ↗, no word.");

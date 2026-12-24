@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=40#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=41#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -725,7 +725,7 @@ if ("serviceWorker" in navigator) {
     swReloaded = true; sessionStorage.setItem("kwiktok-sw-v38", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=40", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=41", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -3261,7 +3261,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=40" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=41" }); } catch {}
   }
 };
 
@@ -3304,7 +3304,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=40" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=41" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4228,7 +4228,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=40" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img src="icons/logo-wordmark.svg?v=41" alt="KwikTok" style="width:170px;border-radius:14px">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
@@ -4634,7 +4634,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=40"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=41"; img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -4848,6 +4848,7 @@ console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + 
     const pill = $("#profileAccountPill");
     if (pill) pill.textContent = founder ? "Business" : store.get("accountType", "Personal");
     const fc = $("#founderCard"); if (fc) fc.hidden = !founder;
+    const pgl = $("#profileGoLiveBtn"); if (pgl) pgl.hidden = !founder;
     const fsb = $("#founderStatusBtn");
     if (fsb) fsb.textContent = user?.status ? user.status : "Add status +";
     const mine = myVideos().filter((v) => !v.private);
@@ -4875,9 +4876,9 @@ console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + 
         const others = (data || []).filter((r) => r.host_id !== authUser.id).length;
         const meLive = (data || []).some((r) => r.host_id === authUser.id);
         lb.textContent = meLive ? "You are LIVE now 🔴"
-          : others ? others + (others === 1 ? " creator is" : " creators are") + " LIVE now — tap Go LIVE to battle."
-          : "No live battles yet. Go LIVE to start one.";
-      } catch { lb.textContent = "No live battles yet. Go LIVE to start one."; }
+          : others ? others + (others === 1 ? " creator is" : " creators are") + " LIVE now" + (founder ? " — tap Go LIVE to battle." : ".")
+          : founder ? "No live battles yet. Go LIVE to start one." : "No live battles yet.";
+      } catch { lb.textContent = founder ? "No live battles yet. Go LIVE to start one." : "No live battles yet."; }
     }
     const launch = $("#launchShowcase"), miles = $("#milestonesRow"),
           feat = $("#featuredRow"), ann = $("#announcementsRow");
@@ -4978,8 +4979,11 @@ console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + 
   });
   $("#profileAddStatus")?.addEventListener("click", addStatus);
   $("#founderStatusBtn")?.addEventListener("click", addStatus);
-  $("#profileGoLiveBtn")?.addEventListener("click", () =>
-    requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); }));
+  $("#profileGoLiveBtn")?.addEventListener("click", () => {
+    const founder = isFounder(user) || (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL;
+    if (!founder) return;
+    requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
+  });
   console.info("KwikTok v40 — Profile exact old layout, real stats, no Sign out on Profile.");
 })();
 
@@ -5065,3 +5069,5 @@ console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + 
   };
   console.info("KwikTok v40 — Edit profile exact old overlay, links + account type pills.");
 })();
+
+console.info("KwikTok v41 — Profile policy links removed (Settings/Help only); Profile Go LIVE founder only.");

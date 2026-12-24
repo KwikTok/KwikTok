@@ -6970,15 +6970,34 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
         sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(on)); sw.setAttribute("aria-label", label);
         b.appendChild(sw); return b;
       };
+      const heading = (text) => { const h = document.createElement("h4");
+        h.className = "live-section-head live-settings-head"; h.textContent = text; list.appendChild(h); };
       const back = (p2) => action(p2, "‹ Back to LIVE Settings", liveSettings);
       const sub = (title, build) => openPanel(title, (p2) => { build(p2); back(p2); });
 
-      row("👤", "About me", store.get("liveAboutMe","") || "Tell viewers about you", () => sub("About me", (p2) => {
-        note(p2, "Shown to viewers on your LIVE profile.");
-        const el = input(p2, "liveAboutMeInput", "About me — e.g. Artist · Dah-Master Record 🔥", store.get("liveAboutMe",""));
-        el.maxLength = 160;
-        action(p2, "Save About me", () => { store.set("liveAboutMe", el.value.trim()); toast(el.value.trim() ? "👤 About me saved." : "About me cleared."); liveSettings(); }, true);
+      heading("Profile");
+      row("👤", "About me", store.get("liveAboutMe","") || user?.bio || "Tell viewers about you", () => sub("About me", (p2) => {
+        note(p2, "Tell viewers who you are. This is your bio — shown on your profile and your LIVE.");
+        const el = document.createElement("textarea");
+        el.className = "panel-input live-about-input"; el.id = "liveAboutMeInput"; el.rows = 4; el.maxLength = 160;
+        el.placeholder = "About me — e.g. Artist · Dah-Master Record 🔥";
+        el.value = store.get("liveAboutMe","") || user?.bio || "";
+        p2.appendChild(el);
+        const count = document.createElement("p"); count.className = "muted small live-about-count";
+        const paintCount = () => { count.textContent = el.value.length + " / 160"; };
+        el.addEventListener("input", paintCount); paintCount(); p2.appendChild(count);
+        const saveBtn = action(p2, "Save About me", async () => {
+          const v = el.value.trim(); saveBtn.disabled = true; saveBtn.textContent = "Saving…";
+          store.set("liveAboutMe", v);
+          let online = false;
+          try { online = await persistProfile({ bio: v }); } catch {}
+          toast(v ? (online ? "👤 About me saved ✓" : "👤 About me saved on this phone ✓") : "About me cleared.");
+          liveSettings();
+        }, true);
+        if (el.value) action(p2, "Clear About me", () => { el.value = ""; paintCount(); el.focus(); });
+        setTimeout(() => el.focus(), 60);
       }));
+      heading("Sound & connection");
       toggle("🔇", "Noise suppression", "Reduce background noise", "liveNoiseSuppression", true, async (on) => {
         const track = camStream && camStream.getAudioTracks()[0];
         if (track && track.applyConstraints) { try { await track.applyConstraints({ noiseSuppression: on, echoCancellation: on }); } catch {} }
@@ -6987,6 +7006,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
         const track = camStream && camStream.getVideoTracks()[0];
         if (track && track.applyConstraints) { try { await track.applyConstraints({ frameRate: { max: on ? 24 : 30 } }); } catch {} }
       });
+      heading("Growth");
       row("📣", "Market viewers", "Bring more viewers to your LIVE", () => sub("Market viewers", (p2) => {
         note(p2, "Share your LIVE invite free. Paid viewer marketing opens when the payment provider connects — no fake viewers, nothing charged.");
         action(p2, "Copy LIVE invite link", async () => {
@@ -6995,32 +7015,114 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
           catch { toast(url); }
         }, true);
       }));
+      heading("People & safety");
       row("🛡️", "Moderators", (store.get("liveModerators",[]).length || 0) + " added", () => sub("Moderators", (p2) => {
         note(p2, "Moderators help watch comments during your LIVE. Full moderator powers connect with the streaming backend.");
-        const el = input(p2, "liveModInput", "@username or email", "");
-        const mods = store.get("liveModerators", []);
-        const render = () => {
-          p2.querySelectorAll(".live-mod-row").forEach((n) => n.remove());
-          (store.get("liveModerators", [])).forEach((m) => {
-            const r = document.createElement("div"); r.className = "live-mod-row";
-            const name = document.createElement("span"); name.textContent = "🛡️ " + m;
-            const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Remove";
-            rm.addEventListener("click", () => {
-              store.set("liveModerators", store.get("liveModerators", []).filter((x) => x !== m));
-              toast("Moderator removed: " + m); render();
-            });
-            r.append(name, rm); p2.insertBefore(r, backBtn);
+        const mods = () => store.get("liveModerators", []);
+        const isMod = (person) => mods().includes("@" + person.username) || mods().includes(person.username);
+        const personRow = (person) => {
+          const r = document.createElement("div"); r.className = "live-person-row";
+          const av = document.createElement("span"); av.className = "live-person-avatar";
+          if (person.avatarUrl) { av.style.backgroundImage = "url(" + person.avatarUrl + ")"; }
+          else av.textContent = (person.name || "?")[0].toUpperCase();
+          const t = document.createElement("span"); t.className = "live-person-text";
+          const strong = document.createElement("strong"); strong.textContent = person.name || person.username;
+          const small = document.createElement("small");
+          small.textContent = "@" + person.username + (follows.has(person.id) ? " · Following" : "");
+          t.append(strong, small);
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.className = "live-person-btn" + (isMod(person) ? " remove" : "");
+          btn.textContent = isMod(person) ? "Remove" : "Add";
+          btn.addEventListener("click", () => {
+            const cur = mods(); const key = "@" + person.username;
+            if (cur.includes(key) || cur.includes(person.username)) {
+              store.set("liveModerators", cur.filter((x) => x !== key && x !== person.username));
+              toast("Moderator removed: " + key);
+            } else { cur.push(key); store.set("liveModerators", cur); toast("🛡️ Moderator added: " + key); }
+            renderAll();
           });
+          r.append(av, t, btn); return r;
         };
-        action(p2, "Add moderator", () => {
-          const v = el.value.trim().replace(/^@/, "@"); if (!v) { toast("Enter a @username or email."); return; }
-          const cur = store.get("liveModerators", []);
+        const curHead = document.createElement("h4"); curHead.className = "live-section-head"; p2.appendChild(curHead);
+        const curBox = document.createElement("div"); p2.appendChild(curBox);
+        const addHead = document.createElement("h4"); addHead.className = "live-section-head";
+        addHead.textContent = "Add moderators"; p2.appendChild(addHead);
+        const search = input(p2, "liveModSearch", "🔍 Search friends / people — name or @username", "");
+        const results = document.createElement("div"); p2.appendChild(results);
+        const manual = input(p2, "liveModInput", "Or add by @username or email", "");
+        action(p2, "Add by @username / email", () => {
+          let v = manual.value.trim(); if (!v) { toast("Enter a @username or email."); return; }
+          if (!v.includes("@") || v.startsWith("@")) v = "@" + v.replace(/^@/, "");
+          const cur = mods();
           if (cur.includes(v)) { toast("Already a moderator."); return; }
-          cur.push(v); store.set("liveModerators", cur); el.value = "";
-          toast("🛡️ Moderator added: " + v); render();
+          cur.push(v); store.set("liveModerators", cur); manual.value = "";
+          toast("🛡️ Moderator added: " + v); renderAll();
         }, true);
-        const backBtn = p2.lastChild; render();
+        function renderCurrent() {
+          const cur = mods();
+          curHead.textContent = "Current moderators · " + cur.length;
+          curBox.innerHTML = "";
+          if (!cur.length) {
+            const e = document.createElement("p"); e.className = "muted small";
+            e.textContent = "No moderators yet — add from your friends / people below.";
+            curBox.appendChild(e); return;
+          }
+          cur.forEach((m) => {
+            const person = PEOPLE.find((x) => "@" + x.username === m || x.username === m);
+            if (person) { curBox.appendChild(personRow(person)); return; }
+            const r = document.createElement("div"); r.className = "live-person-row";
+            const av = document.createElement("span"); av.className = "live-person-avatar"; av.textContent = "🛡️";
+            const t = document.createElement("span"); t.className = "live-person-text";
+            const strong = document.createElement("strong"); strong.textContent = m; t.appendChild(strong);
+            const btn = document.createElement("button"); btn.type = "button";
+            btn.className = "live-person-btn remove"; btn.textContent = "Remove";
+            btn.addEventListener("click", () => {
+              store.set("liveModerators", mods().filter((x) => x !== m));
+              toast("Moderator removed: " + m); renderAll();
+            });
+            r.append(av, t, btn); curBox.appendChild(r);
+          });
+        }
+        function renderResults() {
+          const q = search.value.trim().toLowerCase().replace(/^@/, "");
+          results.innerHTML = "";
+          const rows = PEOPLE
+            .filter((x) => !q || (x.name || "").toLowerCase().includes(q) || (x.username || "").toLowerCase().includes(q))
+            .sort((a, b) => (follows.has(b.id) ? 1 : 0) - (follows.has(a.id) ? 1 : 0))
+            .slice(0, 30);
+          if (!rows.length) {
+            const e = document.createElement("p"); e.className = "muted small";
+            e.textContent = PEOPLE.length ? "Nobody matches “" + search.value.trim() + "”." :
+              "Loading people… if nobody appears, add by @username / email below.";
+            results.appendChild(e); return;
+          }
+          rows.forEach((person) => results.appendChild(personRow(person)));
+        }
+        function renderAll() { renderCurrent(); renderResults(); }
+        let searchTimer = null;
+        search.addEventListener("input", () => {
+          renderResults();
+          clearTimeout(searchTimer);
+          const q = search.value.trim().replace(/^@/, "");
+          if (q.length < 2 || !kwiktokSupabase) return;
+          searchTimer = setTimeout(async () => {
+            try {
+              const { data } = await kwiktokSupabase.from("profiles")
+                .select("id,username,display_name,avatar_url")
+                .or("username.ilike.%" + q + "%,display_name.ilike.%" + q + "%").limit(30);
+              (data || []).forEach((x) => {
+                if (x.id !== authUser?.id && !PEOPLE.some((y) => y.id === x.id))
+                  PEOPLE.push({ id: x.id, name: x.display_name || x.username, username: x.username,
+                    avatarUrl: x.avatar_url || "", handle: "@" + x.username });
+              });
+              renderResults();
+            } catch {}
+          }, 350);
+        });
+        renderAll();
+        if (!PEOPLE.length && typeof loadPeople === "function") loadPeople().then(renderAll).catch(() => {});
       }));
+      heading("Money");
       toggle("🎁", "LIVE gifts", "Activate gifts · you keep 70%", "liveGiftsOn", true, (on) => {
         if (on) toast("🎁 LIVE gifts active — real money opens with the payment provider.");
       });
@@ -7053,12 +7155,30 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
           store.set("liveClientLink", v); toast(v ? "🧲 Client link saved." : "Client link cleared."); liveSettings();
         }, true);
       }));
+      heading("Content");
       toggle("🤖", "AI summaries", "Auto summary after your LIVE", "liveAiSummaries", false);
       toggle("🔞", "Audience 18+", "Only viewers 18 and over", "liveAudience18", false, (on) => {
         if (on) toast("🔞 Audience set to 18+ for this LIVE.");
       });
       toggle("🏷️", "AI-generated disclosure", "Label AI-generated content", "liveAiDisclosure", false);
-      row("🖼️", "LIVE cover", "Cover image for your LIVE", () => { panel().hidden = true; $("#liveCover")?.click(); });
+      row("🖼️", "LIVE cover", "Cover image for your LIVE", () => sub("LIVE cover", (p2) => {
+        note(p2, "Choose the cover image viewers see for your LIVE.");
+        const prev = document.createElement("img"); prev.className = "live-cover-panel-preview"; prev.alt = "LIVE cover";
+        const cur = $("#liveCoverPreview");
+        if (cur && !cur.hidden && cur.src) { prev.src = cur.src; } else { prev.hidden = true; }
+        p2.appendChild(prev);
+        const file = document.createElement("input");
+        file.type = "file"; file.accept = "image/*"; file.className = "panel-input"; file.id = "liveCoverPanelInput";
+        p2.appendChild(file);
+        file.addEventListener("change", () => {
+          const f = file.files && file.files[0]; if (!f) return;
+          const url = URL.createObjectURL(f);
+          prev.src = url; prev.hidden = false;
+          if (cur) { cur.src = url; cur.hidden = false; }
+          toast("🖼️ LIVE cover set ✓");
+        });
+        action(p2, "Done", liveSettings, true);
+      }));
     });
   }
   $("#liveSettingsBtn")?.addEventListener("click", liveSettings);
@@ -7132,7 +7252,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
   }));
 })();
 console.info("KwikTok v64 — LIVE banner removed.");
-console.info("KwikTok v65 — LIVE Settings exact: About me, noise suppression, stability, market, moderators, gifts, guardian, ranking, recordings, client acquisition, AI summaries, 18+, AI disclosure, cover.");
+console.info("KwikTok v72 — LIVE Settings About me bio editor, orderly sections, Moderators search people Add/Remove + current moderators, every arrow opens a real panel; v65 LIVE Settings exact: About me, noise suppression, stability, market, moderators, gifts, guardian, ranking, recordings, client acquisition, AI summaries, 18+, AI disclosure, cover.");
 
 /* ===== v66 For You exact screenshot + correction: rail LEFT =====
    Top: LIVE STEM Community Following For You (Local/Shop/Trending/Discover

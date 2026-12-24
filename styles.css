@@ -531,3 +531,21 @@ body{background:#000}
   background:linear-gradient(90deg,#25f4ee,#fe2c55)}
 .profile-links-row{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0}
 .profile-links-row a{color:#25f4ee;text-decoration:none;font-weight:600}
+
+/* v42 Profile top-right: message then gear, both visible/clickable (exact old) */
+#profileView .profile-head{position:relative}
+#profileView .profile-id{min-width:0;overflow-wrap:anywhere}
+#profileView .profile-top-actions{display:flex;flex-direction:row;gap:8px;flex:0 0 auto;
+  margin-left:auto;align-self:flex-start;position:relative;z-index:5}
+#profileView .profile-top-actions #profileMessageBtn,
+#profileView .profile-top-actions #settingsBtn{position:static;inset:auto;
+  width:42px;height:42px;min-width:42px;min-height:42px;flex:0 0 42px;
+  margin:0;padding:0;border-radius:50%;background:#161616;color:#fff;
+  border:1px solid #333;display:flex;align-items:center;justify-content:center;
+  font-size:19px;line-height:1;cursor:pointer;pointer-events:auto}
+@media(max-width:430px){
+  #profileView .profile-head{gap:10px}
+  #profileView .profile-top-actions{gap:6px}
+  #profileView .profile-top-actions #profileMessageBtn,
+  #profileView .profile-top-actions #settingsBtn{width:40px;height:40px;min-width:40px;min-height:40px;flex-basis:40px}
+}

@@ -131,7 +131,7 @@ let remoteVideos = [];
 function allVideos() { const real=[...remoteVideos, ...localVideos]; return real.length ? real : SEED_VIDEOS; }
 function renderFeed() {
   const feed = $("#feed");
-  pauseAllFeedVideos(); // v111: detached videos must never keep talking
+  pauseAllFeedVideos(); // v112: detached videos must never keep talking
   feed.innerHTML = "";
   const feedVideos = allVideos().filter((v) => !v.private && !blockedAuthors.has(v.author) && (feedTab === "forYou" || follows.has(v.author)));
   if (!feedVideos.length) feed.innerHTML = '<div class="empty-feed"><h2>Following</h2><p>Follow creators and their videos will appear here.</p></div>';
@@ -219,12 +219,12 @@ function unlockFeedSound(e) {
   if (soundUnlocked) return;
   suppressVideoTapUntil = Date.now() + 500;
   markSoundUnlocked();
-  // v111: a tap on a tab/nav/modal must not restart the feed behind it
+  // v112: a tap on a tab/nav/modal must not restart the feed behind it
   if (!e || !e.target || e.target.closest?.("#feed")) playVisible();
 }
 document.addEventListener("pointerdown", unlockFeedSound, { capture: true });
 document.addEventListener("keydown", unlockFeedSound, { capture: true });
-/* v111 single-active-video guard: only the visible feed card may play or
+/* v112 single-active-video guard: only the visible feed card may play or
    make sound. Every scroll/tab/route/modal/re-render pauses AND mutes the
    rest, and a play() promise that settles late can never restart a video
    the user has already left (the Local background-audio glitch). */
@@ -904,7 +904,7 @@ $("#tabForYou").addEventListener("click",()=>setFeedTab("forYou"));
 $("#tabFollowing").addEventListener("click",()=>setFeedTab("following"));
 $("#tabLive").addEventListener("click", () => requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); }));
 
-/* ===== Share sheet / Duet / Stitch / Report / Block ===== */
+/* ===== v112 Share sheet: WhatsApp/Messenger/Facebook/X/Copy/More/Repost/Download only ===== */
 let shareVideo = null;
 function canDownloadVideo(v) {
   if (!v) return false;
@@ -943,36 +943,32 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
   else if (kind === "copy") {
     try { await navigator.clipboard.writeText(url); $("#shareStatus").textContent = "Link copied."; }
     catch { $("#shareStatus").textContent = url; }
-  } else if (kind === "whatsapp") window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank");
+  } else if (kind === "whatsapp") window.open("https://wa.me/?text=" +
+    encodeURIComponent("Watch @" + (shareVideo?.author || "kwiktok") + " on KwikTok " + url), "_blank");
+  else if (kind === "messenger") {
+    const fbId = window.KWIKTOK_OAUTH?.facebookAppId;
+    if (fbId) window.open("https://www.facebook.com/dialog/send?app_id=" + encodeURIComponent(fbId) +
+      "&link=" + encodeURIComponent(url) + "&redirect_uri=" + encodeURIComponent(url), "_blank");
+    else {
+      try { await navigator.clipboard.writeText(url); } catch {}
+      $("#shareStatus").textContent = "Opening Messenger — link copied, paste it in your chat.";
+      const t = Date.now();
+      location.href = "fb-messenger://share/?link=" + encodeURIComponent(url);
+      setTimeout(() => { if (!document.hidden && Date.now() - t < 2500)
+        window.open("https://www.messenger.com/", "_blank"); }, 1400);
+    }
+  }
   else if (kind === "x") window.open("https://twitter.com/intent/tweet?url=" + encodeURIComponent(url), "_blank");
   else if (kind === "facebook") window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank");
-  else if (kind === "duet" || kind === "stitch") {
-    $("#shareSheet").hidden = true;
-    requireSignIn(() => { showView("create"); setDuetStitch(kind, shareVideo); startCamera(); });
-  } else if (kind === "report") requireSignIn(() => {
-    const v = shareVideo; if (!v) return;
-    if (store.get("reportedVideos", []).includes(v.id)) { toast("Video already reported — our team will review."); return; }
-    if (v.mine || (authUser && v.authorId && v.authorId === authUser.id)) { toast("This is your video."); return; }
-    $("#shareSheet").hidden = true;
-    window.openKwikReportDialog({ title: "Report video", onSubmit: async (reason, details) => {
-      const fullReason = "video report: " + reason + (details ? " — " + details : "");
-      const done = new Set(store.get("reportedVideos", [])); done.add(v.id);
-      store.set("reportedVideos", [...done]);
-      reports.push({ videoId: v.id, at: new Date().toISOString(), reason: fullReason });
-      store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
-      if (authUser && kwiktokSupabase && isUuid(v.id)) {
-        const { error } = await kwiktokSupabase.from("reports").insert({
-          reporter_id: authUser.id, video_id: v.id, reason: fullReason });
-        toast(error ? "Report saved on this phone only: " + error.message
-                    : "Reported. Thank you — our team will review.");
-      } else toast("Reported on this phone — online reporting opens on uploaded videos.");
-    }});
-  });
-  else if (kind === "block") requireSignIn(() => {
-    blocked.add(shareVideo.author); store.set("blocked", [...blocked]);
-    $("#shareSheet").hidden = true; renderFeed();
-    toast("Blocked @" + shareVideo.author + ". You will not see their videos.");
-  });
+  else if (kind === "more") {
+    if (navigator.share) { try { await navigator.share({ title: "KwikTok",
+      text: "Watch @" + (shareVideo?.author || "kwiktok") + " on KwikTok", url }); } catch {} }
+    else { try { await navigator.clipboard.writeText(url);
+      $("#shareStatus").textContent = "Link copied."; } catch { $("#shareStatus").textContent = url; } }
+  }
+  else if (kind === "repost") { $("#shareSheet").hidden = true;
+    if (shareVideo) requireSignIn(() => toggleRepost(shareVideo, null)); }
+
 }));
 
 /* ===== Create camera v21: canvas Smooth baked in + sound mix + live tools =====
@@ -3939,13 +3935,6 @@ async function syncOwnLikes() {
 }
 setInterval(syncOwnLikes, 15000); setTimeout(syncOwnLikes, 2500);
 
-/* Blocks sync to backend when table exists */
-document.addEventListener("click", async (e) => {
-  if (!e.target.closest?.('[data-share="block"]')) return;
-  if (kwiktokSupabase && authUser && shareVideo && isUuid(shareVideo.authorId)) {
-    try { await kwiktokSupabase.from("blocks").insert({ blocker_id: authUser.id, blocked_id: shareVideo.authorId }); } catch {}
-  }
-});
 console.info("KwikTok " + APP_VERSION + " — Snap it, Kwik it, Chat it.");
 
 /* ===== v27 P0 fixes from full audit ===== */
@@ -7796,7 +7785,7 @@ console.info("KwikTok v72 — LIVE Settings About me bio editor, orderly section
   document.querySelectorAll("[data-share]").forEach((b) =>
     b.addEventListener("click", () => {
       const kind = b.dataset.share;
-      if (!["copy", "whatsapp", "x", "facebook"].includes(kind) || !shareVideo) return;
+      if (!["copy", "whatsapp", "messenger", "x", "facebook", "more"].includes(kind) || !shareVideo) return;
       const id = shareVideo.id;
       myShares[id] = (myShares[id] || 0) + 1; store.set("myShares", myShares);
       shareCounts[id] = Math.max(shareCounts[id] || 0, myShares[id]);
@@ -7804,16 +7793,6 @@ console.info("KwikTok v72 — LIVE Settings About me bio editor, orderly section
       if (kwiktokSupabase && isUuid(id))
         kwiktokSupabase.rpc("record_share", { p_video_id: id }).then(() => {}, () => {});
     }));
-  // Repost moved into the share sheet (rail stays exact/orderly)
-  const sheet = $("#shareSheet");
-  if (sheet && !sheet.querySelector('[data-share="repost"]')) {
-    const rb = document.createElement("button");
-    rb.type = "button"; rb.dataset.share = "repost";
-    rb.textContent = "🔁"; rb.setAttribute("aria-label", "Repost"); rb.title = "Repost";
-    (sheet.querySelector(".share-grid") || sheet).appendChild(rb);
-    rb.addEventListener("click", () => { sheet.hidden = true;
-      if (shareVideo) requireSignIn(() => toggleRepost(shareVideo, null)); });
-  }
   // Save/like/comment taps repaint real counts right away
   document.addEventListener("click", (e) => {
     if (e.target.closest("#feed .save-btn, #feed .like-btn"))
@@ -9851,4 +9830,6 @@ console.info("KwikTok v110 — Inbox Activity All truly everything, aggregated f
 
 console.info("KwikTok v110 — profile photo fix: avatar cover/center (v101 shorthand had reset background-size, big photos showed only a black corner), instant preview on upload, Save waits for upload, data/blob photos display.");
 
-console.info("KwikTok v111 — single active feed video: scroll/tab/route/modal/re-render pauses and mutes every other video, late play() retries can never restart a video left behind (Local background-audio glitch fixed).");
+console.info("KwikTok v112 — single active feed video: scroll/tab/route/modal/re-render pauses and mutes every other video, late play() retries can never restart a video left behind (Local background-audio glitch fixed).");
+
+console.info("KwikTok v112 — video Share sheet cleaned: WhatsApp and Messenger first with premium real brand icons + labels, Facebook/X/Copy link/More/Repost/Download only; scissors/Stitch/Duet/Report/Block removed from share.");

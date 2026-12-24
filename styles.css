@@ -1579,3 +1579,24 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 @media (max-height:700px){#signInPrompt .auth-logo{width:140px}#signInPrompt h2{font-size:22px}#signInPrompt .auth-scroll input{padding:10px;margin:3px 0}}
 
 #signInPrompt [hidden]{display:none!important}
+
+/* ===== v112 video Share sheet: premium real brand icons + labels ===== */
+#shareSheet .vs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:14px 4px 6px}
+#shareSheet .vs-grid button{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;padding:2px 0;min-height:0;font-size:13px}
+#shareSheet .vs-grid button[hidden]{display:none}
+#shareSheet .vs-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.28)}
+#shareSheet .vs-ic::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 46%);pointer-events:none}
+#shareSheet .vs-ic svg{width:29px;height:29px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+#shareSheet .vs-grid button:active .vs-ic{transform:scale(.93)}
+#shareSheet .vs-label{font-size:12.5px;font-weight:600;color:#e8e8f2;white-space:nowrap}
+#shareSheet .vs-wa{background:linear-gradient(145deg,#2ee06f,#128c4a)}
+#shareSheet .vs-msg{background:#fff}
+#shareSheet .vs-msg svg{width:56px;height:56px}
+#shareSheet .vs-fb{background:linear-gradient(145deg,#2b8cff,#0f5fd0)}
+#shareSheet .vs-x{background:linear-gradient(145deg,#2b2b33,#000);border:1px solid #3a3a48}
+#shareSheet .vs-copy{background:linear-gradient(145deg,#4a4a63,#23233a);color:#bfe9ff}
+#shareSheet .vs-more{background:linear-gradient(145deg,#a1123a,#5c0017)}
+#shareSheet .vs-repost{background:linear-gradient(145deg,#12c98a,#067a52)}
+#shareSheet .vs-dl{background:linear-gradient(145deg,#ffd60a,#b8860b);color:#241a00}
+#shareSheet #shareStatus{text-align:center;color:#c9c9dc;font-size:13px;margin:8px 0 2px;overflow-wrap:anywhere}
+@media (max-width:360px){#shareSheet .vs-ic{width:50px;height:50px}#shareSheet .vs-msg svg{width:50px;height:50px}#shareSheet .vs-label{font-size:11.5px}}

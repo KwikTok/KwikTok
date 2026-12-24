@@ -6,16 +6,16 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=111">
+<link rel="manifest" href="manifest.json?v=112">
 <link rel="icon" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-192-v93.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" sizes="180x180" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-180-v93.png">
 <link rel="icon" type="image/png" sizes="512x512" href="https://yuwccwfgsuhxaxbqzcgu.supabase.co/storage/v1/object/public/videos/1a092c90-5a23-4a63-8269-469fd89a10cc/kwiktok-icon-512-v93.png">
-<link rel="stylesheet" href="styles.css?v=111">
+<link rel="stylesheet" href="styles.css?v=112">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=111" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=112" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=111" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=112" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab tab-live" id="tabLive" type="button" aria-label="LIVE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m8 3 4 4 4-4"/></svg><span>LIVE</span></button>
     <button class="tab" id="tabStem" type="button">STEM</button>
@@ -425,7 +425,7 @@
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <div class="founder-card" id="founderCard" hidden>
-    <div class="founder-card-head"><img src="icons/icon.svg?v=111" alt="" width="34" height="34">
+    <div class="founder-card-head"><img src="icons/icon.svg?v=112" alt="" width="34" height="34">
       <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
       <span class="biz-pill">FOUNDER</span></div>
     <ul class="founder-rows">
@@ -684,8 +684,8 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v111 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=111" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v112 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=112" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
 
@@ -913,18 +913,17 @@
   </form>
 </div>
 
-<div id="shareSheet" class="drawer" hidden role="dialog" aria-label="Share">
+<div id="shareSheet" class="drawer" hidden role="dialog" aria-label="Share video">
   <div class="drawer-head"><strong>Share</strong><span class="share-slogan">Snap it, Kwik it, Chat it.</span><button id="shareClose" aria-label="Close">×</button></div>
-  <div class="share-grid">
-    <button data-share="copy" aria-label="Copy link" title="Copy link">🔗</button>
-    <button data-share="whatsapp" aria-label="WhatsApp" title="WhatsApp">💬</button>
-    <button data-share="x" aria-label="X" title="X">𝕏</button>
-    <button data-share="facebook" aria-label="Facebook" title="Facebook">f</button>
-    <button data-share="download" id="shareDownloadBtn" hidden aria-label="Download" title="Download">⬇</button>
-    <button data-share="duet" aria-label="Duet" title="Duet">🎭</button>
-    <button data-share="stitch" aria-label="Stitch" title="Stitch">✂️</button>
-    <button data-share="report" aria-label="Report" title="Report">⚑</button>
-    <button data-share="block" aria-label="Block" title="Block">🚫</button>
+  <div class="share-grid vs-grid">
+    <button type="button" data-share="whatsapp" aria-label="WhatsApp" title="WhatsApp"><span class="vs-ic vs-wa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="vs-label">WhatsApp</span></button>
+    <button type="button" data-share="messenger" aria-label="Messenger" title="Messenger"><span class="vs-ic vs-msg"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="vsMsgGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".55" stop-color="#a033ff"/><stop offset="1" stop-color="#ff5280"/></linearGradient></defs><path fill="url(#vsMsgGrad)" d="M12 1.8C6.2 1.8 1.7 6.1 1.7 11.4c0 3 1.5 5.7 3.9 7.4v3.4l3.6-2c.9.2 1.8.4 2.8.4 5.8 0 10.3-4.3 10.3-9.6S17.8 1.8 12 1.8Z"/><path fill="#fff" d="m6.2 13.9 3.1-4.9 2.5 2.5 4.6-2.6-3.1 4.9-2.5-2.5Z"/></svg></span><span class="vs-label">Messenger</span></button>
+    <button type="button" data-share="facebook" aria-label="Facebook" title="Facebook"><span class="vs-ic vs-fb"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.3-1.5 1.6-1.5h1.6V4.6c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.4H7.8V14h2.7v8h3Z"/></svg></span><span class="vs-label">Facebook</span></button>
+    <button type="button" data-share="x" aria-label="X" title="X"><span class="vs-ic vs-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3Z"/></svg></span><span class="vs-label">X</span></button>
+    <button type="button" data-share="copy" aria-label="Copy link" title="Copy link"><span class="vs-ic vs-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span><span class="vs-label">Copy link</span></button>
+    <button type="button" data-share="more" aria-label="More" title="More"><span class="vs-ic vs-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg></span><span class="vs-label">More</span></button>
+    <button type="button" data-share="repost" aria-label="Repost" title="Repost"><span class="vs-ic vs-repost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span><span class="vs-label">Repost</span></button>
+    <button type="button" data-share="download" id="shareDownloadBtn" hidden aria-label="Download" title="Download"><span class="vs-ic vs-dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span class="vs-label">Download</span></button>
   </div>
   <p id="shareStatus" role="status"></p>
 </div>
@@ -932,7 +931,7 @@
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
     <div class="auth-head">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=111" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=112" alt="KwikTok">
     <h2 id="authTitle">Sign in</h2>
     <p id="authHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     </div>
@@ -985,7 +984,7 @@
   </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=111"></script>
-<script src="app.js?v=111"></script>
+<script src="supabase-config.js?v=112"></script>
+<script src="app.js?v=112"></script>
 </body>
 </html>

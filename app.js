@@ -7047,10 +7047,12 @@ console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For Y
   let sortMode = store.get("commentSort", "top");
   let expanded = new Set();
   let dislikes = new Set(store.get("commentDislikes", []));
+  let reportedComments = new Set(store.get("reportedComments", []));
   let likeCounts = {}, dislikeCounts = {};
   let pendingImage = null; // {file,url}
   const HEART = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z" stroke="currentColor" stroke-width="1.8"/></svg>';
   const DISLIKE = '<svg viewBox="0 0 24 24" fill="none"><path d="M7 11v9H4.5A1.5 1.5 0 0 1 3 18.5v-6A1.5 1.5 0 0 1 4.5 11H7zm0 0l4.2-7.2c1.5 0 2.6 1.2 2.4 2.7L13 10h6.1c1 0 1.8.9 1.6 1.9l-1 6.4c-.2 1-1 1.7-2 1.7H7" stroke="currentColor" stroke-width="1.7" transform="scale(1,-1) translate(0,-24)"/></svg>';
+  const FLAG = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c4-2 7 2 12 0v8c-5 2-8-2-12 0" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   const SORT = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 11h9M4 16h5M18 9v9m0 0l-3-3m3 3l3-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICO = {
     image: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4 4 3 3-2 4 3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
@@ -7368,7 +7370,30 @@ console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For Y
           } catch {}
         }
       }));
-      side.append(like, dislike);
+      const report = document.createElement("button"); report.type = "button";
+      report.className = "cmt-report" + (reportedComments.has(c.id) ? " on" : "");
+      report.setAttribute("aria-label", "Report comment");
+      report.setAttribute("aria-pressed", String(reportedComments.has(c.id)));
+      report.title = "Report comment";
+      report.innerHTML = FLAG;
+      report.addEventListener("click", () => requireSignIn(async () => {
+        if (reportedComments.has(c.id)) { toast("Comment already reported — our team will review."); return; }
+        if (authUser && c.userId && c.userId === authUser.id) { toast("This is your comment."); return; }
+        reportedComments.add(c.id); store.set("reportedComments", [...reportedComments]);
+        report.classList.add("on"); report.setAttribute("aria-pressed", "true");
+        reports.push({ videoId: commentVideoId, commentId: c.id,
+          at: new Date().toISOString(), reason: "comment report" });
+        store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
+        if (authUser && kwiktokSupabase && isUuid(c.id)) {
+          const { error } = await kwiktokSupabase.from("reports").insert({
+            reporter_id: authUser.id,
+            video_id: isUuid(commentVideoId) ? commentVideoId : null,
+            comment_id: c.id, reason: "comment report" });
+          toast(error ? "Comment report saved on this phone only: " + error.message
+                      : "Comment reported. Thank you — our team will review.");
+        } else toast("Comment reported on this phone — online reporting opens on uploaded videos.");
+      }));
+      side.append(like, dislike, report);
       li.appendChild(side);
       list.appendChild(li);
 
@@ -7560,3 +7585,48 @@ console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For Y
   });
 })();
 console.info("KwikTok v67 — comments exact sheet: search related, N comments + sort, ring avatars, like/dislike, view replies, image/emoji/@/mic composer, voice comments record/upload/play.");
+
+/* ===== v68 report flags =====
+   For You rail (LEFT): flag icon under share, above music disc — report
+   video. Each comment already gets its flag on the right side (v67 draw).
+   Reports write to Supabase reports table; local/seed content is honest
+   phone-only. One report per person per video/comment on this phone. */
+(function v68() {
+  const FLAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c4-2 7 2 12 0v8c-5 2-8-2-12 0" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  let reportedVideos = new Set(store.get("reportedVideos", []));
+  const renderFeedV67 = renderFeed;
+  renderFeed = function() {
+    renderFeedV67();
+    document.querySelectorAll("#feed .card").forEach((card) => {
+      const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
+      const actions = card.querySelector(".actions");
+      if (!v || !actions || actions.querySelector(".report-flag-btn")) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "action report-flag-btn" + (reportedVideos.has(v.id) ? " reported" : "");
+      btn.setAttribute("aria-label", "Report video");
+      btn.setAttribute("aria-pressed", String(reportedVideos.has(v.id)));
+      btn.title = "Report video";
+      btn.innerHTML = `<span class="icon">${FLAG}</span>`;
+      btn.addEventListener("click", (e) => { e.stopPropagation(); requireSignIn(async () => {
+        if (reportedVideos.has(v.id)) { toast("Video already reported — our team will review."); return; }
+        if (v.mine || (authUser && v.authorId && v.authorId === authUser.id)) {
+          toast("This is your video."); return; }
+        reportedVideos.add(v.id); store.set("reportedVideos", [...reportedVideos]);
+        btn.classList.add("reported"); btn.setAttribute("aria-pressed", "true");
+        reports.push({ videoId: v.id, at: new Date().toISOString(), reason: "video report" });
+        store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
+        if (authUser && kwiktokSupabase && isUuid(v.id)) {
+          const { error } = await kwiktokSupabase.from("reports").insert({
+            reporter_id: authUser.id, video_id: v.id, reason: "video report" });
+          toast(error ? "Report saved on this phone only: " + error.message
+                      : "Reported. Thank you — our team will review.");
+        } else toast("Reported on this phone — online reporting opens on uploaded videos.");
+      }); });
+      const disc = actions.querySelector(".music-disc");
+      if (disc) actions.insertBefore(btn, disc); else actions.appendChild(btn);
+    });
+  };
+  if (!$("#feed").hidden) renderFeed();
+})();
+console.info("KwikTok v68 — report flag on For You rail (report video) + report flag right of every comment, backend reports table.");

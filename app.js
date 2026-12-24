@@ -5143,3 +5143,258 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   });
   console.info("KwikTok v43 — Settings TikTok-orderly, search, all old features, sign out bottom.");
 })();
+
+/* ===== v44 Settings top exact TikTok screenshot + KwikTok Minis playable ===== */
+(function v44(){
+  const grid = document.querySelector("#settingsMenuGrid");
+  if (!grid || grid.dataset.v44) return;
+  grid.dataset.v44 = "1";
+  const go = (v) => () => requireSignIn(() => showView(v));
+  const icon = (p) => `<svg class="set-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const I = {
+    wallet: icon('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 14.5h.01"/>'),
+    clock: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    offline: icon('<path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 6.83"/><path d="M12 12v7M8.5 15.5 12 19l3.5-3.5"/>'),
+    qr: icon('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M18 18h2v2h-2z"/>'),
+    minis: icon('<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 12l7.8-4.5M12 12v9M12 12L4.2 7.5"/>'),
+    store: icon('<path d="M4 7l1.2-3h13.6L20 7M4 7h16M4 7v3a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0V7M5.5 13.5V20h13v-6.5"/>'),
+    studio: icon('<circle cx="10" cy="8" r="3.5"/><path d="M4 20c.8-3.2 3-4.8 6-4.8 1.2 0 2.3.3 3.2.8M17.5 14.5l.9 1.9 2.1.3-1.5 1.5.35 2.1-1.85-1-1.85 1 .35-2.1-1.5-1.5 2.1-.3z"/>'),
+    bulb: icon('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3zM18.5 4.5l.7-.7M5.5 4.5l-.7-.7"/>'),
+    flame: icon('<path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-2.6 1.6-4.6 3-6.3.4 1 1 1.8 2 2.3C10.3 8 11 5 13.5 3c-.2 3 .8 4.6 2 6.2 1.1 1.5 2 3 2 5C17.5 18.4 15.5 21 12 21z"/>'),
+    gear: icon('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
+  };
+  const head = (t) => { const h = document.createElement("h3");
+    h.className = "settings-group-head"; h.textContent = t; return h; };
+  const row = (ico, label, fn, kw) => { const b = document.createElement("button");
+    b.type = "button"; b.className = "set-row settings-top-row settings-shot-row";
+    b.dataset.keywords = kw || label.toLowerCase();
+    b.innerHTML = `${ico}<span class="set-label">${label}</span><span class="chev">›</span>`;
+    b.addEventListener("click", fn); return b; };
+  const divider = () => { const d = document.createElement("div"); d.className = "settings-divider"; return d; };
+
+  const games = [
+    { id:"ball", name:"Ball Loop", art:"🌀", cls:"mini-ball", sub:"Tap to loop the hoops" },
+    { id:"brain", name:"Brain Fun", art:"🧠", cls:"mini-brain", sub:"Quick maths, 60 seconds" },
+    { id:"wheel", name:"Wheel Merge", art:"🛞", cls:"mini-wheel", sub:"Spin, slide, merge tiles" },
+    { id:"tap", name:"Future Tap", art:"🚀", cls:"mini-tap", sub:"Tap the orbs, 30 seconds" },
+  ];
+  const tiles = document.createElement("div"); tiles.className = "minis-tiles";
+  games.forEach((g) => { const b = document.createElement("button"); b.type = "button";
+    b.className = "mini-tile"; b.dataset.game = g.id; b.setAttribute("aria-label", "Play " + g.name);
+    b.innerHTML = `<span class="mini-art ${g.cls}">${g.art}</span><span class="mini-name">${g.name}</span>`;
+    b.addEventListener("click", () => openMini(g)); tiles.appendChild(b); });
+
+  grid.replaceChildren(
+    head("Assets"),
+    row(I.wallet, "Balance", go("wallet"), "balance wallet coins money assets"),
+    divider(),
+    head("Personal tools"),
+    row(I.clock, "Activity center", go("studio"), "activity center analytics personal tools"),
+    row(I.offline, "Offline videos", () => { showView("profile");
+      document.querySelector('[data-ptab="saved"]')?.click(); }, "offline videos saved downloads personal tools"),
+    row(I.qr, "Your QR code", () => openShareProfile(), "your qr code share profile personal tools"),
+    row(I.minis, "KwikTok Minis", () => openMini(games[0]), "kwiktok minis games ball loop brain fun wheel merge future tap personal tools"),
+    tiles,
+    divider(),
+    head("Creation & business tools"),
+    row(I.store, "Business Suite", go("shop"), "business suite shop seller creation business tools"),
+    row(I.studio, "KwikTok Studio", go("studio"), "kwiktok studio creator analytics creation business tools"),
+    row(I.bulb, "Creator Search Insights", go("studio"), "creator search insights trending creation business tools"),
+    row(I.flame, "Promote", () => toast("Promote opens when the payment provider connects — no fake spend."),
+      "promote ads boost creation business tools"),
+    divider(),
+    row(I.gear, "Settings and privacy", () =>
+      document.querySelector("#settingsAccountHead")?.scrollIntoView({ behavior:"smooth" }),
+      "settings and privacy account security"),
+  );
+
+  /* Search: hide group headings / tiles / dividers with no matching row */
+  document.querySelector("#settingsSearch")?.addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    grid.querySelectorAll(".settings-shot-row").forEach((b) => {
+      b.hidden = !!q && !(b.textContent + " " + (b.dataset.keywords || "")).toLowerCase().includes(q); });
+    tiles.hidden = !!q && !("kwiktok minis games ball loop brain fun wheel merge future tap".includes(q));
+    let group = [];
+    const flush = () => { const vis = group.some((el) => el.classList.contains("settings-shot-row") && !el.hidden)
+        || (group.includes(tiles) && !tiles.hidden);
+      group.forEach((el) => { if (el.classList.contains("settings-group-head") ||
+        el.classList.contains("settings-divider")) el.hidden = !!q && !vis; }); group = []; };
+    [...grid.children].forEach((el) => { if (el.classList.contains("settings-group-head")) flush();
+      group.push(el); });
+    flush();
+  });
+
+  /* ---- KwikTok Minis overlay: 4 real playable mini games, best score saved on phone ---- */
+  let overlay = null, cleanup = null;
+  function openMini(game) {
+    closeMini();
+    overlay = document.createElement("div"); overlay.id = "minisOverlay"; overlay.className = "minis-overlay";
+    overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-label", game.name);
+    overlay.innerHTML = `<div class="minis-head">
+        <button type="button" class="minis-back" aria-label="Back">←</button>
+        <div><strong>${game.art} ${game.name}</strong><div class="muted small">${game.sub}</div></div>
+        <div class="minis-score">Score <strong id="miniScore">0</strong><div class="muted small" id="miniBest"></div></div>
+      </div>
+      <div class="minis-switch">${games.map((g) =>
+        `<button type="button" data-mini="${g.id}" class="${g.id === game.id ? "active" : ""}">${g.art} ${g.name}</button>`).join("")}</div>
+      <div class="minis-stage" id="miniStage"></div>
+      <p class="muted small minis-note" id="miniNote"></p>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector(".minis-back").addEventListener("click", closeMini);
+    overlay.querySelectorAll("[data-mini]").forEach((b) => b.addEventListener("click", () =>
+      openMini(games.find((g) => g.id === b.dataset.mini))));
+    const best = store.get("miniBest:" + game.id, 0);
+    overlay.querySelector("#miniBest").textContent = best ? "Best " + best : "";
+    const setScore = (n) => { const el = overlay?.querySelector("#miniScore"); if (el) el.textContent = n;
+      if (n > store.get("miniBest:" + game.id, 0)) { store.set("miniBest:" + game.id, n);
+        const b = overlay?.querySelector("#miniBest"); if (b) b.textContent = "Best " + n; } };
+    const note = (t) => { const el = overlay?.querySelector("#miniNote"); if (el) el.textContent = t; };
+    const stage = overlay.querySelector("#miniStage");
+    cleanup = ({ ball: playBall, brain: playBrain, wheel: playWheel, tap: playTap })[game.id](stage, setScore, note);
+  }
+  function closeMini() { if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
+    overlay?.remove(); overlay = null; }
+
+  function playBall(stage, setScore, note) {
+    note("Tap / click / press Space to bounce. Fly through the middle of every hoop — miss one and the loop ends.");
+    const cv = document.createElement("canvas"); cv.width = 340; cv.height = 430; cv.className = "mini-canvas";
+    stage.appendChild(cv); const x = cv.getContext("2d");
+    let y = 200, vy = 0, score = 0, over = false, raf = 0, frame = 0;
+    let hoops = [{ hx: 340, cy: 200, passed: false }];
+    const bounce = () => { if (over) return; vy = -7.5; };
+    const key = (e) => { if (e.code === "Space") { e.preventDefault(); bounce(); } };
+    cv.addEventListener("pointerdown", bounce); addEventListener("keydown", key);
+    const again = document.createElement("button"); again.type = "button"; again.className = "chip";
+    again.textContent = "↻ Play again"; again.hidden = true;
+    again.addEventListener("click", () => { y = 200; vy = 0; score = 0; over = false; frame = 0;
+      hoops = [{ hx: 340, cy: 200, passed: false }]; again.hidden = true; setScore(0); loop(); });
+    stage.appendChild(again);
+    function loop() {
+      if (over) return;
+      frame++; vy += 0.42; y += vy;
+      if (y > 414) { y = 414; vy = 0; } if (y < 16) { y = 16; vy = 0; }
+      const speed = 2.4 + Math.min(2.2, score * 0.15);
+      hoops.forEach((h) => h.hx -= speed);
+      if (hoops[hoops.length - 1].hx < 170)
+        hoops.push({ hx: 370, cy: 70 + Math.random() * 290, passed: false });
+      hoops = hoops.filter((h) => h.hx > -40);
+      for (const h of hoops) if (!h.passed && h.hx < 80) { h.passed = true;
+        if (Math.abs(y - h.cy) <= 52) { score++; setScore(score); }
+        else { over = true; note("Loop ended at " + score + " — tap Play again, bredrin."); again.hidden = false; } }
+      x.clearRect(0, 0, 340, 430);
+      const bg = x.createLinearGradient(0, 0, 0, 430); bg.addColorStop(0, "#101828"); bg.addColorStop(1, "#000");
+      x.fillStyle = bg; x.fillRect(0, 0, 340, 430);
+      hoops.forEach((h) => { x.strokeStyle = "#25f4ee"; x.lineWidth = 7;
+        x.beginPath(); x.arc(h.hx, h.cy, 58, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = "rgba(254,44,85,.85)"; x.lineWidth = 3;
+        x.beginPath(); x.arc(h.hx, h.cy, 66, 0, Math.PI * 2); x.stroke(); });
+      const g = x.createRadialGradient(72, y - 6, 3, 80, y, 18);
+      g.addColorStop(0, "#fff"); g.addColorStop(0.45, "#ffd93d"); g.addColorStop(1, "#fe2c55");
+      x.fillStyle = g; x.beginPath(); x.arc(80, y, 16, 0, Math.PI * 2); x.fill();
+      if (!over) raf = requestAnimationFrame(loop);
+    }
+    loop();
+    return () => { cancelAnimationFrame(raf); removeEventListener("keydown", key); };
+  }
+
+  function playBrain(stage, setScore, note) {
+    note("Answer as many as you can in 60 seconds. Streaks earn bonus points.");
+    let score = 0, streak = 0, left = 60, timer = 0, answer = 0;
+    const q = document.createElement("div"); q.className = "mini-question";
+    const opts = document.createElement("div"); opts.className = "mini-opts";
+    const time = document.createElement("div"); time.className = "mini-timer";
+    const again = document.createElement("button"); again.type = "button"; again.className = "chip";
+    again.textContent = "↻ Play again"; again.hidden = true;
+    stage.append(time, q, opts, again);
+    const next = () => { const op = ["+", "−", "×"][Math.floor(Math.random() * 3)];
+      let a = 2 + Math.floor(Math.random() * 28), b = 2 + Math.floor(Math.random() * 28);
+      if (op === "×") { a = 2 + Math.floor(Math.random() * 11); b = 2 + Math.floor(Math.random() * 11); }
+      if (op === "−" && b > a) [a, b] = [b, a];
+      answer = op === "+" ? a + b : op === "−" ? a - b : a * b;
+      q.textContent = `${a} ${op} ${b} = ?`;
+      const set = new Set([answer]);
+      while (set.size < 3) set.add(answer + [1, -1, 2, -2, 10, -10][Math.floor(Math.random() * 6)]);
+      opts.replaceChildren(...[...set].sort(() => Math.random() - 0.5).map((n) => {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "mini-opt";
+        btn.textContent = n;
+        btn.addEventListener("click", () => { if (left <= 0) return;
+          if (n === answer) { streak++; score += 10 + Math.min(20, streak * 2); btn.classList.add("good"); }
+          else { streak = 0; score = Math.max(0, score - 5); btn.classList.add("bad"); }
+          setScore(score); setTimeout(next, 180); });
+        return btn; })); };
+    const start = () => { score = 0; streak = 0; left = 60; again.hidden = true; setScore(0);
+      time.textContent = "⏱ 60s"; next(); clearInterval(timer);
+      timer = setInterval(() => { left--; time.textContent = "⏱ " + Math.max(0, left) + "s";
+        if (left <= 0) { clearInterval(timer); q.textContent = "Time! Score " + score + " 🧠";
+          opts.replaceChildren(); again.hidden = false; } }, 1000); };
+    again.addEventListener("click", start); start();
+    return () => clearInterval(timer);
+  }
+
+  function playWheel(stage, setScore, note) {
+    note("Spin drops a tile on the wheel board. Slide with the arrows — equal tiles merge and score. Fill the board and it ends.");
+    let board = Array(9).fill(0), score = 0;
+    const gridEl = document.createElement("div"); gridEl.className = "mini-grid";
+    const spin = document.createElement("button"); spin.type = "button"; spin.className = "chip";
+    spin.textContent = "🎡 Spin — drop tile";
+    const dirs = document.createElement("div"); dirs.className = "mini-dirs";
+    const again = document.createElement("button"); again.type = "button"; again.className = "chip";
+    again.textContent = "↻ New board"; again.hidden = true;
+    stage.append(gridEl, spin, dirs, again);
+    const draw = () => gridEl.replaceChildren(...board.map((v) => { const d = document.createElement("div");
+      d.className = "mini-cell" + (v ? " v" + Math.min(256, v) : ""); d.textContent = v || ""; return d; }));
+    const empty = () => board.map((v, i) => v ? -1 : i).filter((i) => i >= 0);
+    const drop = () => { const e = empty(); if (!e.length) return false;
+      board[e[Math.floor(Math.random() * e.length)]] = Math.random() < 0.8 ? 2 : 4; draw(); return true; };
+    const slide = (dir) => { let moved = false;
+      const lines = dir === "left" || dir === "right" ? [[0,1,2],[3,4,5],[6,7,8]]
+        : [[0,3,6],[1,4,7],[2,5,8]];
+      lines.forEach((line) => { const idx = (dir === "right" || dir === "down") ? [...line].reverse() : line;
+        const vals = idx.map((i) => board[i]).filter(Boolean); const out = [];
+        for (let i = 0; i < vals.length; i++) if (vals[i] === vals[i + 1]) {
+          out.push(vals[i] * 2); score += vals[i] * 2; i++; } else out.push(vals[i]);
+        idx.forEach((cell, k) => { const v = out[k] || 0;
+          if (board[cell] !== v) moved = true; board[cell] = v; }); });
+      if (moved) { setScore(score); drop(); }
+      if (!empty().length && !board.some((v, i) => (i % 3 < 2 && board[i + 1] === v) ||
+          (i < 6 && board[i + 3] === v))) { note("Board full — final score " + score + " 🛞"); again.hidden = false; }
+      draw(); };
+    [["←","left"],["↑","up"],["↓","down"],["→","right"]].forEach(([label, dir]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "mini-dir";
+      b.textContent = label; b.setAttribute("aria-label", "Slide " + dir);
+      b.addEventListener("click", () => slide(dir)); dirs.appendChild(b); });
+    spin.addEventListener("click", () => { spin.classList.remove("spinning"); void spin.offsetWidth;
+      spin.classList.add("spinning"); if (!drop()) note("Board full — slide to merge, or start a new board."); });
+    const start = () => { board = Array(9).fill(0); score = 0; setScore(0); again.hidden = true;
+      drop(); drop(); draw(); };
+    again.addEventListener("click", start); start();
+    return () => {};
+  }
+
+  function playTap(stage, setScore, note) {
+    note("Tap every glowing orb before it fades. 30 seconds — they get faster.");
+    let score = 0, left = 30, timer = 0, spawnT = 0, playing = true;
+    const field = document.createElement("div"); field.className = "mini-field";
+    const time = document.createElement("div"); time.className = "mini-timer";
+    const again = document.createElement("button"); again.type = "button"; again.className = "chip";
+    again.textContent = "↻ Play again"; again.hidden = true;
+    stage.append(time, field, again);
+    const spawn = () => { if (!playing) return;
+      const orb = document.createElement("button"); orb.type = "button"; orb.className = "mini-orb";
+      orb.textContent = ["🚀","⭐","🪐","☄️"][Math.floor(Math.random() * 4)];
+      orb.style.left = (4 + Math.random() * 78) + "%"; orb.style.top = (4 + Math.random() * 74) + "%";
+      orb.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (!playing) return;
+        score += 10; setScore(score); orb.remove(); spawn(); });
+      field.appendChild(orb);
+      setTimeout(() => orb.remove(), Math.max(650, 1500 - score * 4));
+      spawnT = setTimeout(spawn, Math.max(420, 950 - score * 3)); };
+    const start = () => { score = 0; left = 30; playing = true; again.hidden = true; setScore(0);
+      field.replaceChildren(); time.textContent = "⏱ 30s"; clearInterval(timer); clearTimeout(spawnT); spawn();
+      timer = setInterval(() => { left--; time.textContent = "⏱ " + Math.max(0, left) + "s";
+        if (left <= 0) { playing = false; clearInterval(timer); clearTimeout(spawnT);
+          field.replaceChildren(); time.textContent = "Time! Score " + score + " 🚀"; again.hidden = false; } }, 1000); };
+    again.addEventListener("click", start); start();
+    return () => { playing = false; clearInterval(timer); clearTimeout(spawnT); };
+  }
+  console.info("KwikTok v44 — Settings top exact TikTok screenshot, KwikTok Minis playable.");
+})();

@@ -566,3 +566,47 @@ body{background:#000}
 .signout-row{color:#fe2c55;font-weight:700;justify-content:center}
 body.large-text{font-size:18px}
 body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
+
+/* ===== v44 Settings top exact TikTok screenshot + KwikTok Minis ===== */
+.settings-group-head{margin:22px 4px 2px;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:#9a9a9a}
+#settingsMenuGrid .settings-group-head:first-child{margin-top:14px}
+.settings-shot-row{padding:15px 4px;border-bottom:0;font-size:17px;font-weight:600;gap:16px}
+.settings-shot-row .set-ico{width:27px;height:27px;flex:none;color:#fff}
+.settings-shot-row .set-label{flex:1}
+.settings-divider{height:1px;background:rgba(255,255,255,.16);margin:12px 4px 2px}
+.minis-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 4px 16px}
+.mini-tile{background:none;border:0;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;font-size:13px}
+.mini-art{width:100%;aspect-ratio:1;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.mini-ball{background:linear-gradient(145deg,#25f4ee,#fe2c55)}
+.mini-brain{background:linear-gradient(145deg,#ffd93d,#ff7b54)}
+.mini-wheel{background:linear-gradient(145deg,#3a86ff,#8338ec)}
+.mini-tap{background:linear-gradient(145deg,#06d6a0,#118ab2)}
+.mini-name{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.minis-overlay{position:fixed;inset:0;z-index:120;background:#000;color:#fff;overflow-y:auto;padding:16px 16px 40px;box-sizing:border-box}
+.minis-head{display:flex;align-items:center;gap:14px;max-width:520px;margin:0 auto}
+.minis-back{background:#161616;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;flex:none}
+.minis-score{margin-left:auto;text-align:right}
+.minis-switch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:16px auto 6px}
+.minis-switch button{background:#161616;color:#ccc;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:8px 13px;cursor:pointer;font-size:14px}
+.minis-switch button.active{background:#fff;color:#000;font-weight:700}
+.minis-stage{max-width:520px;margin:12px auto 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.minis-note{max-width:520px;margin:14px auto 0;text-align:center}
+.mini-canvas{max-width:100%;border-radius:20px;border:1px solid rgba(255,255,255,.16);touch-action:manipulation;cursor:pointer}
+.mini-question{font-size:44px;font-weight:800;padding:26px 0 6px}
+.mini-opts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.mini-opt{background:#161616;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 30px;font-size:24px;font-weight:700;cursor:pointer}
+.mini-opt.good{background:#06d6a0;color:#000}.mini-opt.bad{background:#fe2c55}
+.mini-timer{font-size:20px;font-weight:700;color:#25f4ee}
+.mini-grid{display:grid;grid-template-columns:repeat(3,92px);gap:10px}
+.mini-cell{height:92px;border-radius:18px;background:#161616;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;border:1px solid rgba(255,255,255,.1)}
+.mini-cell.v2{background:#1d3557}.mini-cell.v4{background:#2a6f97}.mini-cell.v8{background:#06d6a0;color:#000}
+.mini-cell.v16{background:#ffd93d;color:#000}.mini-cell.v32{background:#ff9f1c;color:#000}
+.mini-cell.v64{background:#fe2c55}.mini-cell.v128{background:#8338ec}.mini-cell.v256{background:#25f4ee;color:#000}
+.mini-dirs{display:flex;gap:10px}
+.mini-dir{background:#161616;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:14px;width:58px;height:50px;font-size:24px;cursor:pointer}
+.spinning{animation:mini-spin .45s ease}
+@keyframes mini-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.mini-field{position:relative;width:min(430px,100%);height:430px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 30% 20%,#14213d,#000 70%);overflow:hidden}
+.mini-orb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid #25f4ee;background:rgba(37,244,238,.16);font-size:32px;cursor:pointer;animation:mini-pop .18s ease}
+@keyframes mini-pop{from{transform:scale(.5)}to{transform:scale(1)}}
+@media(max-width:430px){.mini-grid{grid-template-columns:repeat(3,82px)}.mini-cell{height:82px}.mini-art{font-size:30px}}

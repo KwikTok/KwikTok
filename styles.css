@@ -1105,3 +1105,21 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 @keyframes giftPop2{0%{transform:scale(.5);opacity:0}18%{transform:scale(1.07);opacity:1}80%{opacity:1}100%{transform:scale(1);opacity:0}}
 .gift-spark{position:absolute;bottom:14%;animation:giftSpark 3s ease-out forwards;text-shadow:0 4px 16px rgba(0,0,0,.6)}
 @keyframes giftSpark{0%{transform:translateY(0) scale(.4) rotate(-14deg);opacity:0}16%{opacity:1}100%{transform:translateY(-62dvh) scale(1.25) rotate(18deg);opacity:0}}
+
+/* v89 gift box catalog: category tabs + priced grid sheet */
+#giftTray{display:block;bottom:0;max-height:64dvh;overflow:hidden;border-radius:22px 22px 0 0;padding:14px 14px 12px;background:rgba(11,11,18,.97)}
+#giftTray .gift-tray-head{display:flex}
+.gift-tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none}
+.gift-tabs::-webkit-scrollbar{display:none}
+.gift-tab{flex:none;border-radius:999px!important;padding:8px 14px!important;font-weight:800;opacity:.75}
+.gift-tab.active{background:#fe2c55!important;border-color:#fe2c55!important;color:#fff!important;opacity:1}
+.gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow-y:auto;max-height:calc(64dvh - 150px);padding:2px 2px 8px}
+.gift-grid .gift-item{min-width:0;padding:12px 4px 10px!important;border-radius:16px!important}
+.gift-grid .gift-name{font-size:12px;font-weight:700;line-height:1.15;text-align:center}
+.gift-grid .gift-cat{color:#25f4ee;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.gift-item.gift-premium{border-color:rgba(255,214,10,.65)!important;background:linear-gradient(165deg,rgba(255,214,10,.16),var(--surface))!important}
+.gift-item.gift-locked .gift-emoji{opacity:.55}
+.gift-epic .gift-hero{font-size:210px}
+.gift-epic .gift-banner2{animation-duration:4.6s}
+@media (max-width:380px){.gift-grid{grid-template-columns:repeat(3,1fr)}}
+.gift-grid .gift-value{color:#ffd60a;font-size:11px;font-weight:900}

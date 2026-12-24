@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v88")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v88", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v89")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v89", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=87", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=89", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2138,7 +2138,33 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
 
 /* ===== LIVE (real local camera + full room UI; broadcast needs backend) ===== */
 let liveTimer = null, viewers = 0;
-const GIFTS = [["🌹","Rose",1],["❤️","Heart",5],["🎵","Music note",10],["💎","Diamond",30],["👑","Crown",50],["🦁","Lion",299],["🚀","Rocket",500],["🏰","Castle",1000]];
+/* v89 gift box catalog: every gift has a coin price, biggest = highest.
+   Categories: Exclusive / Interactive / Song. Receiver 70% / system 30%. */
+const GIFTS = [
+  /* Exclusive — premium, biggest prices */
+  ["💎","Diamond",30,"Exclusive"],["👑","Crown",99,"Exclusive"],
+  ["🚀","Rocket",500,"Exclusive"],
+  ["🦅","Eagle",888,"Exclusive"],["🌌","Galaxy",5000,"Exclusive"],
+  ["🏰","Castle",7500,"Exclusive"],["🚗","Mercedes-Benz",10000,"Exclusive"],
+  ["🛥️","Yacht",12000,"Exclusive"],["🏝️","Private Island",15000,"Exclusive"],
+  ["🦁","Lion",20000,"Exclusive",500],["🐯","Tiger",21000,"Exclusive",525],
+  ["🐊","Crocodile",22000,"Exclusive",550],["🏎️","Lamborghini",24000,"Exclusive",575],
+  ["🛩️","Private Jet",25000,"Exclusive",600],["🪐","Universe",30000,"Exclusive",750],
+  /* Interactive — animated on screen */
+  ["🌹","Rose",1,"Interactive"],["❤️","Heart",5,"Interactive"],
+  ["🎈","Balloon",9,"Interactive"],["💐","Flowers",20,"Interactive"],
+  ["⭐","Star",29,"Interactive"],["🐱","Cat",49,"Interactive"],
+  ["🧸","Teddy Bear",99,"Interactive"],["🎂","Birthday Cake",149,"Interactive"],
+  ["🎆","Fireworks",199,"Interactive"],["🎉","Party",299,"Interactive"],
+  ["🔮","Mystic",499,"Interactive"],["🐉","Dragon",999,"Interactive"],
+  /* Song — musical gifts */
+  ["🎵","Music Note",10,"Song"],["🎤","Microphone",49,"Song"],
+  ["🎧","Headphones",99,"Song"],["🥁","Drum",149,"Song"],
+  ["🎸","Guitar",199,"Song"],["🎹","Piano",299,"Song"],
+  ["🎷","Saxophone",399,"Song"],["🎺","Trumpet",499,"Song"],
+  ["💿","Platinum Record",999,"Song"],["🏆","Golden Trophy",1999,"Song"],
+  ["🎼","Symphony",2999,"Song"]
+];
 $("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
 $("#liveCover").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -8712,25 +8738,53 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
     const splitNote = document.createElement("div"); splitNote.className = "gift-split-note";
     splitNote.textContent = "LIVE gift split: receiver 70% · KwikTok system 30%";
     tray.appendChild(splitNote);
-    GIFTS.forEach(([emoji, name, coins]) => {
-      const trim = (n) => (Math.round(n * 10) / 10).toLocaleString();
-      const recv = coins * 0.70, sys = coins * 0.30;
-      const b = document.createElement("button"); b.type = "button"; b.className = "gift-item";
-      b.innerHTML = '<span class="gift-emoji">' + emoji + '</span><span>' + name + '</span>' +
-        '<small>🪙 ' + fmt(coins) + '</small>' +
-        '<span class="gift-recv">receiver ' + trim(recv) + ' · system ' + trim(sys) + '</span>';
-      b.addEventListener("click", () => requireSignIn(() => {
-        if (wallet.coins < coins) {
-          const pkg = PACKAGES.find((p) => p.coins >= coins - wallet.coins) || PACKAGES[PACKAGES.length - 1];
-          tray.hidden = true;
-          openBuyCoins(pkg, "You need 🪙 " + fmt(coins) + " for " + emoji + " " + name +
-            " — your balance is 🪙 " + fmt(wallet.coins) + ". Buy coins first:");
-          return;
-        }
-        sendGift(emoji, name, coins);
-      }));
-      tray.appendChild(b);
-    });
+    /* v89 gift box: All / Exclusive / Interactive / Song tabs, priced grid */
+    const giftCats = ["All", "Exclusive", "Interactive", "Song"];
+    let giftCat = giftCats.includes(tray.dataset.cat) ? tray.dataset.cat : "All";
+    const tabs = document.createElement("div"); tabs.className = "gift-tabs"; tabs.setAttribute("role", "tablist");
+    const grid = document.createElement("div"); grid.className = "gift-grid";
+    const renderGifts = () => {
+      tray.dataset.cat = giftCat;
+      tabs.innerHTML = "";
+      giftCats.forEach((cat) => {
+        const t = document.createElement("button"); t.type = "button";
+        t.className = "gift-tab" + (cat === giftCat ? " active" : "");
+        t.setAttribute("role", "tab"); t.setAttribute("aria-selected", cat === giftCat ? "true" : "false");
+        const n = cat === "All" ? GIFTS.length : GIFTS.filter((g) => g[3] === cat).length;
+        t.textContent = (cat === "Exclusive" ? "👑 " : cat === "Interactive" ? "🎆 " : cat === "Song" ? "🎵 " : "🎁 ") + cat + " · " + n;
+        t.addEventListener("click", () => { giftCat = cat; renderGifts(); });
+        tabs.appendChild(t);
+      });
+      grid.innerHTML = "";
+      GIFTS.filter((g) => giftCat === "All" || g[3] === giftCat)
+        .slice().sort((a, b) => a[2] - b[2])
+        .forEach(([emoji, name, coins, cat, value]) => {
+          const trim = (n) => (Math.round(n * 10) / 10).toLocaleString();
+          const recv = coins * 0.70, sys = coins * 0.30;
+          const b = document.createElement("button"); b.type = "button";
+          b.className = "gift-item" + (coins >= 1000 ? " gift-premium" : "") + (wallet.coins < coins ? " gift-locked" : "");
+          b.title = name + " — " + fmt(coins) + " coins" + (value ? " · ≈ $" + value + " value" : "") + " · " + cat;
+          b.innerHTML = '<span class="gift-emoji">' + emoji + '</span><span class="gift-name">' + name + '</span>' +
+            '<small>🪙 ' + fmt(coins) + '</small>' +
+            (value ? '<span class="gift-value">≈ $' + value.toLocaleString() + ' value</span>' : '') +
+            '<span class="gift-recv">receiver ' + trim(recv) + ' · system ' + trim(sys) + '</span>' +
+            (giftCat === "All" ? '<span class="gift-cat">' + cat + '</span>' : '');
+          b.addEventListener("click", () => requireSignIn(() => {
+            if (wallet.coins < coins) {
+              const pkg = PACKAGES.find((p) => p.coins >= coins - wallet.coins) || PACKAGES[PACKAGES.length - 1];
+              tray.hidden = true;
+              openBuyCoins(pkg, "You need 🪙 " + fmt(coins) + " for " + emoji + " " + name +
+                " — your balance is 🪙 " + fmt(wallet.coins) + ". Buy coins first:" +
+                (coins - wallet.coins > 7000 ? " This is a big gift — you may need more than one coin package." : ""));
+              return;
+            }
+            sendGift(emoji, name, coins, cat);
+          }));
+          grid.appendChild(b);
+        });
+    };
+    tray.append(tabs, grid);
+    renderGifts();
     const foot = document.createElement("div"); foot.className = "gift-tray-foot";
     const buy = document.createElement("button"); buy.type = "button"; buy.className = "primary";
     buy.textContent = "🪙 Buy coins";
@@ -9025,7 +9079,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
   stopGuestDemo = function(){ prevStop(); renderGuests(); };
 
   /* real-looking animated gifts + visible total + combo */
-  sendGift = function(emoji, name, coins){
+  sendGift = function(emoji, name, coins, cat){
     if (wallet.coins < coins) {
       addLiveComment("KwikTok", "Not enough coins. Buy coins in Wallet 🎁");
       showView("wallet"); return;
@@ -9040,25 +9094,26 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
     addLiveComment(user.name, "sent " + emoji + " " + name + " · " + coins + " coins 🎁" +
       (combo.n > 1 ? " ×" + combo.n + " combo!" : ""));
     const fx = $("#giftFx"); if (!fx) return;
-    const big = coins >= 299, mid = coins >= 30;
+    const epic = coins >= 1000, big = coins >= 299, mid = coins >= 30;
     const stage = document.createElement("div");
-    stage.className = "gift-stage" + (big ? " gift-big" : mid ? " gift-mid" : "");
+    stage.className = "gift-stage" + (epic ? " gift-big gift-epic" : big ? " gift-big" : mid ? " gift-mid" : "");
     stage.innerHTML = '<div class="gift-rays"></div><div class="gift-hero">' + emoji + "</div>" +
       '<div class="gift-banner2"><span class="gift-sender"></span> sent ' + emoji + " " + name +
       (combo.n > 1 ? ' <strong class="gift-combo">×' + combo.n + "</strong>" : "") +
       '<br><small>🪙 ' + coins.toLocaleString() + " · LIVE total 🎁 " + giftTotalCoins.toLocaleString() + "</small></div>";
     stage.querySelector(".gift-sender").textContent = user.name;
     fx.appendChild(stage);
-    const sparks = big ? 26 : mid ? 16 : 9;
+    const sparks = epic ? 40 : big ? 26 : mid ? 16 : 9;
+    const sparkSet = cat === "Song" ? ["🎵","🎶","✨","⭐","🪙"] : cat === "Interactive" ? ["🎆","🎉","💖","✨","🪙"] : ["✨","⭐","💖","🎉","🪙"];
     for (let i = 0; i < sparks; i++) {
       const s = document.createElement("span"); s.className = "gift-spark";
-      s.textContent = ["✨","⭐","💖","🎉","🪙"][i % 5];
+      s.textContent = sparkSet[i % sparkSet.length];
       s.style.left = (6 + Math.random() * 88) + "%";
       s.style.animationDelay = (Math.random() * 0.7) + "s";
       s.style.fontSize = (16 + Math.random() * (big ? 34 : 20)) + "px";
       fx.appendChild(s); setTimeout(() => s.remove(), 3600);
     }
-    setTimeout(() => stage.remove(), big ? 4200 : 3000);
+    setTimeout(() => stage.remove(), epic ? 5200 : big ? 4200 : 3000);
     floatHeart(); floatHeart();
     $("#giftTray").hidden = true;
   };
@@ -9066,3 +9121,5 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
   ensurePanelSections(); renderGuests();
   console.info("KwikTok v88 — LIVE multi-guest: host add/remove up to 10 guests on main screen grid, join requests accept/decline, mute/unmute each + all, pin to main, pink + follow/follow-back by avatar, animated gifts with visible live gift total. Guest streaming connects with LiveKit/WebRTC backend.");
 })();
+
+console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song tabs, 38 priced gifts (Rose 1 coin to Universe 30,000; Lion/Tiger/Crocodile/Lamborghini/Private Jet 20,000–25,000 coins ≈ $500–$600 value shown, biggest = highest price), flowers/cat/lion/galaxy/Mercedes-Benz/party/eagle/private jet/fireworks/mystic, receiver 70/system 30, animated hero + category sparks, epic tier 1,000+ coins.");

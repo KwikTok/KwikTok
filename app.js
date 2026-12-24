@@ -5977,3 +5977,34 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   }
   console.info("KwikTok v51 — Account information folder: email, phone, password, account type, verification.");
 })();
+
+
+/* ===== v52 Every Settings row clickable/working (audit) =====
+   Content preferences rows (language, captions, data saver) and every
+   toggle/select row in Settings: tapping anywhere on the row works, not
+   only the small button. LIVE notifications opens the Notifications
+   folder (its old scroll target is inside that folder now). */
+(function v52(){
+  const view = $("#settingsView"); if (!view) return;
+  view.addEventListener("click", (e) => {
+    if (e.target.closest("button, a, select, input, textarea, label")) return;
+    const li = e.target.closest("li"); if (!li || !view.contains(li)) return;
+    const btn = li.querySelector("button:not([disabled])");
+    if (btn) { btn.click(); return; }
+    const sel = li.querySelector("select");
+    if (sel) { sel.focus(); sel.click(); }
+  });
+  view.querySelectorAll("li").forEach((li) => {
+    if (li.querySelector("button, a, select")) li.classList.add("settings-clickable-row");
+  });
+  $("#liveNotifBtn")?.addEventListener("click", () => {
+    const row = [...document.querySelectorAll(".settings-folder-row")]
+      .find(b => b.textContent.includes("Notifications"));
+    if (row) row.click();
+  });
+  window.kwiktokSettingsAudit = () => [...view.querySelectorAll("button, a, select")]
+    .filter(el => !el.closest("[hidden]") || el.closest(".settings-folder-body"))
+    .map(el => ({ id: el.id || "", text: el.textContent.trim().slice(0, 40),
+      disabled: !!el.disabled, href: el.getAttribute("href") || "" }));
+  console.info("KwikTok v52 — Settings rows clickable/working audit, content preferences rows tap anywhere.");
+})();

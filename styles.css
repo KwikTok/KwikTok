@@ -617,3 +617,8 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 #settingsFolderList{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .settings-folder-body{margin-top:4px}
 .profile-return-btn{margin-bottom:8px}
+
+
+/* v52 clickable settings rows */
+.settings-clickable-row{cursor:pointer}
+#settingsView button,#settingsView a,#settingsView select{cursor:pointer}

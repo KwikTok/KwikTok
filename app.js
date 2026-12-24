@@ -668,8 +668,8 @@ function showView(name) {
   $("#studioView").hidden = name !== "studio";
   $("#liveCenterView").hidden = name !== "liveCenter";
   $("#shopView").hidden = name !== "shop";
-  $("#topbar").hidden = ["create","liveRoom"].includes(name);
-  $("#bottomNav").hidden = ["create","liveRoom"].includes(name);
+  $("#topbar").hidden = ["create","liveRoom","liveSetup"].includes(name);
+  $("#bottomNav").hidden = ["create","liveRoom","liveSetup"].includes(name);
   if (name !== "create" && name !== "liveSetup" && name !== "liveRoom") stopCamera();
   if (name === "discover") renderDiscover();
   if (name === "sounds") renderSounds();
@@ -6627,3 +6627,110 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
   $("#createTray").hidden = true; showView("profile");
   setTimeout(() => document.querySelector('[data-ptab="drafts"]')?.click(), 60);
 });
+
+/* ---- v63 LIVE setup exact screenshot controls (every user) ---- */
+(function(){
+  const panel = () => $("#liveSetupPanel");
+  function openPanel(title, build){
+    const p = panel(); p.innerHTML = "";
+    const head = document.createElement("div"); head.className = "drawer-head";
+    const h = document.createElement("strong"); h.textContent = title;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label","Close");
+    x.addEventListener("click", () => { p.hidden = true; });
+    head.append(h, x); p.appendChild(head); build(p);
+    $("#liveTray").hidden = true; p.hidden = false;
+  }
+  const note = (p, text) => { const el = document.createElement("p"); el.className = "muted small"; el.textContent = text; p.appendChild(el); };
+  const input = (p, id, ph, val) => { const el = document.createElement("input"); el.className = "panel-input"; el.id = id; el.placeholder = ph; el.maxLength = 90; el.value = val || ""; p.appendChild(el); return el; };
+  const action = (p, label, fn, primary) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (primary) b.className = "primary"; b.addEventListener("click", fn); p.appendChild(b); return b; };
+  $("#liveSetupClose")?.addEventListener("click", () => { showView("create"); startCamera(); });
+  $("#liveModeCamera")?.addEventListener("click", () => { showView("create"); startCamera(); });
+  $("#liveModeCreate")?.addEventListener("click", () => { showView("create"); startCamera(); setTimeout(() => $("#camModeCreate")?.click(), 80); });
+  const rewards = () => openPanel("Scaled LIVE Rewards", (p) => {
+    note(p, "LIVE gifts split: receiver 70% · KwikTok 30%. Minimum withdraw $10, fee $0.99–$2.00. Real payouts open when the payment provider connects — no fake money.");
+    action(p, "Open Wallet", () => { panel().hidden = true; showView("wallet"); }, true);
+  });
+  $("#liveRewardsBtn")?.addEventListener("click", rewards);
+  $("#liveFestBtn")?.addEventListener("click", rewards);
+  $("#liveFestIconBtn")?.addEventListener("click", rewards);
+  $("#liveFestClose")?.addEventListener("click", () => { $("#liveFestBanner").hidden = true; });
+  $("#liveHomeBtn")?.addEventListener("click", () => { showView("feed"); $("#tabLive")?.click(); });
+  $("#liveFlipBtn")?.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera($("#liveSetupPreview")); });
+  $("#liveEnhanceBtn")?.addEventListener("click", () => { buildToolTray($("#liveTray"), "smooth"); panel().hidden = true; });
+  $("#liveSettingsBtn")?.addEventListener("click", () => openPanel("LIVE Settings", (p) => {
+    note(p, "Smooth, beauty, filters and backgrounds are in Enhance / Effects. Cover image: tap the picture beside your LIVE title.");
+    const comments = store.get("liveCommentsOn", true) !== false;
+    action(p, (comments ? "✓ " : "") + "Allow comments", () => { store.set("liveCommentsOn", !comments); toast("Comments " + (!comments ? "on" : "off") + " for your LIVE."); panel().hidden = true; });
+    const gifts = store.get("liveGiftsOn", true) !== false;
+    action(p, (gifts ? "✓ " : "") + "Allow gifts", () => { store.set("liveGiftsOn", !gifts); toast("Gifts " + (!gifts ? "on" : "off") + " for your LIVE."); panel().hidden = true; });
+    action(p, "Open LIVE Center", () => { panel().hidden = true; showView("liveCenter"); }, true);
+  }));
+  $("#liveBoardsBtn")?.addEventListener("click", () => openPanel("Boards", (p) => {
+    note(p, "Pin a board message on your LIVE screen for viewers.");
+    const el = input(p, "liveBoardText", "Board message — e.g. New song tonight 🔥", store.get("liveBoard",""));
+    action(p, "Pin board", () => {
+      store.set("liveBoard", el.value.trim());
+      const chip = $("#liveBoardChip"); chip.textContent = el.value.trim(); chip.hidden = !el.value.trim();
+      panel().hidden = true; toast(el.value.trim() ? "📌 Board pinned." : "Board cleared.");
+    }, true);
+  }));
+  $("#liveServiceBtn")?.addEventListener("click", () => openPanel("Service+", (p) => {
+    note(p, "Need help with your LIVE? Support and a live agent are in Support / Help.");
+    action(p, "Open Support", () => { panel().hidden = true; showView("support"); }, true);
+  }));
+  $("#liveFanClubBtn")?.addEventListener("click", () => openPanel("Fan Club", (p) => {
+    note(p, "Name your Fan Club. Paid memberships open when the payment provider connects — joining is free until then, no fake charges.");
+    const el = input(p, "fanClubName", "Fan Club name", store.get("fanClubName",""));
+    action(p, "Save Fan Club", () => { store.set("fanClubName", el.value.trim()); panel().hidden = true; toast(el.value.trim() ? "❤️ Fan Club: " + el.value.trim() : "Fan Club name cleared."); }, true);
+  }));
+  $("#liveInteractBtn")?.addEventListener("click", () => openPanel("Interact", (p) => {
+    note(p, "Set a question for viewers during your LIVE.");
+    const el = input(p, "livePollQ", "Question — e.g. Which song next?", store.get("livePollQ",""));
+    action(p, "Save question", () => { store.set("livePollQ", el.value.trim()); panel().hidden = true; toast(el.value.trim() ? "💬 Interact question saved." : "Question cleared."); }, true);
+  }));
+  $("#liveShareSetupBtn")?.addEventListener("click", async () => {
+    const url = location.href.split("#")[0] + "#live";
+    const text = "Join my KwikTok LIVE 🔴 " + ($("#liveTitle").value.trim() || "Let's enjoy a good time");
+    if (navigator.share) { try { await navigator.share({ title: "KwikTok LIVE", text, url }); return; } catch {} }
+    try { await navigator.clipboard.writeText(text + " " + url); toast("🔗 LIVE invite link copied."); }
+    catch { toast(url); }
+  });
+  $("#livePromoteBtn")?.addEventListener("click", () => openPanel("Promote", (p) => {
+    note(p, "Promote needs a real payment provider before it can run — nothing is charged and no fake promotion is sold.");
+  }));
+  $("#liveGoalBtn")?.addEventListener("click", () => openPanel("LIVE goal", (p) => {
+    note(p, "Set a gift goal for this LIVE. You keep 70% of every gift.");
+    const el = input(p, "liveGoalText", "Goal — e.g. 500 coins for a new song", store.get("liveGoal",""));
+    action(p, "Save LIVE goal", () => {
+      store.set("liveGoal", el.value.trim()); panel().hidden = true;
+      $("#liveGoalBtn").textContent = el.value.trim() ? "◎ " + el.value.trim().slice(0, 22) : "◎ LIVE goal";
+      toast(el.value.trim() ? "◎ LIVE goal saved." : "LIVE goal cleared.");
+    }, true);
+  }));
+  const savedGoal = store.get("liveGoal","");
+  if (savedGoal) $("#liveGoalBtn").textContent = "◎ " + savedGoal.slice(0, 22);
+  const savedBoard = store.get("liveBoard","");
+  if (savedBoard) { const chip = $("#liveBoardChip"); chip.textContent = savedBoard; chip.hidden = false; }
+  document.querySelectorAll("[data-live-mode]").forEach((b) => b.addEventListener("click", async () => {
+    const mode = b.dataset.liveMode;
+    if (mode === "gaming") {
+      if (!navigator.mediaDevices?.getDisplayMedia) { toast("Mobile gaming screen share is not supported on this phone browser."); return; }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        stopCamera(true); camStream = stream; activeVideo = $("#liveSetupPreview"); activeCanvas = $("#liveSetupCanvas");
+        activeVideo.srcObject = stream; await activeVideo.play().catch(() => {});
+        sizeCanvas(activeVideo, activeCanvas); cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frameLoop);
+        toast("📱 Mobile gaming — your screen is the LIVE preview.");
+      } catch { toast("Screen share cancelled."); return; }
+    } else if (mode === "voice") {
+      await startCamera($("#liveSetupPreview"));
+      camStream?.getVideoTracks().forEach((t) => { t.enabled = false; });
+      toast("📞 Voice chat — camera off, microphone on.");
+    } else {
+      await startCamera($("#liveSetupPreview"));
+      toast("📹 Device camera on.");
+    }
+    document.querySelectorAll("[data-live-mode]").forEach((x) => {
+      x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  }));
+})();

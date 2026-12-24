@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v82")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v82", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v83")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v83", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=82", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=83", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -948,8 +948,25 @@ function drawCover(ctx, img, dx, dy, dw, dh, filter) {
   ctx.save(); if (filter) ctx.filter = filter;
   ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh); ctx.restore();
 }
+/* v83 beauty realism: the 10 beauty effects are professional color grades +
+   feathered face smoothing + soft glow. NO drawn lips/brows/blush/shapes. */
+const BEAUTY_GRADES = {
+  "Beauty \u2661":  { b:1.06, c:1.03, s:1.18, hue:-3, tint:"#ffd9e8", tintA:.34, glow:.34, smooth:.85 },
+  "Blue Gloss":   { b:1.05, c:1.04, s:1.12, hue: 6, tint:"#cfe4ff", tintA:.38, glow:.30, smooth:.80 },
+  "Pretty":       { b:1.07, c:0.99, s:1.16, hue:-4, tint:"#ffd3e2", tintA:.40, glow:.38, smooth:.88 },
+  "Dramatic":     { b:1.02, c:1.12, s:1.22, hue:-2, tint:"#e8d5ff", tintA:.26, glow:.20, smooth:.58 },
+  "Cutest":       { b:1.08, c:0.97, s:1.20, hue:-6, tint:"#ffe0ec", tintA:.44, glow:.42, smooth:.90 },
+  "Soft Aura":    { b:1.10, c:0.94, s:1.02, hue: 0, tint:"#fff1f6", tintA:.50, glow:.55, smooth:.95 },
+  "Beauty Boost": { b:1.09, c:1.02, s:1.24, hue:-3, tint:"#ffe9d6", tintA:.42, glow:.50, smooth:1.0 },
+  "Soft Drop":    { b:1.07, c:0.98, s:1.08, hue: 3, tint:"#dff3ff", tintA:.42, glow:.48, smooth:.92 },
+  "Soft Lyrics":  { b:1.05, c:1.00, s:1.15, hue:-5, tint:"#f3dcff", tintA:.38, glow:.34, smooth:.84 },
+  "Star Gloss":   { b:1.08, c:1.04, s:1.20, hue:-2, tint:"#fff0c9", tintA:.45, glow:.52, smooth:.88 }
+};
+function beautyGrade() { return (typeof arEffect !== "undefined" && arEffect && BEAUTY_GRADES[arEffect.name]) || null; }
 function lookFilter() {
   // v76: clean professional base lighting/glow always (not an effect, no label)
+  const g = beautyGrade();
+  if (g) return `brightness(${g.b}) contrast(${g.c}) saturate(${g.s}) hue-rotate(${g.hue}deg)`;
   const base = "brightness(1.07) contrast(1.04) saturate(1.10)";
   const beautyCss = beauty ? ` brightness(${1 + beauty / 500}) contrast(${1 - beauty / 900}) saturate(${1 + beauty / 600})` : "";
   return (base + " " + (currentFilter === "none" ? "" : currentFilter) + beautyCss).trim();
@@ -1036,12 +1053,30 @@ async function detectFace(video, canvas) {
   } catch { detecting = false; }
 }
 /* ---- Smooth skin pass ---- */
+function beautyGlowPass(ctx, w, h, region) {
+  const g = beautyGrade(); if (!g) return;
+  // Subtle color-grade tint over the whole frame (soft-light, no hard edges)
+  ctx.save(); ctx.globalCompositeOperation = "soft-light";
+  ctx.globalAlpha = g.tintA * 0.55; ctx.fillStyle = g.tint; ctx.fillRect(0, 0, w, h); ctx.restore();
+  // Feathered glow centered on the tracked face (screen blend, no drawn shape)
+  const fresh = faceBox && Date.now() - faceBoxAt < 1600;
+  let cx = w / 2, cy = h * 0.42, rad = Math.min(w, h) * 0.62;
+  if (fresh) { let fx = faceBox.x, fw = faceBox.w;
+    if (region) { fx = region.x + fx * region.w / w; fw = fw * region.w / w; }
+    cx = fx + fw / 2; cy = faceBox.y + faceBox.h * 0.5; rad = Math.max(fw, faceBox.h) * 0.95; }
+  ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = g.glow * 0.30;
+  const gr = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+  gr.addColorStop(0, g.tint); gr.addColorStop(0.65, g.tint); gr.addColorStop(1, "rgba(0,0,0,0)");
+  // screen with a colored gradient: fade via a second transparent stop using globalAlpha only
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 function smoothPass(ctx, video, w, h, region) {
-  const level = smoothLevel; if (!level) return;
-  const alpha = [0, 0.55, 0.78, 0.92][level];
+  const level = smoothLevel, grade = beautyGrade();
+  if (!level) { beautyGlowPass(ctx, w, h, region); return; }
+  const alpha = Math.min(0.92, [0, 0.55, 0.78, 0.92][level] * (grade ? grade.smooth : 1));
   const bright = [1, 1.04, 1.08, 1.12][level], sat = [1, 1.06, 1.12, 1.18][level];
   // Strong blur via downscale/upscale (cheap on phones, kills spot/pimple detail)
-  const div = [1, 5, 8, 12][level];
+  const div = [1, 4, 6, 9][level]; // v83 gentler: keep real skin texture
   blurCanvas.width = Math.max(48, Math.round(w / div)); blurCanvas.height = Math.max(48, Math.round(h / div));
   const bctx = blurCanvas.getContext("2d");
   drawCover(bctx, video, 0, 0, blurCanvas.width, blurCanvas.height, lookFilter());
@@ -1053,6 +1088,9 @@ function smoothPass(ctx, video, w, h, region) {
   // Soft glow lift (oil-shine / dark-spot softening)
   sctx.save(); sctx.globalCompositeOperation = "soft-light"; sctx.globalAlpha = 0.35 + level * 0.12;
   sctx.drawImage(blurCanvas, 0, 0, w, h); sctx.restore();
+  if (grade) { // even tone: grade tint only inside the feathered face mask
+    sctx.save(); sctx.globalCompositeOperation = "soft-light";
+    sctx.globalAlpha = grade.tintA; sctx.fillStyle = grade.tint; sctx.fillRect(0, 0, w, h); sctx.restore(); }
 
   maskCanvas.width = w; maskCanvas.height = h;
   const mctx = maskCanvas.getContext("2d");
@@ -1074,23 +1112,41 @@ function smoothPass(ctx, video, w, h, region) {
     mctx.fillStyle = g; mctx.fillRect(0, 0, w, h);
   }
   ctx.save(); ctx.globalAlpha = fresh ? alpha : alpha * 0.82; ctx.drawImage(maskCanvas, 0, 0); ctx.restore();
-  // Restore eyes + lips detail so the face stays natural, not plastic
-  if (fresh) {
+  // Restore eyes/brows/lips detail so the face stays natural, not plastic.
+  // v83: landmark-precise feathered ellipses when FaceMesh is tracking.
+  const restoreRegion = (cx, cy, rx, ry, a) => {
+    detailCanvas.width = w; detailCanvas.height = h;
+    const dctx = detailCanvas.getContext("2d");
+    if (region) drawCover(dctx, video, region.x, 0, region.w, h, lookFilter());
+    else drawCover(dctx, video, 0, 0, w, h, lookFilter());
+    dctx.globalCompositeOperation = "destination-in";
+    dctx.save(); dctx.translate(cx, cy); dctx.scale(1, ry / rx);
+    const g = dctx.createRadialGradient(0, 0, rx * 0.35, 0, 0, rx);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,0.9)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    dctx.fillStyle = g; dctx.beginPath(); dctx.arc(0, 0, rx, 0, Math.PI * 2); dctx.fill(); dctx.restore();
+    ctx.save(); ctx.globalAlpha = a; ctx.drawImage(detailCanvas, 0, 0); ctx.restore();
+  };
+  if (typeof faceLM !== "undefined" && faceLM && Date.now() - faceLMAt < 900 && video.videoWidth) {
+    const r = coverRect(video.videoWidth, video.videoHeight, w, h);
+    const P = (i) => { const p = faceLM[Math.min(i, faceLM.length - 1)];
+      let x = (p.x * video.videoWidth - r.x) / r.w * w;
+      const y = (p.y * video.videoHeight - r.y) / r.h * h;
+      if (region) x = region.x + x * region.w / w;
+      return { x, y }; };
+    const fw = Math.max(40, Math.abs(P(454).x - P(234).x));
+    const mid = (a, b) => ({ x: (P(a).x + P(b).x) / 2, y: (P(a).y + P(b).y) / 2 });
+    const eL = mid(33, 133), eR = mid(263, 362), lip = mid(61, 291);
+    // eyes + brows (ellipse reaches up to the brow line), lips
+    restoreRegion(eL.x, eL.y - fw * 0.05, fw * 0.20, fw * 0.15, 0.92);
+    restoreRegion(eR.x, eR.y - fw * 0.05, fw * 0.20, fw * 0.15, 0.92);
+    restoreRegion(lip.x, lip.y, fw * 0.24, fw * 0.13, 0.9);
+  } else if (fresh) {
     let fx = faceBox.x, fy = faceBox.y, fw = faceBox.w, fh = faceBox.h;
     if (region) { fx = region.x + fx * region.w / w; fw = fw * region.w / w; }
-    [[fy + fh * 0.24, fh * 0.22], [fy + fh * 0.66, fh * 0.2]].forEach(([ry, rh]) => {
-      detailCanvas.width = w; detailCanvas.height = h;
-      const dctx = detailCanvas.getContext("2d");
-      if (region) drawCover(dctx, video, region.x, 0, region.w, h, lookFilter());
-      else drawCover(dctx, video, 0, 0, w, h, lookFilter());
-      dctx.globalCompositeOperation = "destination-in";
-      const g = dctx.createLinearGradient(0, ry, 0, ry + rh);
-      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.3, "rgba(0,0,0,0.85)");
-      g.addColorStop(0.7, "rgba(0,0,0,0.85)"); g.addColorStop(1, "rgba(0,0,0,0)");
-      dctx.fillStyle = g; dctx.fillRect(fx - fw * 0.1, ry, fw * 1.2, rh);
-      ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(detailCanvas, 0, 0); ctx.restore();
-    });
+    restoreRegion(fx + fw / 2, fy + fh * 0.35, fw * 0.58, fh * 0.16, 0.85);
+    restoreRegion(fx + fw / 2, fy + fh * 0.76, fw * 0.42, fh * 0.13, 0.85);
   }
+  beautyGlowPass(ctx, w, h, region);
 }
 /* ===== v71 REAL face-tracking AR (MediaPipe FaceMesh, free on-device) =====
    Landmarks (468) drive every mask/blush/lips/eyes/glasses/crown/hat so the
@@ -1174,17 +1230,8 @@ function arType(fx) {
     "Natural Face":"clean", "Glow Up":"clean" };
   if (CLEAN[nm]) return CLEAN[nm];
   const n = nm + " " + ((fx && fx.icon) || "");
-  if (/beauty ♡|♡/i.test(n)) return "glam"; // v77 Beauty ♡ (original KwikTok glam, no copied assets)
-  // v78 beauty set (original KwikTok looks, inspired only — no copied assets)
-  if (/blue gloss/i.test(n)) return "bluegloss";
-  if (/soft aura/i.test(n)) return "softaura";
-  if (/soft drop/i.test(n)) return "softdrop";
-  if (/soft lyrics/i.test(n)) return "softlyrics";
-  if (/star gloss/i.test(n)) return "stargloss";
-  if (/beauty boost/i.test(n)) return "beautyboost";
-  if (/dramatic/i.test(n)) return "dramatic";
-  if (/cutest/i.test(n)) return "cutest";
-  if (/^pretty/i.test(n)) return "pretty";
+  // v83: 10 beauty effects = color grade + smoothing + glow only, nothing drawn
+  if (BEAUTY_GRADES[nm]) return "beautygrade";
   if (/santa/i.test(n)) return "santa";
   if (/christmas tree/i.test(n)) return "xtree";
   if (/snow/i.test(n)) return "snow";
@@ -1295,72 +1342,16 @@ function drawAREffect(ctx, video, w, h) {
       { x: fore.x, y: fore.y - faceH * 0.12 }, { x: chin.x, y: chin.y + faceH * 0.05 }]
       .forEach((c, i) => star(c, faceW * (0.05 + 0.02 * Math.sin(t * 5 + i * 1.7)), col, t + i)); };
 
-  if (type === "glam") { // v77 Beauty ♡: glam beauty on real landmarks
-    // glow: forehead, nose bridge, cheekbones, chin
-    highlight();
-    radial(P(LM.cheekL), faceW * 0.2, "rgba(255,240,214,A)", 0.34);
-    radial(P(LM.cheekR), faceW * 0.2, "rgba(255,240,214,A)", 0.34);
-    radial(chin, faceW * 0.16, "rgba(255,240,214,A)", 0.2);
-    // blush: pink-peach, swept up the cheekbones
-    blush(0.36, "rgba(255,105,150,A)");
-    radial(P(LM.cheekL), faceW * 0.17, "rgba(255,150,120,A)", 0.4);
-    radial(P(LM.cheekR), faceW * 0.17, "rgba(255,150,120,A)", 0.4);
-    // eyeshadow: mauve-gold shimmer + soft wing liner
-    shadow("#b76e9e", 0.24); shadow("#e8b46a", 0.12);
-    ctx.save(); ctx.strokeStyle = "rgba(30,16,20,.85)"; ctx.lineWidth = Math.max(2, faceW * 0.014);
-    [EYE_L, EYE_R].forEach((e) => { path(e); ctx.stroke(); }); ctx.restore();
-    // brows: subtle definition only, natural
-    ctx.save(); ctx.strokeStyle = "rgba(34,20,12,.55)"; ctx.lineWidth = Math.max(2, faceW * 0.016);
-    [BROW_L, BROW_R].forEach((b) => { path(b, false); ctx.stroke(); }); ctx.restore();
-    // glossy lips: rich tint, defined outline, white gloss shine on lower lip
-    lips("#d6336c", 0.42);
-    ctx.save(); ctx.strokeStyle = "rgba(150,20,60,.8)"; ctx.lineWidth = Math.max(1.5, faceW * 0.01);
-    path(LIPS_OUT); ctx.stroke(); ctx.restore();
-    const lipC = { x: (P(LM.lipL).x + P(LM.lipR).x) / 2, y: (P(LM.lipTop).y + P(LM.lipBot).y) / 2 };
-    radial({ x: lipC.x - faceW * 0.03, y: lipC.y + faceH * 0.018 }, faceW * 0.09, "rgba(255,255,255,A)", 0.75);
-    radial({ x: lipC.x + faceW * 0.05, y: lipC.y + faceH * 0.01 }, faceW * 0.045, "rgba(255,255,255,A)", 0.6);
-    // optional black glasses variant (toggle chip in camera)
-    if (window.kwiktokBeautyGlasses) glasses("rgba(255,255,255,.06)", "#0a0a0c");
+  if (type === "beautygrade") {
+    // v83 realism: grade/smoothing/glow already applied in the render pass.
+    // Nothing is drawn on the face — except the user's own optional glasses.
+    if (arEffect.name === "Beauty \u2661" && window.kwiktokBeautyGlasses)
+      glasses("rgba(255,255,255,.06)", "#0a0a0c");
   }
-  else if (["bluegloss","pretty","dramatic","cutest","softaura","beautyboost","softdrop","softlyrics","stargloss"].includes(type)) {
-    // v78: clean no-makeup beauty looks on real landmarks, instant while browsing
-    const L={
-      bluegloss:{blush:.26,blushCol:"rgba(255,140,180,A)",lip:"#e85d9e",lipA:.55,shadow:"#7fb3ff",shadowA:.5,brow:.7,glow:.34,gloss:.85,extra:"blue"},
-      pretty:{blush:.32,blushCol:"rgba(255,120,165,A)",lip:"#f06292",lipA:.5,shadow:"#f8bbd0",shadowA:.42,brow:.6,glow:.3,gloss:.55,extra:"hearts"},
-      dramatic:{blush:.36,blushCol:"rgba(230,80,110,A)",lip:"#b3003b",lipA:.72,shadow:"#5e35b1",shadowA:.55,brow:1,glow:.26,gloss:.6,extra:"wing"},
-      cutest:{blush:.42,blushCol:"rgba(255,110,160,A)",lip:"#ff6b9d",lipA:.55,shadow:"#ffc1e3",shadowA:.45,brow:.55,glow:.36,gloss:.7,extra:"cute"},
-      softaura:{blush:.2,blushCol:"rgba(255,170,190,A)",lip:"#f49ac1",lipA:.38,shadow:"#e8d5ff",shadowA:.32,brow:.45,glow:.5,gloss:.45,extra:"aura"},
-      beautyboost:{blush:.36,blushCol:"rgba(255,105,150,A)",lip:"#e91e63",lipA:.62,shadow:"#e8b46a",shadowA:.45,brow:.85,glow:.5,gloss:.85,extra:"boost"},
-      softdrop:{blush:.24,blushCol:"rgba(255,150,175,A)",lip:"#f2789f",lipA:.48,shadow:"#a8d8ff",shadowA:.4,brow:.55,glow:.45,gloss:.9,extra:"drops"},
-      softlyrics:{blush:.3,blushCol:"rgba(255,130,170,A)",lip:"#ec407a",lipA:.55,shadow:"#ce93d8",shadowA:.42,brow:.65,glow:.34,gloss:.65,extra:"lyrics"},
-      stargloss:{blush:.3,blushCol:"rgba(255,140,140,A)",lip:"#e75480",lipA:.6,shadow:"#ffd54f",shadowA:.48,brow:.75,glow:.42,gloss:.95,extra:"stars"}
-    }[type];
-    if(L.extra==="aura"){ // soft halo following the face oval
-      radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*.95,"rgba(255,230,245,A)",.16+.04*Math.sin(t*2.2));
-      radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*.62,"rgba(255,255,255,A)",.22);}
-    highlight();
-    radial(P(LM.cheekL),faceW*.2,"rgba(255,244,220,A)",L.glow);
-    radial(P(LM.cheekR),faceW*.2,"rgba(255,244,220,A)",L.glow);
-    radial(chin,faceW*.15,"rgba(255,244,220,A)",L.glow*.6);
-    blush(L.blush,L.blushCol);
-    shadow(L.shadow,L.shadowA);
-    if(L.extra==="wing"||L.extra==="dramatic"){ctx.save();ctx.strokeStyle="rgba(20,10,16,.92)";
-      ctx.lineWidth=Math.max(2.5,faceW*.02);[EYE_L,EYE_R].forEach(e=>{path(e);ctx.stroke();});ctx.restore();}
-    ctx.save();ctx.strokeStyle="rgba(38,24,15,"+(.3+.35*L.brow)+")";
-    ctx.lineWidth=Math.max(1.5,faceW*(.008+.011*L.brow));
-    [BROW_L,BROW_R].forEach(b=>{path(b,false);ctx.stroke();});ctx.restore();
-    lips(L.lip,L.lipA);
-    const lipC2={x:(P(LM.lipL).x+P(LM.lipR).x)/2,y:(P(LM.lipTop).y+P(LM.lipBot).y)/2};
-    radial({x:lipC2.x-faceW*.03,y:lipC2.y+faceH*.018},faceW*.09,"rgba(255,255,255,A)",L.gloss);
-    radial({x:lipC2.x+faceW*.05,y:lipC2.y+faceH*.01},faceW*.045,"rgba(255,255,255,A)",L.gloss*.8);
-    // clean real face only: no stickers, emoji, stars, hearts or notes drawn on the face
-  }
-  else if (type === "clean") { highlight(); blush(0.22); lips("#e75480", 0.22); }
-  else if (type === "golden") { radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*1.05,"rgba(255,190,90,A)",0.30);
-    highlight(); blush(0.3,"rgba(255,150,90,A)"); lips("#e07a4a",0.3); }
+  else if (type === "clean") { radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*1.0,"rgba(255,246,230,A)",0.22); }
+  else if (type === "golden") { radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*1.05,"rgba(255,190,90,A)",0.30); }
   else if (type === "island") { radial({x:fore.x,y:(fore.y+chin.y)/2},faceW*1.05,"rgba(255,170,110,A)",0.26);
-    radial(P(LM.cheekL),faceW*0.3,"rgba(80,220,200,A)",0.14); radial(P(LM.cheekR),faceW*0.3,"rgba(80,220,200,A)",0.14);
-    highlight(); blush(0.32,"rgba(255,130,110,A)"); lips("#e85d75",0.34); }
+    radial(P(LM.cheekL),faceW*0.3,"rgba(80,220,200,A)",0.12); radial(P(LM.cheekR),faceW*0.3,"rgba(80,220,200,A)",0.12); }
   else if (type === "beauty") { blush(0.3); lips("#e75480", 0.28); shadow("#c98bb9", 0.22); brows(); highlight(); }
   else if (type === "blush") { blush(0.42); lips("#ff4d7e", 0.38); shadow("#ff9ec4", 0.24); brows(); highlight(); }
   else if (type === "glasses") { blush(0.3); lips("#d90429", 0.4); glasses("rgba(10,10,18,.88)", "#111"); }
@@ -8538,3 +8529,4 @@ console.info("KwikTok v80 — beauty collection clean real face only: no cartoon
 console.info("KwikTok v81 — effect audit: Island Vibe = warm island glow (no flower sticker/crown), Golden Hour = golden glow (no sunglasses), Soft Blush renamed, every effect click applies a clean effect matching its name, no emoji/cartoon overlays on thumbnails or beauty faces.");
 
 console.info("KwikTok v82 — effect names below thumbnails, clean face photo only, nothing written over faces.");
+console.info("KwikTok v83 — beauty realism: 10 beauty effects are professional color grades + feathered face smoothing preserving eyes/brows/lips + soft glow; no drawn lips/brows/blush, no stickers.");

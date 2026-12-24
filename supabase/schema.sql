@@ -618,3 +618,91 @@ create policy "own products insert" on public.products for insert
     select 1 from public.profile_private pp
     where pp.id = auth.uid() and pp.dob is not null
       and pp.dob > (current_date - interval '18 years')::date));
+
+-- ===== v38 inbox tabs (run in SQL editor; additive, no data deleted) =====
+-- LIVE tab: people live now (host heartbeat; stale rows filtered by app).
+create table if not exists public.live_sessions (
+  host_id uuid primary key references public.profiles(id) on delete cascade,
+  title text,
+  started_at timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  ended_at timestamptz
+);
+alter table public.live_sessions enable row level security;
+drop policy if exists "live sessions public read" on public.live_sessions;
+create policy "live sessions public read" on public.live_sessions for select using (true);
+drop policy if exists "own live session insert" on public.live_sessions;
+create policy "own live session insert" on public.live_sessions for insert
+  with check (auth.uid() = host_id);
+drop policy if exists "own live session update" on public.live_sessions;
+create policy "own live session update" on public.live_sessions for update
+  using (auth.uid() = host_id) with check (auth.uid() = host_id);
+drop policy if exists "own live session delete" on public.live_sessions;
+create policy "own live session delete" on public.live_sessions for delete
+  using (auth.uid() = host_id);
+
+-- Activity tab: like / comment / reply / mention / follow / repost / message.
+create or replace function public.notify_event() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_user uuid; v_kind text; v_actor uuid; v_entity uuid; v_body text;
+        v_parent_author uuid; m text;
+begin
+  if tg_table_name = 'likes' then
+    select author_id into v_user from public.videos where id = new.video_id;
+    v_kind := 'like'; v_actor := new.user_id; v_entity := new.video_id;
+    v_body := 'Someone liked your video ❤️';
+  elsif tg_table_name = 'follows' then
+    v_user := new.following_id; v_kind := 'follow'; v_actor := new.follower_id;
+    v_entity := new.follower_id; v_body := 'You have a new follower 👥';
+  elsif tg_table_name = 'reposts' then
+    select author_id into v_user from public.videos where id = new.video_id;
+    v_kind := 'repost'; v_actor := new.user_id; v_entity := new.video_id;
+    v_body := 'Someone reposted your video 🔁';
+  elsif tg_table_name = 'messages' then
+    v_user := new.receiver_id; v_kind := 'message'; v_actor := new.sender_id;
+    v_entity := new.id; v_body := 'New message ✉️';
+  elsif tg_table_name = 'comments' then
+    v_actor := new.user_id; v_entity := new.id;
+    if new.parent_id is not null then
+      select user_id into v_parent_author from public.comments where id = new.parent_id;
+      if v_parent_author is not null and v_parent_author <> v_actor then
+        insert into public.notifications (user_id, kind, body, actor_id, entity_type, entity_id, dedupe_key)
+        values (v_parent_author, 'reply', 'Someone replied to your comment ↩️',
+                v_actor, 'comments', v_entity, 'reply:' || v_actor || ':' || v_entity)
+        on conflict (user_id, dedupe_key) where dedupe_key is not null do nothing;
+      end if;
+    end if;
+    select author_id into v_user from public.videos where id = new.video_id;
+    if v_user is distinct from v_parent_author then
+      v_kind := 'comment'; v_body := 'New comment on your video 💬';
+    else
+      v_user := null;
+    end if;
+    -- Mentions: @username in the comment body
+    for m in select distinct lower(x[1]) from regexp_matches(coalesce(new.body,''), '@([A-Za-z0-9_.]+)', 'g') as x loop
+      insert into public.notifications (user_id, kind, body, actor_id, entity_type, entity_id, dedupe_key)
+      select p.id, 'mention', 'Someone mentioned you @', v_actor, 'comments', v_entity,
+             'mention:' || v_actor || ':' || v_entity
+      from public.profiles p
+      where lower(p.username) = m and p.id <> v_actor
+      on conflict (user_id, dedupe_key) where dedupe_key is not null do nothing;
+    end loop;
+  end if;
+  if v_user is not null and v_actor is not null and v_user <> v_actor then
+    insert into public.notifications (user_id, kind, body, actor_id, entity_type, entity_id, dedupe_key)
+    values (v_user, v_kind, v_body, v_actor, tg_table_name, v_entity,
+            v_kind || ':' || v_actor || ':' || v_entity)
+    on conflict (user_id, dedupe_key) where dedupe_key is not null do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists notify_like on public.likes;
+create trigger notify_like after insert on public.likes for each row execute function public.notify_event();
+drop trigger if exists notify_follow on public.follows;
+create trigger notify_follow after insert on public.follows for each row execute function public.notify_event();
+drop trigger if exists notify_comment on public.comments;
+create trigger notify_comment after insert on public.comments for each row execute function public.notify_event();
+drop trigger if exists notify_message on public.messages;
+create trigger notify_message after insert on public.messages for each row execute function public.notify_event();
+drop trigger if exists notify_repost on public.reposts;
+create trigger notify_repost after insert on public.reposts for each row execute function public.notify_event();

@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=37#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=38#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -722,11 +722,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v37")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v37", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v38")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v38", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=37", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=38", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -3263,7 +3263,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=37" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=38" }); } catch {}
   }
 };
 
@@ -3306,7 +3306,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=37" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=38" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4230,7 +4230,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=37" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img src="icons/logo-wordmark.svg?v=38" alt="KwikTok" style="width:170px;border-radius:14px">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
@@ -4465,7 +4465,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
 })();
 
 
-/* ===== v37 Inbox: EXACT old signed-in KwikTok layout =====
+/* ===== v38 Inbox: EXACT old signed-in KwikTok layout =====
    Inbox | Mark all as read (teal) / Activity Messages LIVE System pills /
    divider / All Likes Comments Replies Followers Friends Mentions Reposts
    Shares Calls chips / full-width dark cards. Messages = conversations
@@ -4581,10 +4581,48 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     const list = $("#inboxList"); if (!list) return;
     const items = allNotifs().filter(inMain).filter(inChip);
     list.innerHTML = "";
-    if (!items.length) {
+    let liveNow = [];
+    if (main === "live" && kwiktokSupabase) {
+      try {
+        const since = new Date(Date.now() - 120000).toISOString();
+        const { data } = await kwiktokSupabase.from("live_sessions")
+          .select("host_id,title,started_at,last_seen")
+          .is("ended_at", null).gte("last_seen", since)
+          .order("started_at", { ascending: false }).limit(50);
+        liveNow = data || [];
+        for (const sess of liveNow) {
+          if (seq !== renderSeq) return;
+          const host = await actorFor({ actorId: sess.host_id });
+          const li = document.createElement("li"); li.className = "inbox-card";
+          const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
+          const av = document.createElement("span"); av.className = "avatar inbox-avatar";
+          setAvatar(av, host || { name: "KwikTok" });
+          const badge = document.createElement("span");
+          badge.className = "inbox-kind-badge live"; badge.textContent = "\u{1F534}";
+          avWrap.append(av, badge);
+          const body = document.createElement("span"); body.className = "inbox-card-body";
+          const line = document.createElement("span"); line.className = "inbox-card-line";
+          const strong = document.createElement("strong");
+          strong.textContent = host ? host.name : "KwikTok creator";
+          const action = document.createElement("span");
+          action.textContent = " is LIVE now" + (sess.title ? " \u00B7 " + sess.title : "");
+          line.append(strong, action);
+          const meta = document.createElement("span"); meta.className = "inbox-card-meta";
+          meta.textContent = [host?.handle, age(sess.started_at)].filter(Boolean).join(" \u00B7 ");
+          body.append(line, meta);
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.className = "inbox-action-btn live"; btn.textContent = "Watch LIVE";
+          btn.addEventListener("click", (e) => { e.stopPropagation(); showView("liveCenter"); });
+          li.append(avWrap, body, btn);
+          li.addEventListener("click", () => showView("liveCenter"));
+          list.appendChild(li);
+        }
+      } catch { liveNow = []; }
+    }
+    if (!items.length && !liveNow.length) {
       const li = document.createElement("li"); li.className = "inbox-empty muted";
       li.textContent = main === "system" ? "No system notifications yet."
-        : main === "live" ? "No LIVE notifications yet."
+        : main === "live" ? "No one is LIVE right now. People who go LIVE will show here."
         : chip === "all" ? "No activity yet. Likes, comments and followers will appear here."
         : "No " + chip + " yet.";
       list.appendChild(li); return;
@@ -4598,7 +4636,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=37"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=38"; img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -4667,39 +4705,80 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     conv.innerHTML = "";
     if (!user) {
       const li = document.createElement("li"); li.className = "inbox-empty muted";
-      li.textContent = "No conversations yet."; conv.appendChild(li); return;
+      li.textContent = "Sign in to see people who messaged you and search people to message.";
+      conv.appendChild(li); return;
     }
     await loadPeople();
+    const q = ($("#conversationSearch")?.value || "").trim().toLowerCase();
+    // People who messaged you / you messaged: latest message per peer from backend
+    const summary = {};
+    if (kwiktokSupabase && authUser) {
+      try {
+        const { data } = await kwiktokSupabase.from("messages")
+          .select("sender_id,receiver_id,body,voice_url,created_at")
+          .or(`sender_id.eq.${authUser.id},receiver_id.eq.${authUser.id}`)
+          .order("created_at", { ascending: false }).limit(200);
+        (data || []).forEach((m) => {
+          const peer = m.sender_id === authUser.id ? m.receiver_id : m.sender_id;
+          if (!summary[peer]) summary[peer] = { body: m.body || "", voice: m.voice_url || null,
+            when: m.created_at, mine: m.sender_id === authUser.id };
+        });
+      } catch {}
+    }
+    let rows = [...PEOPLE];
+    // Include anyone who messaged you even if not in the first people page
+    const missing = Object.keys(summary).filter((id) => !rows.some((p) => p.id === id));
+    if (missing.length && kwiktokSupabase) {
+      try {
+        const { data } = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name,avatar_url").in("id", missing);
+        (data || []).forEach((x) => rows.push({ id: x.id, name: x.display_name || x.username,
+          username: x.username, avatarUrl: x.avatar_url || "", handle: "@" + x.username }));
+      } catch {}
+    }
+    // Search people to message (server search by name/username, merged in)
+    if (q.length >= 2 && kwiktokSupabase) {
+      try {
+        const { data } = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name,avatar_url")
+          .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(20);
+        (data || []).filter((x) => x.id !== authUser?.id).forEach((x) => {
+          if (!rows.some((p) => p.id === x.id)) rows.push({ id: x.id,
+            name: x.display_name || x.username, username: x.username,
+            avatarUrl: x.avatar_url || "", handle: "@" + x.username });
+        });
+      } catch {}
+    }
     const unread = store.get("chatUnread", {});
-    const rows = [...PEOPLE].sort((a, b) =>
-      String(lastMessage(b.id)?.when || "").localeCompare(String(lastMessage(a.id)?.when || "")));
+    rows.sort((a, b) => String((summary[b.id] || lastMessage(b.id))?.when || "")
+      .localeCompare(String((summary[a.id] || lastMessage(a.id))?.when || "")));
+    if (q) rows = rows.filter((p) =>
+      (p.name + " " + p.handle).toLowerCase().includes(q));
     if (!rows.length) {
       const li = document.createElement("li"); li.className = "inbox-empty muted";
-      li.textContent = "No conversations yet. Invite people to join KwikTok.";
+      li.textContent = q ? "No people found for \"" + q + "\"."
+        : "No conversations yet. Search above to find people to message.";
       conv.appendChild(li); return;
     }
     rows.forEach((person) => {
       const li = document.createElement("li"); li.className = "inbox-card convo-card";
       const row = document.createElement("button"); row.className = "convo-row"; row.type = "button";
-      const last = lastMessage(person.id);
+      const last = summary[person.id] || lastMessage(person.id);
       row.innerHTML = `<span class="avatar inbox-avatar"></span>
         <span class="inbox-card-body"><span class="inbox-card-line"><strong></strong></span>
         <span class="inbox-card-meta convo-last"></span></span>`;
       setAvatar(row.querySelector(".avatar"), person);
       row.querySelector("strong").textContent = person.name +
-        (isFounder(person) ? " 👑" : (followerCounts[person.id] || 0) >= VERIFIED_MIN_FOLLOWERS ? " ✓" : "");
+        (isFounder(person) ? " \u{1F451}" : (followerCounts[person.id] || 0) >= VERIFIED_MIN_FOLLOWERS ? " \u2713" : "");
       row.querySelector(".convo-last").textContent = last
-        ? (last.voice ? "🎤 Voice message" : (last.body || "🖼 Image")) +
-          (last.when ? " · " + age(last.when) : "")
-        : person.handle;
+        ? (last.mine ? "You: " : "") + (last.voice ? "\u{1F3A4} Voice message" : (last.body || "\u{1F5BC} Image")) +
+          (last.when ? " \u00B7 " + age(last.when) : "")
+        : person.handle + " \u00B7 Tap to message";
       if (unread[person.id]) { const d = document.createElement("span");
         d.className = "unread-dot"; d.textContent = unread[person.id]; row.appendChild(d); }
       row.addEventListener("click", () => openChat(person));
       li.appendChild(row); conv.appendChild(li);
     });
-    const q = ($("#conversationSearch")?.value || "").toLowerCase();
-    if (q) [...conv.children].forEach((li) =>
-      li.hidden = !li.textContent.toLowerCase().includes(q));
   }
   renderInbox = async function(){
     const seq = ++renderSeq;
@@ -4711,9 +4790,47 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     updateInboxBadge();
   };
   syncChrome();
-  console.info("KwikTok v37 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
+  console.info("KwikTok v38 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
 })();
 
-/* v37 cache-bust: purge any legacy inbox category rows */
+/* v38 cache-bust: purge any legacy inbox category rows */
 document.querySelectorAll("#inboxTopRow,#inboxCats,#storyRow,[data-inbox-cat]").forEach((el)=>el.remove());
-console.info("KwikTok v37 — cache-bust, inbox Activity/Messages/LIVE/System + chips only.");
+console.info("KwikTok v38 — cache-bust, inbox Activity/Messages/LIVE/System + chips only.");
+
+/* ===== v38: LIVE presence so Inbox LIVE shows people live now ===== */
+(function(){
+  let heartbeat = null;
+  async function publishLive(){
+    if (!kwiktokSupabase || !authUser) return;
+    try {
+      await kwiktokSupabase.from("live_sessions").upsert({
+        host_id: authUser.id,
+        title: ($("#liveTitle")?.value || "").trim() || "KwikTok LIVE",
+        started_at: new Date().toISOString(),
+        last_seen: new Date().toISOString(), ended_at: null
+      }, { onConflict: "host_id" });
+    } catch { /* live_sessions SQL tail not run yet: LIVE tab still shows notifications */ }
+  }
+  async function unpublishLive(){
+    clearInterval(heartbeat); heartbeat = null;
+    if (!kwiktokSupabase || !authUser) return;
+    try { await kwiktokSupabase.from("live_sessions")
+      .update({ ended_at: new Date().toISOString() }).eq("host_id", authUser.id); } catch {}
+  }
+  $("#startLiveBtn")?.addEventListener("click", () => {
+    setTimeout(() => {
+      if ($("#liveRoomView")?.hidden) return;
+      publishLive();
+      clearInterval(heartbeat);
+      heartbeat = setInterval(async () => {
+        if ($("#liveRoomView")?.hidden) { unpublishLive(); return; }
+        if (kwiktokSupabase && authUser) try {
+          await kwiktokSupabase.from("live_sessions")
+            .update({ last_seen: new Date().toISOString() }).eq("host_id", authUser.id);
+        } catch {}
+      }, 30000);
+    }, 800);
+  });
+  $("#endLiveBtn")?.addEventListener("click", unpublishLive);
+  console.info("KwikTok v38 — Inbox Activity/Messages/LIVE/System verified, live presence + reply/mention notifications.");
+})();

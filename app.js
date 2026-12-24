@@ -5945,3 +5945,35 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   }, true);
   console.info("KwikTok v50 — Account folder: own email, username, phone, verification apply/status.");
 })();
+
+
+/* ===== v51 Account information folder: email/phone/password/type/verification =====
+   Inside only: signed-in email, username, phone if set, password, account
+   type, verification apply/status, edit profile, delete. Unnecessary
+   duplicates outside the folder removed (password/change-email/phone rows
+   moved in from Security, Manage posts removed). */
+(function v51(){
+  const body = $("#settingsEmail")?.closest(".settings-folder-body"); if (!body) return;
+  const rowBtn = [...document.querySelectorAll(".settings-folder-row")]
+    .find(b => b.textContent.includes("Account"));
+  if (rowBtn) rowBtn.querySelector(".set-label").textContent = "👤 Account information";
+  const head = body.previousElementSibling;
+  if (head?.classList.contains("settings-head")) head.textContent = "👤 Account information";
+  const firstUl = body.querySelector("ul");
+  const phoneRow = $("#settingsPhoneRow");
+  const moveAfter = (el, ref) => { if (el && ref) ref.after(el); };
+  moveAfter($("#passwordResetBtn")?.closest("li"), phoneRow);
+  moveAfter($("#changeEmailBtn")?.closest("li"), $("#passwordResetBtn")?.closest("li"));
+  $("#managePostsBtn")?.closest("li")?.remove();
+  $("#securityPhoneBtn")?.closest("li")?.remove();
+  /* Order: account type before verification block */
+  const acctExtra = $("#acctExtra");
+  const tiersLi = [...body.querySelectorAll("li")].find(li => li.textContent.includes("Verification tiers"));
+  if (acctExtra && tiersLi) {
+    const verUl = document.createElement("ul"); verUl.className = "list settings-list";
+    [tiersLi, $("#settingsVerificationStatus")?.closest("li"),
+     $("#applyVerificationBtn")?.closest("li")].forEach(li => { if (li) verUl.appendChild(li); });
+    acctExtra.after(verUl);
+  }
+  console.info("KwikTok v51 — Account information folder: email, phone, password, account type, verification.");
+})();

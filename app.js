@@ -9414,3 +9414,44 @@ console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song t
 })();
 
 console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift split hidden from all user-facing UI (internal only), buy coins with PayPal / credit-debit card / Apple Pay / Venmo on PayPal secure checkout, Cash App honestly not connected yet.");
+/* v94 LIVE screenshot layout */
+(function(){
+ const room=$("#liveRoomView"); if(!room) return;
+ const host=document.querySelector(".live-host");
+ if(host&&!$("#liveFollowPill")){const b=document.createElement("button");b.id="liveFollowPill";b.textContent="+ Follow";b.onclick=()=>toast("Viewers tap + Follow to follow the host.");host.appendChild(b);
+  const likes=document.createElement("div");likes.className="muted small";likes.innerHTML='🤍 <span id="liveHostLikes">0</span>';host.children[1]?.appendChild(likes);}
+ if(!$("#liveSubrow")){const r=document.createElement("div");r.id="liveSubrow";r.className="live-subrow";
+  r.innerHTML='<span class="live-pill">🧡 Popular LIVE</span><button class="live-pill" id="liveGallery">Gallery&nbsp;&nbsp;<span id="galleryCount">1/20</span></button>';
+  room.appendChild(r);$("#liveGallery").onclick=()=>{$("#guestPanel").hidden=false;renderRequests&&renderRequests();};}
+ if(!$("#liveTitleCenter")){const t=document.createElement("div");t.id="liveTitleCenter";room.appendChild(t);}
+ const input=$("#liveCommentInput"); if(input) input.placeholder="Type...";
+ const bottom=document.querySelector(".live-bottom");
+ if(bottom&&!$("#liveEmojiBtn")){const e=document.createElement("button");e.id="liveEmojiBtn";e.textContent="😀";e.setAttribute("aria-label","Emoji");
+  e.onclick=()=>{input.value+="😂";input.focus();};bottom.insertBefore(e,$("#guestsBtn"));
+  const rose=document.createElement("button");rose.id="liveRoseBtn";rose.textContent="🌹";rose.setAttribute("aria-label","Send Rose gift");
+  rose.onclick=()=>requireSignIn(()=>sendGift("🌹","Rose",1,"Interactive"));bottom.insertBefore(rose,$("#giftBtn"));
+  $("#giftBtn").textContent="🎁";$("#guestsBtn").textContent="👥";$("#liveShareBtn").textContent="↗";
+  const sw=document.createElement("span");sw.className="share-wrap";$("#liveShareBtn").replaceWith(sw);sw.appendChild($("#liveShareBtn"));
+  const badge=document.createElement("span");badge.className="share-badge";badge.id="shareBadge";badge.textContent="0";sw.appendChild(badge);}
+ const fmt=n=>n>=1000?(n/1000).toFixed(2).replace(/0$/,"")+"K":String(n);
+ const prevRender=renderGuests;
+ renderGuests=function(){prevRender();
+  const boxes=[...document.querySelectorAll("#guestGrid .guest-box:not(.guest-add)")];
+  boxes.forEach((box,i)=>{const g=liveGuests[i];if(!g)return;g.joinedAt=g.joinedAt||Date.now();
+   box.classList.toggle("pinned",g.main||(!liveGuests.some(x=>x.main)&&i===0));
+   if(!box.querySelector(".diamond-chip")){const d=document.createElement("span");d.className="diamond-chip";box.appendChild(d);}
+   box.querySelector(".diamond-chip").textContent="💎 "+fmt(g.diamonds||0);
+   if(!box.querySelector(".guest-timer")){const t=document.createElement("span");t.className="guest-timer";box.appendChild(t);}
+   const s=Math.floor((Date.now()-g.joinedAt)/1000);box.querySelector(".guest-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");});
+  const gc=$("#galleryCount");if(gc)gc.textContent=(liveGuests.length+1)+"/20";
+  const tc=$("#liveTitleCenter");if(tc)tc.textContent=$("#liveRoomTitle")?.textContent||"";
+ };
+ setInterval(()=>{if(!room.hidden){const h=$("#liveHostLikes");if(h)h.textContent=$("#liveLikeCount")?.textContent||"0";
+  const sb=$("#shareBadge");if(sb)sb.textContent=$("#shareCount")?.textContent||"0";
+  document.querySelectorAll("#liveComments li").forEach(li=>{if(/joined|entered/.test(li.textContent))li.classList.add("joined");});}},1000);
+ const prevSend=sendGift;
+ sendGift=function(emoji,name,coins,cat){const before=wallet.coins;prevSend(emoji,name,coins,cat);
+  if(wallet.coins!==before){const target=liveGuests.find(g=>g.main)||liveGuests[0];
+   if(target){target.diamonds=(target.diamonds||0)+coins;renderGuests();}}};
+ console.info("KwikTok v94 — LIVE screenshot layout: host/Follow/likes, viewers, Popular LIVE, Gallery, centered title, pinned guest left, guest grid with diamond totals/timers/name/follow/mute, joined chat, Type/emoji/guests/rose/gift/share count.");
+})();

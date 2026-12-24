@@ -1148,3 +1148,27 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .pay-method{display:flex;justify-content:space-between;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-weight:700}
 .pay-method .muted{font-weight:600;font-size:12.5px;text-align:right}
 .pay-btn-slot{margin:6px 0}
+/* v94 LIVE screenshot layout */
+#liveRoomView{background:linear-gradient(180deg,#5b1030,#7a1230 45%,#8a2a1a)}
+.live-top{top:8px;z-index:8}
+.live-host{background:rgba(0,0,0,.35)}
+#liveFollowPill{background:#fe2c55;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer}
+.live-subrow{position:absolute;top:78px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:8}
+.live-pill{background:rgba(0,0,0,.35);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;border:0;cursor:pointer}
+#liveTitleCenter{position:absolute;top:122px;left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:19px;z-index:7;text-shadow:0 2px 8px #000}
+#guestGrid.multi{top:160px;bottom:300px;left:10px;right:10px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px}
+#guestGrid.multi .guest-box{border-radius:12px;min-height:0}
+#guestGrid.multi .guest-box.pinned{grid-row:1/-1}
+#guestGrid.multi .guest-box .avatar{width:64px;height:64px}
+#guestGrid.multi .guest-box.pinned .avatar{width:110px;height:110px;font-size:48px}
+.diamond-chip{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:800}
+.guest-timer{position:absolute;top:6px;right:6px;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 4px #000}
+.host-tile{border:2px solid #25f4ee!important}
+.host-tag{position:absolute;top:6px;left:6px;background:#f5b301;color:#000;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px}
+#liveComments{bottom:92px;right:14px;max-height:24dvh}
+#liveComments li{background:transparent;padding:2px 0;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+#liveComments .who{color:#fff;opacity:.85;display:block}
+#liveComments li.joined{color:#fff;font-weight:600}
+.live-bottom{bottom:18px}
+#liveCommentInput::placeholder{color:#ddd}
+.share-wrap{position:relative}.share-badge{position:absolute;right:-2px;bottom:-2px;font-size:11px;font-weight:800;color:#fff}

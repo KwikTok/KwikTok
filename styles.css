@@ -610,3 +610,10 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 .mini-orb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid #25f4ee;background:rgba(37,244,238,.16);font-size:32px;cursor:pointer;animation:mini-pop .18s ease}
 @keyframes mini-pop{from{transform:scale(.5)}to{transform:scale(1)}}
 @media(max-width:430px){.mini-grid{grid-template-columns:repeat(3,82px)}.mini-cell{height:82px}.mini-art{font-size:30px}}
+
+
+/* v49 Settings folders + profile return */
+.settings-folder-row{width:100%;text-align:left}
+#settingsFolderList{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.settings-folder-body{margin-top:4px}
+.profile-return-btn{margin-bottom:8px}

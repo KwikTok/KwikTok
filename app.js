@@ -5755,3 +5755,152 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     document.getElementById(id)?.closest("li")?.remove());
   console.info("KwikTok v48 — Settings short list, test-call/App sounds clutter removed.");
 })();
+
+
+/* ===== v49 Back navigation stack + Settings folders only outside =====
+   Every screen remembers where it was opened from. Back arrow returns to
+   that screen (Settings-opened Studio/Wallet/Balance/Activity/Offline/QR/
+   Business/Creator Search/Promote/Admin/Support/Shop -> Settings, never
+   Profile). Settings outside = TikTok screenshot rows only; "Settings and
+   privacy" opens folder names only; each folder holds only its necessary
+   items inside. No long outside list, no fake buttons. */
+(function v49(){
+  /* ---------- navigation stack ---------- */
+  const VIEW_ID = { feed:"feed", discover:"discoverView", sounds:"soundsView",
+    soundProfile:"soundProfileView", create:"createView", liveSetup:"liveSetupView",
+    liveRoom:"liveRoomView", inbox:"inboxView", chat:"chatView", profile:"profileView",
+    wallet:"walletView", people:"peopleView", settings:"settingsView", admin:"adminView",
+    editProfile:"editProfileView", studio:"studioView", liveCenter:"liveCenterView",
+    shop:"shopView", support:"supportView" };
+  let current = "feed";
+  for (const [name, id] of Object.entries(VIEW_ID)) {
+    const el = document.getElementById(id);
+    if (el && !el.hidden && name !== "feed") { current = name; break; }
+  }
+  let stack = [], histDepth = 0, resetNext = false, suppress = null;
+  try { history.replaceState({ kt: current, d: 0 }, "", location.href); } catch {}
+  const innerShow = showView;
+  const profileReturn = document.createElement("button");
+  profileReturn.type = "button"; profileReturn.className = "back-btn profile-return-btn";
+  profileReturn.textContent = "←"; profileReturn.setAttribute("aria-label", "Back to Settings");
+  profileReturn.hidden = true;
+  $("#profileView")?.prepend(profileReturn);
+  const syncProfileReturn = () => {
+    profileReturn.hidden = !(current === "profile" && stack[stack.length - 1] === "settings");
+  };
+  function goBack(fallback) {
+    let dest = null;
+    while (stack.length) { const d = stack.pop(); if (d !== current) { dest = d; break; } }
+    if (!dest) dest = fallback || (current === "settings" || current === "editProfile" ? "profile" : "feed");
+    if (dest === current) dest = "feed";
+    current = dest; innerShow(dest); syncProfileReturn();
+    try { history.replaceState({ kt: dest, d: histDepth }, "",
+      location.pathname + location.search + (dest === "feed" ? "" : "#" + dest)); } catch {}
+    if (dest === "settings") setSettingsLevel(0);
+  }
+  showView = function(name) {
+    if (suppress && suppress.name === name && Date.now() - suppress.at < 600) {
+      suppress = null; current = name; innerShow(name); syncProfileReturn(); return;
+    }
+    if (name === current) { innerShow(name); syncProfileReturn(); return; }
+    if (resetNext) { stack = []; resetNext = false; }
+    else if (stack.includes(name)) { while (stack.length && stack[stack.length - 1] !== name) stack.pop(); stack.pop(); }
+    else if (current) { stack.push(current); if (stack.length > 50) stack.shift(); }
+    current = name; innerShow(name); syncProfileReturn();
+    histDepth++;
+    try { history.pushState({ kt: name, d: histDepth }, "",
+      location.pathname + location.search + (name === "feed" ? "" : "#" + name)); } catch {}
+    if (name === "settings") setSettingsLevel(0);
+  };
+  window.kwiktokGoBack = goBack;
+  window.kwiktokNavStack = () => ({ current, stack: [...stack] });
+  addEventListener("popstate", () => {
+    if (histDepth > 0) histDepth--;
+    const before = current;
+    goBack();
+    suppress = { name: before, at: Date.now() };
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#bottomNav button, #settingsSignOutBtn, #switchAccountBtn")) resetNext = true;
+  }, true);
+  profileReturn.addEventListener("click", () => goBack("settings"));
+
+  /* ---------- Settings folders ---------- */
+  const sView = $("#settingsView");
+  let level = 0, openFolder = null;
+  const folderList = document.createElement("div");
+  folderList.id = "settingsFolderList"; folderList.hidden = true;
+  const folders = [];
+  if (sView) {
+    const heads = [...sView.querySelectorAll(":scope > h3.settings-head")];
+    heads.forEach((head) => {
+      const body = document.createElement("div");
+      body.className = "settings-folder-body"; body.hidden = true;
+      head.after(body);
+      let el = body.nextSibling;
+      while (el && !(el.tagName === "H3" && el.classList.contains("settings-head")) &&
+             !el.classList?.contains("settings-bottom")) {
+        const next = el.nextSibling; body.appendChild(el); el = next;
+      }
+      head.hidden = true;
+      const rowBtn = document.createElement("button");
+      rowBtn.type = "button"; rowBtn.className = "set-row settings-folder-row";
+      rowBtn.innerHTML = `<span class="set-label"></span><span class="chev">›</span>`;
+      rowBtn.querySelector(".set-label").textContent = head.textContent.trim();
+      rowBtn.dataset.keywords = head.textContent.toLowerCase();
+      const folder = { head, body, rowBtn, label: head.textContent.trim() };
+      rowBtn.addEventListener("click", () => setSettingsLevel(2, folder));
+      folders.push(folder); folderList.appendChild(rowBtn);
+    });
+    const firstHead = heads[0];
+    if (firstHead) sView.insertBefore(folderList, firstHead);
+    const bottom = sView.querySelector(".settings-bottom");
+    if (bottom) { bottom.hidden = true; folderList.after(bottom); }
+  }
+  function setSettingsLevel(n, folder) {
+    if (n === 0) { const q = $("#settingsSearch");
+      if (q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); return; } }
+    level = n; openFolder = folder || null;
+    const grid = $("#settingsMenuGrid");
+    if (grid) grid.hidden = n !== 0;
+    folderList.hidden = n !== 1;
+    const bottom = sView?.querySelector(".settings-bottom");
+    if (bottom) bottom.hidden = n !== 1;
+    folders.forEach((f) => {
+      const open = n === 2 && f === folder;
+      f.body.hidden = !open; f.head.hidden = !open;
+    });
+    if (n === 1) sView?.scrollIntoView({ block: "start" });
+    if (n === 2) window.scrollTo({ top: 0 });
+  }
+  window.kwiktokSettingsLevel = () => level;
+  /* "Settings and privacy" row opens the folder list, not a long scroll */
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest(".settings-shot-row");
+    if (row && row.textContent.includes("Settings and privacy")) setSettingsLevel(1);
+  });
+  /* Search: show matching items inside folders; clear returns outside */
+  $("#settingsSearch")?.addEventListener("input", (e) => {
+    const q = e.target.value.trim();
+    if (q) {
+      const grid = $("#settingsMenuGrid"); if (grid) grid.hidden = true;
+      folderList.hidden = true;
+      folders.forEach((f) => { f.body.hidden = false; });
+    } else setSettingsLevel(0);
+  });
+
+  /* ---------- back arrows: stack first, always ---------- */
+  document.addEventListener("click", (e) => {
+    const back = e.target.closest(".back-btn, [data-back], #editProfileClose, #camClose");
+    if (!back || back.classList.contains("profile-return-btn")) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    const creator = $("#creatorProfileView");
+    if (creator && !creator.hidden && back.closest("#creatorProfileView")) {
+      creator.hidden = true; innerShow(current); syncProfileReturn(); return;
+    }
+    if (current === "settings" && level === 2) { setSettingsLevel(1); return; }
+    if (current === "settings" && level === 1) { setSettingsLevel(0); return; }
+    goBack(back.dataset?.back || undefined);
+  }, true);
+  console.info("KwikTok v49 — back stack: Settings-opened screens return to Settings; Settings folders only outside.");
+})();

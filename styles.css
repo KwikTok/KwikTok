@@ -1209,3 +1209,22 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 /* v97 Edit button: burgundy, not blue */
 #editProfileBtn{background:linear-gradient(135deg,#800020,#5c0017);color:#fff;box-shadow:0 8px 24px rgba(128,0,32,.45)}
 #editProfileBtn:active{background:linear-gradient(135deg,#6d001b,#4a0012)}
+
+/* v99 compact share card — does not cover the whole profile */
+#shareProfileSheet{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:min(340px,calc(100vw - 28px));max-height:min(88dvh,560px);border-radius:24px;padding:16px 18px calc(14px + env(safe-area-inset-bottom));align-items:center;text-align:center;background:linear-gradient(180deg,#1b1b2b,#12121e);border:1px solid #2c2c44;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+#shareProfileSheet .sp-close{position:absolute;top:8px;right:12px;background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:6px}
+#shareProfileSheet .share-logo{width:132px;max-width:60%;border-radius:10px;display:block;margin:2px auto 6px}
+#shareProfileSheet .sp-name{margin:2px 0 8px;font-size:17px;font-weight:700;overflow-wrap:anywhere}
+#shareProfileSheet img.qr{width:min(52vw,176px);height:auto;aspect-ratio:1;display:block;margin:0 auto;border-radius:12px;background:#fff;padding:6px;box-sizing:border-box}
+#shareProfileSheet .sp-link{margin:8px 0 2px;font-size:12.5px;color:#9a9ab0;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}
+#shareProfileSheet .sp-icons{display:flex;justify-content:center;gap:12px;padding:10px 0 2px;margin:0!important}
+#shareProfileSheet .sp-ic{width:48px;height:48px;min-height:48px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+#shareProfileSheet .sp-ic svg{width:24px;height:24px;display:block}
+#shareProfileSheet .sp-send{background:linear-gradient(135deg,#fe2c55,#25f4ee)}
+#shareProfileSheet .sp-copy{background:#2a2a3d}
+#shareProfileSheet .sp-wa{background:#25d366}
+#shareProfileSheet .sp-fb{background:#1877f2}
+#shareProfileSheet .sp-x{background:#000;border:1px solid #333}
+#shareProfileSheet .sp-out{background:linear-gradient(135deg,#800020,#5c0017)}
+#shareProfileSheet [role="status"]{margin:4px 0 0;font-size:12px;color:#9a9ab0;overflow-wrap:anywhere}
+@media (max-height:640px){#shareProfileSheet img.qr{width:min(42vw,140px)}#shareProfileSheet .share-logo{width:104px}}

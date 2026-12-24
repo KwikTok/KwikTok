@@ -288,7 +288,7 @@ function kwiktokVersion() {
     const m = script && script.getAttribute("src").match(/[?&]v=(\d+)/);
     if (m) return m[1];
   } catch {}
-  return "98";
+  return "99";
 }
 function kwiktokBaseUrl() {
   return "https://kwiktok.github.io/KwikTok/?v=" + kwiktokVersion();
@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v98")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v98", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v99")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v99", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=98", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=99", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -4733,34 +4733,39 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       sheet.className = "drawer share-profile-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Share profile"); document.body.appendChild(sheet); }
     const url = profileUrl(), handle = "@" + (user?.username || "kwiktok");
     sheet.hidden = false; sheet.scrollTop = 0;
-    sheet.innerHTML = `<div class="drawer-head"><strong>Share profile</strong>
-      <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
-      <button type="button" aria-label="Close">×</button></div>
-      <div class="qr-card">
-        <img class="share-logo" src="icons/logo-wordmark.svg?v=${kwiktokVersion()}" alt="KwikTok">
-        <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
-        <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
-        <img class="qr" alt="QR code for ${handle}">
-        <p class="muted small"></p>
-      </div>
-      <div class="share-grid" style="margin-top:14px">
-        <button type="button" data-sp="inside" aria-label="Send in KwikTok" title="Send in KwikTok">✉️</button>
-        <button type="button" data-sp="copy" aria-label="Copy link" title="Copy link">🔗</button>
-        <button type="button" data-sp="outside" aria-label="Share outside" title="Share outside">↗</button>
-        <button type="button" data-sp="whatsapp" aria-label="WhatsApp" title="WhatsApp">💬</button>
+    const ico = {
+      send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 2.1 10.6 13.4a1 1 0 0 1-1.4-1.4l11.3-11.3a1 1 0 0 1 1.4 1.4Z"/><path fill="currentColor" d="M22.6 1.4 11 12.9l-3.9-1.5L2.6 9.7a1 1 0 0 1 .2-1.9L21.3.2a1 1 0 0 1 1.3 1.2Z" opacity=".0"/><path fill="currentColor" d="M23 2.3 14.7 21a1.2 1.2 0 0 1-2.2-.3l-2-6.2-6.2-2A1.2 1.2 0 0 1 4 10.3L22.7 2a1.2 1.2 0 0 1 1.5 1.5l-1.2-1.2Z" transform="scale(.92) translate(1,1)"/></svg>',
+      link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg>',
+      share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg>',
+      wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>',
+      fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.3-1.5 1.6-1.5h1.6V4.6c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.4H7.8V14h2.7v8h3Z"/></svg>',
+      x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3Z"/></svg>'
+    };
+    sheet.innerHTML = `<button type="button" class="sp-close" aria-label="Close">×</button>
+      <img class="share-logo" src="icons/logo-wordmark.svg?v=${kwiktokVersion()}" alt="KwikTok">
+      <h3 class="sp-name"></h3>
+      <img class="qr" alt="QR code for ${handle}">
+      <p class="sp-link"></p>
+      <div class="share-grid sp-icons">
+        <button type="button" data-sp="inside" class="sp-ic sp-send" aria-label="Send in KwikTok" title="Send in KwikTok">${ico.send}</button>
+        <button type="button" data-sp="copy" class="sp-ic sp-copy" aria-label="Copy link" title="Copy link">${ico.link}</button>
+        <button type="button" data-sp="whatsapp" class="sp-ic sp-wa" aria-label="WhatsApp" title="WhatsApp">${ico.wa}</button>
+        <button type="button" data-sp="facebook" class="sp-ic sp-fb" aria-label="Facebook" title="Facebook">${ico.fb}</button>
+        <button type="button" data-sp="x" class="sp-ic sp-x" aria-label="X" title="X">${ico.x}</button>
+        <button type="button" data-sp="outside" class="sp-ic sp-out" aria-label="Share outside" title="Share outside">${ico.share}</button>
       </div><p role="status"></p>`;
-    setAvatar(sheet.querySelector("#qrAvatar"), user || { name: "KwikTok" });
-    sheet.querySelector("h3").textContent = user?.name || "KwikTok";
-    sheet.querySelector(".qr-card .muted").textContent = handle;
+    sheet.querySelector(".sp-name").textContent = (user?.name || "KwikTok") + "  " + handle;
     sheet.querySelector("img.qr").src =
       "https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=" + encodeURIComponent(url);
-    sheet.querySelector(".qr-card .small").textContent = url;
-    sheet.querySelector(".drawer-head button").addEventListener("click", () => sheet.hidden = true);
+    sheet.querySelector(".sp-link").textContent = url;
+    sheet.querySelector(".sp-close").addEventListener("click", () => sheet.hidden = true);
     sheet.querySelectorAll("[data-sp]").forEach((b) => b.addEventListener("click", async () => {
       const kind = b.dataset.sp, status = sheet.querySelector('[role="status"]');
       if (kind === "copy") { await copyText(url, "Profile link copied 🔗"); status.textContent = url; }
       else if (kind === "whatsapp") window.open("https://wa.me/?text=" +
         encodeURIComponent("Follow " + handle + " on KwikTok " + url), "_blank");
+      else if (kind === "facebook") window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank");
+      else if (kind === "x") window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent("Follow " + handle + " on KwikTok") + "&url=" + encodeURIComponent(url), "_blank");
       else if (kind === "inside") { sheet.hidden = true; showView("inbox");
         toast("Pick a person in Inbox to send your profile " + handle); }
       else if (navigator.share) { try { await navigator.share({ title: "KwikTok",
@@ -9475,3 +9480,5 @@ console.info("KwikTok v96 — Share profile sheet fits/scrolls: whole QR, name, 
 console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");
 
 console.info("KwikTok v98 — Profile Share button icon only ↗, no word.");
+
+console.info("KwikTok v99 — Compact share card: logo, name, QR, link, premium brand icons only.");

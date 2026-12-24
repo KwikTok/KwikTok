@@ -503,7 +503,7 @@ function showOtp(email, type, details = {}) {
   pendingOtp = { email, type, details };
   $("#otpEmailLabel").textContent = email;
   $("#otpSection").hidden = false;
-  $("#signInStatus").textContent = "Enter the code from your KwikTok email.";
+  $("#signInStatus").textContent = "Enter the code from your KwikTok Team email.";
   setTimeout(() => $("#otpCode").focus(), 50);
 }
 async function finishSignIn(session, details = {}) {
@@ -546,7 +546,7 @@ $("#otpResend").addEventListener("click", async () => {
       }
       throw res.error;
     }
-    status.textContent = "New KwikTok code sent to " + pendingOtp.email + ".";
+    status.textContent = "New KwikTok Team code sent to " + pendingOtp.email + ".";
     toast("New code sent 📧");
   } catch (e) {
     status.textContent = "Could not resend: " + (e.message || e);
@@ -624,7 +624,7 @@ $("#signInConfirm").addEventListener("click", async () => {
       }
       throw res.error;
     }
-    if (!res.data.session) { showOtp(email, "signup", details); toast("KwikTok code sent to your email 📧"); return; }
+    if (!res.data.session) { showOtp(email, "signup", details); toast("KwikTok Team code sent to your email 📧"); return; }
     await finishSignIn(res.data.session, authMode === "up" ? details : {});
   } catch (e) {
     status.textContent = e.message || "Sign-in failed. Try again.";

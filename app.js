@@ -6370,3 +6370,77 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   });
   console.info("KwikTok v58 — Admin folder clickable, Founder/Staff/Verification visible to Founder, add staff by email/@username, staff badge.");
 })();
+
+/* ===== v59 Support/Help + all folders audit; live agent notify + join =====
+   Every Settings folder row clickable; Support/Help inside opens Support.
+   Live agent request notifies Founder/Staff System Inbox (backend trigger);
+   staff join the live support chat from the ticket. */
+(function v59(){
+  const sView = $("#settingsView"); if (!sView || sView.dataset.v59) return;
+  sView.dataset.v59 = "1";
+  /* Folder audit: rows are real buttons, pointer, keyboard-focusable */
+  document.querySelectorAll(".settings-folder-row, .set-row").forEach((b) => {
+    b.style.cursor = "pointer"; if (b.tagName === "BUTTON") b.type = b.type || "button";
+  });
+  /* Blocked accounts info row -> working list toast */
+  const blockedLi = $("#blockedCount")?.closest("li");
+  if (blockedLi) { blockedLi.style.cursor = "pointer";
+    blockedLi.addEventListener("click", () =>
+      toast(blockedAuthors.size ? "🚫 Blocked: " + [...blockedAuthors].join(", ") : "No blocked accounts.")); }
+  /* Support/Help inside rows always open Support / mail */
+  $("#settingsSupport")?.addEventListener("click", () => openSupport());
+  /* System notification tap: live agent / support -> join in Support */
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest?.(".notif-row"); if (!row) return;
+    const text = row.textContent.toLowerCase();
+    if (text.includes("live agent") || text.includes("support")) {
+      e.stopImmediatePropagation(); openSupport();
+      setTimeout(() => $("#staffInbox")?.scrollIntoView({ behavior: "smooth" }), 200);
+    }
+  }, true);
+  /* Staff: Join live chat button on live-agent tickets + quick alerts */
+  const loadStaffV59 = loadStaffTickets;
+  loadStaffTickets = async function() {
+    await loadStaffV59();
+    if (!myStaff?.permissions?.support || !kwiktokSupabase) return;
+    try {
+      const { data } = await kwiktokSupabase.from("support_tickets").select("*")
+        .eq("category", "live-agent").neq("status", "closed")
+        .order("created_at", { ascending: false }).limit(20);
+      const box = $("#staffTickets"); if (!box || !data?.length) return;
+      [...box.children].forEach((row) => {
+        if (row.querySelector(".join-live-btn")) return;
+        const t = data.find((x) => row.textContent.includes(x.email));
+        if (!t) return;
+        const b = document.createElement("button");
+        b.className = "primary join-live-btn"; b.type = "button"; b.textContent = "🎧 Join live chat";
+        b.addEventListener("click", async () => {
+          try { await kwiktokSupabase.from("support_tickets")
+            .update({ status: "pending", assigned_to: (authUser?.email || "").toLowerCase() }).eq("id", t.id);
+            await sendSupportMessage(t, (myStaff.role === "founder" ? "👑 Founder" : "🛡️ Staff") +
+              " joined the live support chat. How can I help?");
+          } catch {}
+          openSupport(); openTicket(t); toast("🎧 Joined live support chat");
+        });
+        row.appendChild(b);
+      });
+    } catch {}
+  };
+  let lastLiveSeen = store.get("lastLiveAgentAt", "");
+  async function pollLiveAgent() {
+    if (!myStaff?.permissions?.support || !kwiktokSupabase) return;
+    try {
+      const { data } = await kwiktokSupabase.from("support_tickets").select("id,email,created_at")
+        .eq("category", "live-agent").neq("status", "closed")
+        .order("created_at", { ascending: false }).limit(1);
+      const t = data?.[0];
+      if (t && t.created_at > lastLiveSeen) {
+        lastLiveSeen = t.created_at; store.set("lastLiveAgentAt", lastLiveSeen);
+        toast("🎧 Live agent request from " + t.email + " — Support → Join live chat");
+        playSound("notification"); loadStaffTickets(); loadNotifications();
+      }
+    } catch {}
+  }
+  setInterval(pollLiveAgent, 20000); setTimeout(pollLiveAgent, 4000);
+  console.info("KwikTok v59 — folders audited clickable, Support/Help working, live agent notifies Founder/Staff, join live chat.");
+})();

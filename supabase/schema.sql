@@ -948,3 +948,25 @@ begin
 end $$;
 revoke execute on function public.add_staff_by_username(text,text,jsonb) from anon;
 grant execute on function public.add_staff_by_username(text,text,jsonb) to authenticated;
+
+-- ===== v59 live agent request notifies Founder/Staff (additive) =====
+-- New live-agent ticket -> System notification in Founder + support-Staff
+-- Inbox, quick. Staff join from Support Inbox live chat.
+create or replace function public.notify_live_agent() returns trigger
+language plpgsql security definer set search_path=public as $$
+begin
+  if new.category='live-agent' then
+    insert into public.notifications(user_id,kind,body)
+    select distinct p.id,'system',
+      '🎧 Live agent request from '||new.email||' — open Support to join the live chat.'
+    from public.profiles p
+    where lower(coalesce(p.email,''))='kwiktokapp@gmail.com'
+       or exists(select 1 from public.staff_members s
+         where lower(s.email)=lower(coalesce(p.email,'')) and s.active
+           and coalesce((s.permissions->>'support')::boolean,false));
+  end if;
+  return new;
+end $$;
+drop trigger if exists notify_live_agent on public.support_tickets;
+create trigger notify_live_agent after insert on public.support_tickets
+  for each row execute function public.notify_live_agent();

@@ -6056,29 +6056,33 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
    shown in Wallet before any confirm; summary updates with the amount.
    PayPal/bank connect + verification + provider gate unchanged (v46). */
 (function v54(){
-  const FEE = 2, RECEIVER = 0.70, SYSTEM = 0.30;
+  const RECEIVER = 0.70, SYSTEM = 0.30;
+  /* v55: min $10, fee $0.99 on $10 scaling 9.9% up to $2.00 max */
+  const withdrawFee = (v) => Math.min(2, Math.max(0.99, Math.round(v * 0.099 * 100) / 100));
   window.kwiktokGiftSplit = (coins) => ({ receiver: coins * RECEIVER, system: coins * SYSTEM });
-  window.kwiktokWithdrawFee = FEE;
+  window.kwiktokWithdrawFee = withdrawFee;
   const amt = $("#withdrawAmount"), summary = $("#withdrawFeeSummary");
   function refreshFee() {
     if (!summary) return;
     const v = parseFloat(amt?.value || "");
-    summary.textContent = (isFinite(v) && v > 0)
-      ? "Withdraw $" + v.toFixed(2) + " → fee $2.00 → you receive $" +
-        Math.max(0, v - FEE).toFixed(2) + " to your connected PayPal / bank."
-      : "You receive the amount minus the $2.00 fee. Example: withdraw $10.00 → fee $2.00 → you receive $8.00 to your connected PayPal / bank.";
+    summary.textContent = (isFinite(v) && v >= 10)
+      ? "Withdraw $" + v.toFixed(2) + " → fee $" + withdrawFee(v).toFixed(2) +
+        " → you receive $" + (v - withdrawFee(v)).toFixed(2) + " to your connected PayPal / bank."
+      : (isFinite(v) && v > 0)
+        ? "Minimum withdraw is $10.00 — fee on $10.00 is $0.99, you receive $9.01."
+        : "Enter an amount ($10.00 minimum) to see your exact fee and what you receive.";
   }
   amt?.addEventListener("input", refreshFee); refreshFee();
   /* Fee shown before confirm: intercept an enabled Withdraw click */
   $("#withdrawBtn")?.addEventListener("click", (e) => {
     const btn = e.currentTarget; if (btn.disabled) return;
     const v = parseFloat(amt?.value || "");
-    if (!isFinite(v) || v < 10) { e.stopImmediatePropagation(); toast("Minimum withdrawal is $10.00. Fee is $2.00, shown before you confirm."); return; }
+    if (!isFinite(v) || v < 10) { e.stopImmediatePropagation(); toast("Minimum withdrawal is $10.00. Fee on $10.00 is $0.99, scaling to $2.00 max — shown before you confirm."); return; }
     e.stopImmediatePropagation();
     if (!confirm("Confirm withdrawal?\nAmount: $" + v.toFixed(2) +
-        "\nWithdraw fee: $2.00\nYou receive: $" + (v - FEE).toFixed(2) +
+        "\nWithdraw fee: $" + withdrawFee(v).toFixed(2) + "\nYou receive: $" + (v - withdrawFee(v)).toFixed(2) +
         "\nTo: your connected PayPal / bank")) return;
     toast("Withdrawal is sent only by the live payment provider — no fake payout.");
   }, true);
-  console.info("KwikTok v54 — gift split receiver 70% / system 30%, $2 withdraw fee before confirm, PayPal gate, no fake money.");
+  console.info("KwikTok v55 — gift split 70/30, min withdraw $10, fee $0.99 on $10 scaling to $2 max, shown before confirm.");
 })();

@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=32#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=37#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -720,7 +720,14 @@ applyLang();
 refreshUser();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v37")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v37", "1");
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js?v=37", { updateViaCache: "none" })
+    .then((reg) => reg.update()).catch(() => {});
 }
 
 /* ===== Discover / Sounds / Inbox / Profile grid ===== */
@@ -3256,7 +3263,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=36" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=37" }); } catch {}
   }
 };
 
@@ -3299,7 +3306,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=32" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=37" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4223,7 +4230,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=32" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img src="icons/logo-wordmark.svg?v=37" alt="KwikTok" style="width:170px;border-radius:14px">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
@@ -4433,51 +4440,6 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     }));
   }
 
-  /* ---- Inbox top: Create / On this day / story rings / categories ---- */
-  const inboxView = $("#inboxView");
-  if (inboxView && !$("#inboxTopRow")) {
-    const top = document.createElement("div"); top.id = "inboxTopRow";
-    top.innerHTML = `<div class="row" style="gap:10px;margin:10px 0">
-        <button class="primary" type="button" id="inboxCreateBtn">➕ Create</button>
-        <button class="chip" type="button" id="onThisDayBtn">🕰 On this day</button>
-      </div><div class="story-row" id="storyRow" aria-label="Live and stories"></div>
-      <div class="chip-row" id="inboxCats"></div>`;
-    inboxView.querySelector(".inbox-head")?.after(top);
-    top.querySelector("#inboxCreateBtn").addEventListener("click", () =>
-      requireSignIn(() => { showView("create"); startCamera(); }));
-    top.querySelector("#onThisDayBtn").addEventListener("click", () => {
-      const mine = myVideos(); toast(mine.length
-        ? "🕰 On this day: " + mine.length + " of your videos — see Profile → Videos"
-        : "🕰 On this day: post your first video today."); });
-    const cats = ["All", "New followers", "Activities", "Shop", "System", "Monetization", "Chats"];
-    const catRow = top.querySelector("#inboxCats");
-    cats.forEach((c, i) => { const b = document.createElement("button");
-      b.className = "chip" + (i === 0 ? " active" : ""); b.type = "button"; b.textContent = c;
-      b.addEventListener("click", () => { catRow.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        if (c === "Chats") document.querySelector('[data-inbox-tab="chats"]')?.click();
-        else { document.querySelector('[data-inbox-tab="notifications"]')?.click();
-          const q = { "New followers": "follow", Activities: "", Shop: "shop|order|product",
-            System: "announcement|system|kwiktok", Monetization: "gift|coin|wallet|earn" }[c] || "";
-          document.querySelectorAll("#inboxList .notif-row").forEach((li) => {
-            li.style.display = !q || new RegExp(q, "i").test(li.textContent) ? "" : "none"; }); }
-      }); catRow.appendChild(b); });
-    const renderStories = () => {
-      const row = top.querySelector("#storyRow"); if (!row) return; row.innerHTML = "";
-      const people = [...new Map(allVideos().map((v) => [v.author, v])).values()].slice(0, 12);
-      people.forEach((v, i) => { const b = document.createElement("button");
-        b.className = "story-item"; b.type = "button";
-        b.innerHTML = `<span class="story-ring ${i === 0 ? "live" : ""}"><span class="avatar"></span></span>
-          <span>${i === 0 ? "🔴 LIVE" : "@" + escapeHtml(v.author)}</span>`;
-        setAvatar(b.querySelector(".avatar"), { name: v.name || v.author, avatarUrl: v.avatarUrl });
-        b.addEventListener("click", () => i === 0 ? showView("liveSetup") : openCreatorProfile(v));
-        row.appendChild(b); });
-    };
-    renderStories();
-    const renderInboxV31 = renderInbox;
-    renderInbox = async function() { await renderInboxV31(); renderStories(); };
-  }
-
   /* ---- Every back button clickable ---- */
   document.addEventListener("click", (e) => {
     const back = e.target.closest(".back-btn, [data-back]");
@@ -4503,71 +4465,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
 })();
 
 
-/* ===== v35 Inbox alignment: old-app/TikTok order, clean, no clutter =====
-   Order: Inbox + Create -> On this day -> LIVE/status row ->
-   New followers -> Activities -> Shop -> System notifications ->
-   Monetization -> Chats (search + conversations). Static HTML above;
-   this wires every control. No Video preview / Mic check / Sign-in
-   buttons in Inbox. */
-(function(){
-  const createBtn = $("#inboxCreateBtn");
-  createBtn?.addEventListener("click", () =>
-    requireSignIn(() => { showView("create"); startCamera(); }));
-  $("#onThisDayBtn")?.addEventListener("click", () => {
-    const mine = myVideos(); toast(mine.length
-      ? "🕰 On this day: " + mine.length + " of your videos — see Profile → Videos"
-      : "🕰 On this day: post your first video today."); });
-  const CATS = {
-    followers: ["New followers", "follow"],
-    activities: ["Activities", ""],
-    shop: ["Shop", "shop|order|product"],
-    system: ["System notifications", "announcement|system|kwiktok"],
-    monetization: ["Monetization", "gift|coin|wallet|earn"]
-  };
-  document.querySelectorAll("[data-inbox-cat]").forEach((b) =>
-    b.addEventListener("click", async () => {
-      document.querySelectorAll("[data-inbox-cat]").forEach((x) =>
-        x.classList.toggle("active", x === b));
-      const [title, q] = CATS[b.dataset.inboxCat] || CATS.system;
-      $("#notifTitle").textContent = title;
-      $("#inboxNotifications").hidden = false;
-      await renderInbox();
-      let shown = 0;
-      document.querySelectorAll("#inboxList .notif-row").forEach((li) => {
-        const hit = !q || new RegExp(q, "i").test(li.textContent);
-        li.style.display = hit ? "" : "none"; if (hit) shown++;
-      });
-      const list = $("#inboxList");
-      list.querySelector(".inbox-empty")?.remove();
-      if (!shown) {
-        const li = document.createElement("li");
-        li.className = "muted inbox-empty";
-        li.textContent = "Nothing here yet.";
-        list.appendChild(li);
-      }
-      $("#inboxNotifications").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      if (!b.dataset.refiltered) { b.dataset.refiltered = "1";
-        setTimeout(() => { delete b.dataset.refiltered;
-          if (b.classList.contains("active") && !$("#inboxView").hidden) b.click(); }, 900); }
-    }));
-  const renderStories = () => {
-    const row = $("#storyRow"); if (!row) return; row.innerHTML = "";
-    const people = [...new Map(allVideos().map((v) => [v.author, v])).values()].slice(0, 12);
-    people.forEach((v, i) => { const b = document.createElement("button");
-      b.className = "story-item"; b.type = "button";
-      b.innerHTML = `<span class="story-ring ${i === 0 ? "live" : ""}"><span class="avatar"></span></span>
-        <span>${i === 0 ? "🔴 LIVE" : "@" + escapeHtml(v.author)}</span>`;
-      setAvatar(b.querySelector(".avatar"), { name: v.name || v.author, avatarUrl: v.avatarUrl });
-      b.addEventListener("click", () => i === 0 ? showView("liveSetup") : openCreatorProfile(v));
-      row.appendChild(b); });
-  };
-  const renderInboxV34 = renderInbox;
-  renderInbox = async function() { await renderInboxV34(); renderStories(); };
-  renderStories();
-  console.info("KwikTok v35 — Inbox aligned old-app/TikTok order, clutter removed.");
-})();
-
-/* ===== v36 Inbox: EXACT old signed-in KwikTok layout =====
+/* ===== v37 Inbox: EXACT old signed-in KwikTok layout =====
    Inbox | Mark all as read (teal) / Activity Messages LIVE System pills /
    divider / All Likes Comments Replies Followers Friends Mentions Reposts
    Shares Calls chips / full-width dark cards. Messages = conversations
@@ -4700,7 +4598,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=36"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=37"; img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -4813,5 +4711,9 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     updateInboxBadge();
   };
   syncChrome();
-  console.info("KwikTok v36 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
+  console.info("KwikTok v37 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
 })();
+
+/* v37 cache-bust: purge any legacy inbox category rows */
+document.querySelectorAll("#inboxTopRow,#inboxCats,#storyRow,[data-inbox-cat]").forEach((el)=>el.remove());
+console.info("KwikTok v37 — cache-bust, inbox Activity/Messages/LIVE/System + chips only.");

@@ -428,7 +428,7 @@ body{background:#000}
 #inboxView .notif-row.unread{background:#161616}
 @media(prefers-reduced-motion:reduce){#inboxView .story-row{scroll-behavior:auto}}
 
-/* v36 Inbox exact old signed-in layout */
+/* v37 Inbox exact old signed-in layout */
 #inboxView{background:#000;color:#fff;max-width:640px;margin:0 auto;padding:14px 14px 92px}
 #inboxView .inbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 14px}
 #inboxView .inbox-head h2{margin:0;font-size:24px;font-weight:900;color:#fff}

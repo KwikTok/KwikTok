@@ -932,6 +932,8 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-label strong{display:block;font-size:17px}.fx-label button{background:none;border:0;color:rgba(255,255,255,.85);font-size:13px;padding:2px 0;cursor:pointer}
 .fx-saved-chip{position:absolute;left:0;bottom:calc(248px + env(safe-area-inset-bottom));z-index:13;background:rgba(20,20,24,.72);color:#fff;border:0;border-radius:0 10px 10px 0;padding:9px 14px;font-weight:700;cursor:pointer}
 .fx-saved-chip.on{color:#ffd60a}
+.fx-glasses-chip{position:absolute;left:0;bottom:calc(296px + env(safe-area-inset-bottom));z-index:13;background:rgba(20,20,24,.72);color:#fff;border:0;border-radius:0 10px 10px 0;padding:9px 14px;font-weight:700;cursor:pointer}
+.fx-glasses-chip.on{color:#ff8fab}
 .fx-tap-hint{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:8;color:#fff;font-weight:700;text-shadow:0 1px 8px #000;pointer-events:none;text-align:center}
 .fx-hand{display:block;font-size:64px;transform:rotate(-18deg);filter:drop-shadow(0 2px 6px #000)}
 .fx-carousel{position:absolute;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:11;display:flex;gap:18px;overflow-x:auto;padding:10px calc(50vw - 34px);scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -1001,7 +1003,7 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 /* v73 camera UI hide: side rail/top/durations/effects disappear, record+modes stay */
 #createView.cam-ui-hidden .camera-side,#createView.cam-ui-hidden .camera-top,#createView.cam-ui-hidden .cam-durations,
 #createView.cam-ui-hidden .fx-carousel,#createView.cam-ui-hidden .fx-allbar,#createView.cam-ui-hidden .fx-panel,
-#createView.cam-ui-hidden .fx-label,#createView.cam-ui-hidden .fx-saved-chip,#createView.cam-ui-hidden .fx-tap-hint{display:none!important}
+#createView.cam-ui-hidden .fx-label,#createView.cam-ui-hidden .fx-saved-chip,#createView.cam-ui-hidden .fx-glasses-chip,#createView.cam-ui-hidden .fx-tap-hint{display:none!important}
 .fx-panel-top{display:flex;align-items:center;justify-content:space-between}
 .fx-panel-close{width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#000;font-size:24px;line-height:1;cursor:pointer;flex:none}
 

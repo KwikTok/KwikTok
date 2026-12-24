@@ -1166,6 +1166,7 @@ const OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400
   148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
 function arType(fx) {
   const n = ((fx && fx.name) || "") + " " + ((fx && fx.icon) || "");
+  if (/beauty ♡|♡/i.test(n)) return "glam"; // v77 Beauty ♡ (original KwikTok glam, no copied assets)
   if (/santa/i.test(n)) return "santa";
   if (/christmas tree/i.test(n)) return "xtree";
   if (/snow/i.test(n)) return "snow";
@@ -1276,7 +1277,43 @@ function drawAREffect(ctx, video, w, h) {
       { x: fore.x, y: fore.y - faceH * 0.12 }, { x: chin.x, y: chin.y + faceH * 0.05 }]
       .forEach((c, i) => star(c, faceW * (0.05 + 0.02 * Math.sin(t * 5 + i * 1.7)), col, t + i)); };
 
-  if (type === "beauty") { blush(0.34); lips("#e75480", 0.32); shadow("#c98bb9", 0.28); brows(); highlight(); }
+  if (type === "glam") { // v77 Beauty ♡: glam beauty on real landmarks
+    // glow: forehead, nose bridge, cheekbones, chin
+    highlight();
+    radial(P(LM.cheekL), faceW * 0.2, "rgba(255,240,214,A)", 0.34);
+    radial(P(LM.cheekR), faceW * 0.2, "rgba(255,240,214,A)", 0.34);
+    radial(chin, faceW * 0.16, "rgba(255,240,214,A)", 0.2);
+    // blush: pink-peach, swept up the cheekbones
+    blush(0.62, "rgba(255,105,150,A)");
+    radial(P(LM.cheekL), faceW * 0.17, "rgba(255,150,120,A)", 0.4);
+    radial(P(LM.cheekR), faceW * 0.17, "rgba(255,150,120,A)", 0.4);
+    // eyeshadow: mauve-gold shimmer + soft wing liner
+    shadow("#b76e9e", 0.42); shadow("#e8b46a", 0.22);
+    ctx.save(); ctx.strokeStyle = "rgba(30,16,20,.85)"; ctx.lineWidth = Math.max(2, faceW * 0.014);
+    [EYE_L, EYE_R].forEach((e) => { path(e); ctx.stroke(); }); ctx.restore();
+    // defined brows: darker, fuller, arched (double pass, tapered)
+    ctx.save(); ctx.strokeStyle = "rgba(34,20,12,.92)"; ctx.lineWidth = Math.max(3, faceW * 0.03);
+    [BROW_L, BROW_R].forEach((b) => { path(b, false); ctx.stroke(); });
+    ctx.strokeStyle = "rgba(34,20,12,.55)"; ctx.lineWidth = Math.max(2, faceW * 0.018);
+    [BROW_L, BROW_R].forEach((b) => { ctx.beginPath();
+      b.forEach((i, k) => { const q = P(i); const y = q.y - faceH * 0.012;
+        k ? ctx.lineTo(q.x, y) : ctx.moveTo(q.x, y); }); ctx.stroke(); }); ctx.restore();
+    // glossy lips: rich tint, defined outline, white gloss shine on lower lip
+    lips("#d6336c", 0.62);
+    ctx.save(); ctx.strokeStyle = "rgba(150,20,60,.8)"; ctx.lineWidth = Math.max(1.5, faceW * 0.01);
+    path(LIPS_OUT); ctx.stroke(); ctx.restore();
+    const lipC = { x: (P(LM.lipL).x + P(LM.lipR).x) / 2, y: (P(LM.lipTop).y + P(LM.lipBot).y) / 2 };
+    radial({ x: lipC.x - faceW * 0.03, y: lipC.y + faceH * 0.018 }, faceW * 0.09, "rgba(255,255,255,A)", 0.75);
+    radial({ x: lipC.x + faceW * 0.05, y: lipC.y + faceH * 0.01 }, faceW * 0.045, "rgba(255,255,255,A)", 0.6);
+    // tiny ♡ sparkles at the temples
+    heart({ x: P(LM.templeL).x, y: P(LM.templeL).y - faceH * 0.05 }, faceW * 0.035,
+      "rgba(255,90,150," + (0.65 + 0.3 * Math.sin(t * 4)) + ")");
+    heart({ x: P(LM.templeR).x, y: P(LM.templeR).y - faceH * 0.05 }, faceW * 0.035,
+      "rgba(255,90,150," + (0.65 + 0.3 * Math.cos(t * 4)) + ")");
+    // optional black glasses variant (toggle chip in camera)
+    if (window.kwiktokBeautyGlasses) glasses("rgba(255,255,255,.06)", "#0a0a0c");
+  }
+  else if (type === "beauty") { blush(0.34); lips("#e75480", 0.32); shadow("#c98bb9", 0.28); brows(); highlight(); }
   else if (type === "blush") { blush(0.72); lips("#ff4d7e", 0.55); shadow("#ff9ec4", 0.4); brows(); highlight();
     flower(P(LM.templeL), faceW * 0.07, "rgba(255,150,190,A)"); }
   else if (type === "glasses") { blush(0.3); lips("#d90429", 0.4); glasses("rgba(10,10,18,.88)", "#111"); }
@@ -8139,25 +8176,35 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  const CATS=["Trending","Games","Christmas","Funny","Create","Appearance","Music","New","Vibe","AI","Meme"];
  const CREATORS=["KwikTok","Billie House","Davincci","Maya Glow","Island Vibe","Kwik Creator","Dah-Master"];
  const SEED={
-  Trending:[["Clean Glow","✨","brightness(1.14) saturate(1.22)","",3,55],["Binky Blush","🌸","brightness(1.1) saturate(1.35) hue-rotate(-8deg)","🌸",2,60],["Golden Hour","🌅","sepia(.4) saturate(1.45) brightness(1.08)","",2,35],["Island Vibe","🌺","saturate(1.65) contrast(1.08)","🌺",2,40],["Soft Skin","🧴","brightness(1.12) contrast(.94) saturate(1.12)","",3,70],["Neon Night","💜","hue-rotate(35deg) saturate(1.7) contrast(1.12)","⭐",1,25]],
+  Trending:[["Beauty ♡","♡","brightness(1.15) contrast(1.05) saturate(1.32) hue-rotate(-5deg)","",3,90],["Clean Glow","✨","brightness(1.14) saturate(1.22)","",3,55],["Binky Blush","🌸","brightness(1.1) saturate(1.35) hue-rotate(-8deg)","🌸",2,60],["Golden Hour","🌅","sepia(.4) saturate(1.45) brightness(1.08)","",2,35],["Island Vibe","🌺","saturate(1.65) contrast(1.08)","🌺",2,40],["Soft Skin","🧴","brightness(1.12) contrast(.94) saturate(1.12)","",3,70],["Neon Night","💜","hue-rotate(35deg) saturate(1.7) contrast(1.12)","⭐",1,25]],
   Games:[["Pixel Quest","🎮","contrast(1.35) saturate(1.5)","🎮",0,0],["Retro Arcade","🕹️","sepia(.3) saturate(1.8) contrast(1.2)","👾",0,0],["Winner Crown","👑","brightness(1.12) saturate(1.4)","👑",2,40],["Level Up","⬆️","hue-rotate(70deg) saturate(1.5)","⭐",1,20]],
   Christmas:[["Christmas Tree","🎄","saturate(1.5) hue-rotate(-12deg) brightness(1.06)","🎄",2,35],["Snow Glow","❄️","brightness(1.22) saturate(.85) hue-rotate(15deg)","❄️",3,60],["Santa Hat","🎅","saturate(1.45) contrast(1.08)","🎅",2,45],["Gift Sparkle","🎁","brightness(1.15) saturate(1.6)","✨",2,50]],
   Funny:[["Big Laugh","😂","saturate(1.6) contrast(1.15)","😂",1,20],["Clown Pop","🤡","hue-rotate(-25deg) saturate(1.9)","🤡",0,0],["Cat Ears","🐱","brightness(1.12) saturate(1.3)","🐱",2,55],["Fire Head","🔥","sepia(.35) saturate(1.8) hue-rotate(-15deg)","🔥",1,15]],
   Create:[["Studio Light","💡","brightness(1.18) contrast(1.05) saturate(1.15)","",3,50],["Film Grain","🎞️","sepia(.55) contrast(1.12) brightness(.98)","",1,10],["Duo Split","🪞","saturate(1.4) contrast(1.1)","✨",2,35],["Poster Pop","🎨","contrast(1.4) saturate(1.9)","🎨",0,0]],
-  Appearance:[["Beauty Clean","💄","brightness(1.13) contrast(.95) saturate(1.18)","",3,80],["Blush Pink","🌷","brightness(1.1) hue-rotate(-10deg) saturate(1.4)","🌸",3,75],["Clear Skin","🧼","brightness(1.16) contrast(.92) saturate(1.08)","",3,90],["Glow Up","⭐","brightness(1.2) saturate(1.3)","⭐",3,85],["Natural Face","🌿","brightness(1.07) saturate(1.12)","",2,45]],
+  Appearance:[["Beauty ♡","♡","brightness(1.15) contrast(1.05) saturate(1.32) hue-rotate(-5deg)","",3,90],["Beauty Clean","💄","brightness(1.13) contrast(.95) saturate(1.18)","",3,80],["Blush Pink","🌷","brightness(1.1) hue-rotate(-10deg) saturate(1.4)","🌸",3,75],["Clear Skin","🧼","brightness(1.16) contrast(.92) saturate(1.08)","",3,90],["Glow Up","⭐","brightness(1.2) saturate(1.3)","⭐",3,85],["Natural Face","🌿","brightness(1.07) saturate(1.12)","",2,45]],
   Music:[["Dancehall Fire","🔥","saturate(1.75) contrast(1.15) hue-rotate(-10deg)","🔥",2,40],["Konpa Love","❤️","brightness(1.1) saturate(1.45) hue-rotate(-8deg)","❤️",2,55],["Beat Drop","🎧","hue-rotate(45deg) saturate(1.8)","🎵",1,25],["Stage Lights","🎤","contrast(1.25) saturate(1.6) brightness(1.08)","⭐",2,40]],
   New:[["Fresh Face","🌱","brightness(1.14) saturate(1.2)","✨",3,65],["Sky Dream","☁️","brightness(1.18) hue-rotate(18deg) saturate(1.1)","☁️",2,50],["Chrome","🪩","contrast(1.3) saturate(.7) brightness(1.12)","🪩",2,35]],
   Vibe:[["Good Vibe","😎","saturate(1.55) brightness(1.1)","😎",2,40],["Sunset Vibe","🌇","sepia(.45) saturate(1.6) hue-rotate(-12deg)","🌅",2,35],["Ocean Vibe","🌊","hue-rotate(28deg) saturate(1.45) brightness(1.06)","🌊",2,40]],
   AI:[["AI Self","🤖","brightness(1.16) contrast(1.06) saturate(1.28)","✨",3,85],["AI Dream","🔮","hue-rotate(55deg) saturate(1.65) brightness(1.1)","🔮",2,55],["AI Neon","⚡","hue-rotate(90deg) saturate(1.9) contrast(1.2)","⚡",1,20]],
   Meme:[["Meme Face","🤪","contrast(1.3) saturate(1.7)","🤪",0,0],["Side Eye","👀","brightness(1.08) contrast(1.18)","👀",1,15],["No Cap","🧢","saturate(1.5) contrast(1.12)","🧢",2,30]]};
- const FX=[]; CATS.forEach((cat,ci)=>SEED[cat].forEach((s,i)=>FX.push({id:cat+"-"+i,cat,name:s[0],icon:s[1],css:s[2],sticker:s[3],smooth:s[4],beauty:s[5],
-   creator:(ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length],hue:(ci*47+i*61)%360})));
+ const FX=[]; CATS.forEach((cat,ci)=>SEED[cat].forEach((s,i)=>{ // v77: same effect in 2 cats = one circle, both tabs
+   const ex=FX.find(f=>f.name===s[0]); if(ex){ex.cats.push(cat);return;}
+   FX.push({id:cat+"-"+i,cat,cats:[cat],name:s[0],icon:s[1],css:s[2],sticker:s[3],smooth:s[4],beauty:s[5],
+   creator:s[0]==="Beauty ♡"?"KwikTok":((ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length]),hue:(ci*47+i*61)%360});}));
  const FACES=["1494790108377-be9c29b29330", "1507003211169-0a1dd7228f2d", "1534528741775-53994a69daeb", "1506794778202-cad84cf45f1d", "1517841905240-472988babdf9", "1539571696357-5a69c17a67c6", "1524504388940-b1c1722653e1", "1488426862026-3ee34a7d66df", "1463453091185-61582044d556", "1544005313-94ddf0286df2", "1529626455594-4ff0802cfb7e", "1500648767791-00dcc994a43e"];
  const faceImg=(fx,sz)=>"https://images.unsplash.com/photo-"+FACES[(fx.hue+fx.name.length)%FACES.length]+"?w="+sz+"&q=60&auto=format&fit=crop";
  let saved=new Set(store.get("fxSaved",[])), current=null, cat="Trending", query="", labelT=null;
  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
  const label=el("div","fx-label"); label.innerHTML='<div class="fx-label-icon"></div><strong></strong><button type="button"></button>'; view.appendChild(label);
  const savedChip=el("button","fx-saved-chip","🔖 Saved"); savedChip.type="button"; view.appendChild(savedChip);
+ const glassesChip=el("button","fx-glasses-chip","👓 Black glasses: Off"); glassesChip.type="button"; glassesChip.hidden=true; view.appendChild(glassesChip);
+ window.kwiktokBeautyGlasses=!!store.get("beautyGlasses",false);
+ function syncGlassesChip(){const on=!!window.kwiktokBeautyGlasses;
+   glassesChip.textContent="👓 Black glasses: "+(on?"On":"Off");glassesChip.classList.toggle("on",on);
+   glassesChip.hidden=!(current&&current.name==="Beauty ♡")||!view.classList.contains("fx-browsing");}
+ glassesChip.addEventListener("click",()=>{window.kwiktokBeautyGlasses=!window.kwiktokBeautyGlasses;
+   store.set("beautyGlasses",window.kwiktokBeautyGlasses);syncGlassesChip();applyCameraLook();
+   toast(window.kwiktokBeautyGlasses?"👓 Beauty ♡ + black glasses on.":"♡ Beauty ♡ — glasses off.");});
  const hint=el("div","fx-tap-hint",'<span class="fx-hand">☝️</span>Tap screen'); view.appendChild(hint);
  const carousel=el("div","fx-carousel"); carousel.setAttribute("aria-label","Effects carousel"); view.appendChild(carousel);
  const allBar=el("div","fx-allbar");
@@ -8176,14 +8223,14 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    label.querySelector(".fx-label-icon").textContent=fx.icon;
    label.querySelector("strong").textContent=fx.name;
    label.querySelector("button").textContent="Created by: "+fx.creator+" ›";
-   savedChip.hidden=false; label.hidden=false; clearTimeout(labelT); labelT=setTimeout(()=>{label.hidden=true;},2000); syncSaved();
+   savedChip.hidden=false; label.hidden=false; syncGlassesChip(); clearTimeout(labelT); labelT=setTimeout(()=>{label.hidden=true;},2000); syncSaved();
    carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    if(announce)toast(fx.icon+" "+fx.name+" · Created by: "+fx.creator);
  }
  function clearFx(){current=null;currentFilter="none";effectSticker="";window.setKwikAR(null);beauty=0;
    const br=$("#beautyRange"); if(br)br.value=0; setSmooth(0,false); applyCameraLook();
-   clearTimeout(labelT); label.hidden=true; savedChip.hidden=true; savedChip.textContent="🔖 Save";
+   clearTimeout(labelT); label.hidden=true; savedChip.hidden=true; glassesChip.hidden=true; savedChip.textContent="🔖 Save";
    carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id==="none"));
    panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("🚫 Effect off — clean face, nothing stays.");}
  label.querySelector("button").addEventListener("click",()=>{if(!current)return;toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator);});
@@ -8206,7 +8253,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  },90);},{passive:true});
  /* v73: tap screen/icon hides ALL side icons + panels, tap again shows; X closes; auto-hide */
  let uiHidden=false, autoT=null;
- function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on||!current;if(!on)label.hidden=true;
+ function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on||!current;if(!on)label.hidden=true;syncGlassesChip();
    if(!on){panel.hidden=true;view.classList.remove("fx-panel-open");}}
  function closeTrays(){["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].forEach(id=>{const n=$(id);if(n)n.hidden=true;});
    const more=$("#camMoreTools"); if(more)more.hidden=true; $("#camExpandBtn")?.setAttribute("aria-expanded","false");}
@@ -8243,8 +8290,8 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    CATS.forEach(c=>mk(c,(c==="Christmas"?"🎄 ":"")+c));}
  searchEl.addEventListener("input",()=>{query=searchEl.value.trim().toLowerCase();renderGrid();});
  function renderGrid(){gridEl.innerHTML="";
-   let list=cat==="Saved"?FX.filter(f=>saved.has(f.id)):FX.filter(f=>f.cat===cat);
-   if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+f.cat).toLowerCase().includes(query));
+   let list=cat==="Saved"?FX.filter(f=>saved.has(f.id)):FX.filter(f=>(f.cats||[f.cat]).includes(cat));
+   if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+(f.cats||[f.cat]).join(" ")).toLowerCase().includes(query));
    if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found."));return;}
    list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current?.id?" on":""));
      t.dataset.id=fx.id;t.style.backgroundImage='linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';
@@ -8424,3 +8471,5 @@ console.info("KwikTok v75 — Off/no-effect circle first in carousel + panel ⊘
   });
   console.info("KwikTok v76 — camera opens clean professional glow, no effect default, 60fps ideal constraints + 60fps preview/capture; Connect PayPal + Connect Facebook orderly in Settings Connected accounts/Wallet, real OAuth when KwikTok client IDs are set, honest not-connected until then.");
 })();
+
+console.info("KwikTok v77 — Beauty ♡ glam effect first in carousel + Trending + Appearance: defined brows, glossy lips, blush, glow on real FaceMesh landmarks, optional black glasses toggle chip; original KwikTok effect, no copied assets.");

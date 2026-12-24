@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v89")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v89", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v90")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v90", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=89", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=90", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2163,7 +2163,12 @@ const GIFTS = [
   ["🎸","Guitar",199,"Song"],["🎹","Piano",299,"Song"],
   ["🎷","Saxophone",399,"Song"],["🎺","Trumpet",499,"Song"],
   ["💿","Platinum Record",999,"Song"],["🏆","Golden Trophy",1999,"Song"],
-  ["🎼","Symphony",2999,"Song"]
+  ["🎼","Symphony",2999,"Song"],
+  /* KwikTok GIF — animated GIF-style gifts */
+  ["🌀","Spin K GIF",10,"KwikTok GIF"],["💃","Dance GIF",29,"KwikTok GIF"],
+  ["😂","Laugh GIF",49,"KwikTok GIF"],["🔥","Fire GIF",99,"KwikTok GIF"],
+  ["👑","Crown GIF",199,"KwikTok GIF"],["🦁","Lion GIF",499,"KwikTok GIF"],
+  ["🚀","Rocket GIF",999,"KwikTok GIF"],["🌌","Galaxy GIF",2999,"KwikTok GIF"]
 ];
 $("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
 $("#liveCover").addEventListener("change", (e) => {
@@ -8739,7 +8744,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
     splitNote.textContent = "LIVE gift split: receiver 70% · KwikTok system 30%";
     tray.appendChild(splitNote);
     /* v89 gift box: All / Exclusive / Interactive / Song tabs, priced grid */
-    const giftCats = ["All", "Exclusive", "Interactive", "Song"];
+    const giftCats = ["All", "Exclusive", "Interactive", "Song", "KwikTok GIF"];
     let giftCat = giftCats.includes(tray.dataset.cat) ? tray.dataset.cat : "All";
     const tabs = document.createElement("div"); tabs.className = "gift-tabs"; tabs.setAttribute("role", "tablist");
     const grid = document.createElement("div"); grid.className = "gift-grid";
@@ -8751,7 +8756,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
         t.className = "gift-tab" + (cat === giftCat ? " active" : "");
         t.setAttribute("role", "tab"); t.setAttribute("aria-selected", cat === giftCat ? "true" : "false");
         const n = cat === "All" ? GIFTS.length : GIFTS.filter((g) => g[3] === cat).length;
-        t.textContent = (cat === "Exclusive" ? "👑 " : cat === "Interactive" ? "🎆 " : cat === "Song" ? "🎵 " : "🎁 ") + cat + " · " + n;
+        t.textContent = (cat === "Exclusive" ? "👑 " : cat === "Interactive" ? "🎆 " : cat === "Song" ? "🎵 " : cat === "KwikTok GIF" ? "🎞️ " : "🎁 ") + cat + " · " + n;
         t.addEventListener("click", () => { giftCat = cat; renderGifts(); });
         tabs.appendChild(t);
       });
@@ -8762,7 +8767,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
           const trim = (n) => (Math.round(n * 10) / 10).toLocaleString();
           const recv = coins * 0.70, sys = coins * 0.30;
           const b = document.createElement("button"); b.type = "button";
-          b.className = "gift-item" + (coins >= 1000 ? " gift-premium" : "") + (wallet.coins < coins ? " gift-locked" : "");
+          b.className = "gift-item" + (cat === "KwikTok GIF" ? " gift-gif-item" : "") + (coins >= 1000 ? " gift-premium" : "") + (wallet.coins < coins ? " gift-locked" : "");
           b.title = name + " — " + fmt(coins) + " coins" + (value ? " · ≈ $" + value + " value" : "") + " · " + cat;
           b.innerHTML = '<span class="gift-emoji">' + emoji + '</span><span class="gift-name">' + name + '</span>' +
             '<small>🪙 ' + fmt(coins) + '</small>' +
@@ -9104,7 +9109,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
     stage.querySelector(".gift-sender").textContent = user.name;
     fx.appendChild(stage);
     const sparks = epic ? 40 : big ? 26 : mid ? 16 : 9;
-    const sparkSet = cat === "Song" ? ["🎵","🎶","✨","⭐","🪙"] : cat === "Interactive" ? ["🎆","🎉","💖","✨","🪙"] : ["✨","⭐","💖","🎉","🪙"];
+    const sparkSet = cat === "Song" ? ["🎵","🎶","✨","⭐","🪙"] : cat === "KwikTok GIF" ? ["🎞️","✨","🌀","⭐","🪙"] : cat === "Interactive" ? ["🎆","🎉","💖","✨","🪙"] : ["✨","⭐","💖","🎉","🪙"];
     for (let i = 0; i < sparks; i++) {
       const s = document.createElement("span"); s.className = "gift-spark";
       s.textContent = sparkSet[i % sparkSet.length];
@@ -9122,4 +9127,197 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
   console.info("KwikTok v88 — LIVE multi-guest: host add/remove up to 10 guests on main screen grid, join requests accept/decline, mute/unmute each + all, pin to main, pink + follow/follow-back by avatar, animated gifts with visible live gift total. Guest streaming connects with LiveKit/WebRTC backend.");
 })();
 
-console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song tabs, 38 priced gifts (Rose 1 coin to Universe 30,000; Lion/Tiger/Crocodile/Lamborghini/Private Jet 20,000–25,000 coins ≈ $500–$600 value shown, biggest = highest price), flowers/cat/lion/galaxy/Mercedes-Benz/party/eagle/private jet/fireworks/mystic, receiver 70/system 30, animated hero + category sparks, epic tier 1,000+ coins.");
+console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song tabs, 46 priced gifts (Rose 1 coin to Universe 30,000; Lion/Tiger/Crocodile/Lamborghini/Private Jet 20,000–25,000 coins ≈ $500–$600 value shown, biggest = highest price), flowers/cat/lion/galaxy/Mercedes-Benz/party/eagle/private jet/fireworks/mystic, receiver 70/system 30, animated hero + category sparks, epic tier 1,000+ coins.");
+
+/* ===== v90 LIVE likes / viewers / shares / enter-leave / gift sounds =====
+   Viewer count + enter/leave notices use real Supabase Realtime presence
+   on the host's live channel (no fake viewers). Likes, shares and gifts
+   broadcast to everyone in the room channel. Gift sounds differ by
+   category/tier. KwikTok GIF gifts animate like GIFs. */
+(function v90live(){
+  const fmtK = (n) => n >= 1000000 ? (n/1000000).toFixed(1).replace(/\.0$/,"") + "M"
+    : n >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,"") + "K" : String(n);
+  let likes = 0, peakViewers = 0, channel = null, suppressGiftSound = false;
+
+  /* likes chip in the LIVE top bar, beside viewers + shares */
+  const top = document.querySelector(".live-top");
+  let likeChip = document.querySelector("#liveLikeChip");
+  if (top && !likeChip) {
+    likeChip = document.createElement("span");
+    likeChip.id = "liveLikeChip"; likeChip.className = "viewer-count like-chip";
+    likeChip.title = "LIVE likes — tap the heart";
+    likeChip.innerHTML = '❤️ <span id="liveLikeCount">0</span>';
+    const end = document.querySelector("#endLiveBtn");
+    top.insertBefore(likeChip, end || null);
+  }
+  const renderLikes = () => { const el = $("#liveLikeCount"); if (el) el.textContent = fmtK(likes); };
+  const renderViewers = (n) => { viewers = n; peakViewers = Math.max(peakViewers, n);
+    const el = $("#viewerCount"); if (el) el.textContent = fmtK(n); };
+  const renderShares = () => { const el = $("#shareCount"); if (el) el.textContent = fmtK(shareCount); };
+
+  function notice(text, cls){
+    const t = $("#joinTicker"); if (!t) return;
+    const chip = document.createElement("div");
+    chip.className = "join-chip" + (cls ? " " + cls : "");
+    chip.textContent = text;
+    t.appendChild(chip);
+    while (t.children.length > 3) t.firstChild.remove();
+    setTimeout(() => chip.remove(), 4200);
+  }
+  window.kwiktokLiveNotice = notice;
+
+  function broadcast(event, payload){
+    try { channel && channel.send({ type: "broadcast", event, payload }); } catch {}
+  }
+
+  /* gift sounds by category / tier */
+  const prevPlay = playSound;
+  playSound = function(kind){
+    if (kind === "gift" && suppressGiftSound) { suppressGiftSound = false; return; }
+    if (kind === "giftEpic") { [523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,i*.11,.34,"triangle",.15));
+      [2093,2637].forEach((f,i)=>tone(f,.55+i*.12,.3,"sine",.09)); return; }
+    if (kind === "giftSong") { [659,784,880,784,1046].forEach((f,i)=>tone(f,i*.13,.26,"sine",.14)); return; }
+    if (kind === "giftGif") { [988,1318,988,1568].forEach((f,i)=>tone(f,i*.07,.16,"square",.06)); return; }
+    if (kind === "giftPop") { tone(740,0,.1,"triangle",.13); tone(1108,.07,.18,"triangle",.12); return; }
+    if (kind === "enter") { tone(880,0,.12,"sine",.07); tone(1175,.09,.16,"sine",.07); return; }
+    if (kind === "leave") { tone(784,0,.12,"sine",.05); tone(587,.09,.16,"sine",.05); return; }
+    return prevPlay(kind);
+  };
+
+  /* likes: heart tap + double-tap screen, milestones, broadcast */
+  function addLikes(n, mine){
+    const before = likes; likes += n; renderLikes();
+    [10,50,100,500,1000,5000,10000].forEach((m) => {
+      if (before < m && likes >= m) {
+        notice("❤️ " + fmtK(m) + " LIVE likes!", "like-notice");
+        addLiveComment("KwikTok", "❤️ " + fmtK(m) + " likes on this LIVE!");
+      }
+    });
+    if (mine) broadcast("live-like", { n });
+  }
+  $("#liveHeartBtn")?.addEventListener("click", () => {
+    addLikes(1, true); floatHeart(); floatHeart();
+    likeChip && likeChip.classList.remove("like-pop"); void (likeChip && likeChip.offsetWidth);
+    likeChip && likeChip.classList.add("like-pop");
+  });
+  let lastTap = 0;
+  $("#liveRoomView")?.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button,input,form,.tray,.drawer,.live-top,.live-bottom")) return;
+    const now = Date.now();
+    if (now - lastTap < 320) {
+      addLikes(1, true);
+      const h = document.createElement("span"); h.className = "tap-heart"; h.textContent = "❤️";
+      h.style.left = e.clientX + "px"; h.style.top = e.clientY + "px";
+      document.body.appendChild(h); setTimeout(() => h.remove(), 900);
+      floatHeart();
+    }
+    lastTap = now;
+  });
+
+  /* shares: notice + broadcast (count itself is the existing handler) */
+  $("#liveShareBtn")?.addEventListener("click", () => {
+    setTimeout(renderShares, 0);
+    notice("↗ LIVE shared · " + fmtK(shareCount) + " shares", "share-notice");
+    broadcast("live-share", {});
+  });
+
+  /* gifts: category sound + GIF animation + broadcast to the room */
+  const prevSend = sendGift;
+  sendGift = function(emoji, name, coins, cat){
+    const before = wallet.coins;
+    suppressGiftSound = true;
+    prevSend(emoji, name, coins, cat);
+    if (wallet.coins === before) { suppressGiftSound = false; return; } /* not sent */
+    playSound(coins >= 1000 ? "giftEpic" : cat === "Song" ? "giftSong"
+      : cat === "KwikTok GIF" ? "giftGif" : "giftPop");
+    if (cat === "KwikTok GIF") {
+      const stages = document.querySelectorAll(".gift-stage");
+      const stage = stages[stages.length - 1];
+      if (stage) stage.classList.add("gift-gif-stage");
+    }
+    broadcast("live-gift", { emoji, name, coins, cat, from: user ? user.name : "Guest" });
+  };
+
+  /* real presence: viewer count + enter/leave notices */
+  function startPresence(){
+    stopPresence();
+    renderViewers(1); /* you, until presence syncs */
+    if (!kwiktokSupabase || !authUser) return;
+    try {
+      channel = kwiktokSupabase.channel("kwiktok-live-" + authUser.id,
+        { config: { presence: { key: authUser.id } } });
+      channel
+        .on("presence", { event: "sync" }, () => {
+          renderViewers(Math.max(1, Object.keys(channel.presenceState()).length));
+        })
+        .on("presence", { event: "join" }, ({ newPresences }) => {
+          (newPresences || []).forEach((p) => {
+            const who = p.name || "Someone";
+            notice("👋 " + who + " entered the LIVE", "enter-notice");
+            addLiveComment("KwikTok", who + " entered the LIVE 👋");
+            if (!p.host) playSound("enter");
+          });
+        })
+        .on("presence", { event: "leave" }, ({ leftPresences }) => {
+          (leftPresences || []).forEach((p) => {
+            const who = p.name || "Someone";
+            notice("👋 " + who + " left the LIVE", "leave-notice");
+            addLiveComment("KwikTok", who + " left the LIVE");
+            playSound("leave");
+          });
+        })
+        .on("broadcast", { event: "live-like" }, ({ payload }) => {
+          addLikes(Math.max(1, payload?.n || 1), false); floatHeart();
+        })
+        .on("broadcast", { event: "live-share" }, () => {
+          shareCount++; renderShares();
+          notice("↗ Someone shared the LIVE · " + fmtK(shareCount) + " shares", "share-notice");
+        })
+        .on("broadcast", { event: "live-gift" }, ({ payload }) => {
+          if (!payload) return;
+          playSound(payload.coins >= 1000 ? "giftEpic" : payload.cat === "Song" ? "giftSong"
+            : payload.cat === "KwikTok GIF" ? "giftGif" : "giftPop");
+          addLiveComment(payload.from || "Guest",
+            "sent " + payload.emoji + " " + payload.name + " · " + payload.coins + " coins 🎁");
+          const fx = $("#giftFx"); if (!fx) return;
+          const stage = document.createElement("div");
+          stage.className = "gift-stage" + (payload.coins >= 1000 ? " gift-big gift-epic" : payload.coins >= 299 ? " gift-big" : "")
+            + (payload.cat === "KwikTok GIF" ? " gift-gif-stage" : "");
+          stage.innerHTML = '<div class="gift-rays"></div><div class="gift-hero"></div>' +
+            '<div class="gift-banner2"><span class="gift-sender"></span> sent ' + payload.emoji + " " +
+            '<span class="gift-gname"></span><br><small>🪙 ' + Number(payload.coins).toLocaleString() + "</small></div>";
+          stage.querySelector(".gift-hero").textContent = payload.emoji;
+          stage.querySelector(".gift-sender").textContent = payload.from || "Guest";
+          stage.querySelector(".gift-gname").textContent = payload.name;
+          fx.appendChild(stage);
+          setTimeout(() => stage.remove(), payload.coins >= 1000 ? 5200 : 3600);
+        })
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            try { await channel.track({ name: user ? user.name : "Host", host: true, at: Date.now() }); } catch {}
+          }
+        });
+    } catch { channel = null; }
+  }
+  function stopPresence(){
+    if (channel && kwiktokSupabase) { try { kwiktokSupabase.removeChannel(channel); } catch {} }
+    channel = null;
+  }
+
+  const prevStart90 = startGuestDemo, prevStop90 = stopGuestDemo;
+  startGuestDemo = function(){
+    likes = 0; peakViewers = 0; renderLikes(); renderShares();
+    prevStart90();
+    startPresence();
+    notice("🔴 You entered the LIVE — share it so people can join", "enter-notice");
+  };
+  stopGuestDemo = function(){
+    const summary = "LIVE ended · ❤️ " + fmtK(likes) + " likes · 👁 peak " +
+      fmtK(Math.max(peakViewers, viewers || 0)) + " viewers · ↗ " + fmtK(shareCount) + " shares";
+    stopPresence();
+    prevStop90();
+    if (likes || shareCount || peakViewers > 1) setTimeout(() => toast(summary), 700);
+  };
+
+  console.info("KwikTok v90 — LIVE likes chip + heart/double-tap likes with milestones, real presence viewer count, shares count, enter/leave notices, gift sounds by category/tier, KwikTok GIF gift category (8 animated GIF gifts, 46 total), likes/shares/gifts broadcast to the room.");
+})();

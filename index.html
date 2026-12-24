@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=88">
 <link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=88">
 <link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=88">
-<link rel="stylesheet" href="styles.css?v=90">
+<link rel="stylesheet" href="styles.css?v=91">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=88" alt=""></div>
@@ -471,18 +471,26 @@
   <p class="muted" id="walletPreviewNote">Your coin balance is below. Coins are credited only after a real PayPal payment is verified — no fake coins, no fake charges.</p>
   <div class="wallet-cards">
     <div class="wallet-card"><span>🪙 Coins</span><strong id="walletCoins">0</strong><small>Buy coins to send gifts</small></div>
-    <div class="wallet-card"><span>💎 Diamonds</span><strong id="walletDiamonds">0</strong><small>Your 70% receiver share of LIVE gifts</small></div>
+    <div class="wallet-card"><span>💎 Diamonds</span><strong id="walletDiamonds">0</strong><small>From LIVE gifts you receive</small></div>
     <div class="wallet-card"><span>💵 Earnings</span><strong id="walletEarnings">$0.00</strong><small>100 diamonds = $1.00</small></div>
   </div>
-  <h3>🎁 LIVE gift split</h3>
-  <div id="giftSplitBox" class="gift-split-box">
-    <p><strong>Receiver gets 70%</strong> · <strong>KwikTok system gets 30%</strong></p>
-    <p class="muted small">Example: a 100-coin gift = 70 to the LIVE receiver, 30 to KwikTok.
-      Diamonds credited to the receiver are that 70% share, applied in the
+  <h3>🎁 LIVE gifts</h3>
+  <div class="gift-split-box">
+    <p class="muted small">Buy coins, then send gifts on LIVE — flowers, lion, private jet,
+      Universe and more. Diamonds from gifts you receive are credited in the
       backend ledger — no fake money, no fake coins.</p>
   </div>
-  <h3>🪙 Buy coins</h3><p class="muted" id="coinPackNote">Choose a coin package. Pay securely with PayPal — KwikTok never sees your PayPal password or card.</p>
+  <h3>🪙 Buy coins</h3><p class="muted" id="coinPackNote">Choose a coin package. Pay with PayPal, credit/debit card, Apple Pay or Venmo on the provider secure page — KwikTok never sees your password or card.</p>
   <div class="coin-packs" id="coinPacks"></div>
+  <h3>💳 Payment methods</h3>
+  <div class="pay-methods">
+    <div class="pay-method"><span>💳 PayPal</span><span class="muted">Secure checkout</span></div>
+    <div class="pay-method"><span>💳 Credit / debit card</span><span class="muted">Via PayPal secure page</span></div>
+    <div class="pay-method"><span>🍎 Apple Pay</span><span class="muted">On supported devices</span></div>
+    <div class="pay-method"><span>🅥 Venmo</span><span class="muted">On supported devices</span></div>
+    <div class="pay-method"><span>💵 Cash App</span><span class="muted">Not connected yet</span></div>
+  </div>
+  <p class="muted small" id="payMethodsNote">Payment opens on the provider's secure page once KwikTok's PayPal setup is finished. Cash App needs its own provider connection.</p>
   <h3>Withdraw money</h3>
   <div id="payoutGate">
     <p class="muted small">Before you can earn out / withdraw money, all three must be ready:</p>
@@ -625,7 +633,6 @@
     <li data-keywords="monetization earnings money"><button class="set-row" id="monetizationBtn" type="button">💰 Monetization &amp; earnings <span class="chev">›</span></button></li>
     <li data-keywords="payouts withdraw paypal bank fee"><button class="set-row" id="payoutsBtn" type="button">🏦 Payouts · min $10 · fee $0.99–$2.00 <span class="chev">›</span></button></li>
     <li data-keywords="paypal connect wallet payout"><button class="set-row" id="walletConnectPaypalBtn" type="button">💳 Connect PayPal <span class="muted">Not connected</span> <span class="chev">›</span></button></li>
-    <li data-keywords="gift split receiver 70 system 30 live"><span>🎁 LIVE gift split</span><span class="muted">Receiver 70% · KwikTok 30%</span></li>
   </ul>
 
   <h3 class="settings-head">🎬 Creator</h3>
@@ -676,7 +683,7 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v90 · Dah-Master Studios</span></li>
+    <li><span>Version</span><span class="muted">KwikTok v91 · Dah-Master Studios</span></li>
     <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=88" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
@@ -972,6 +979,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=88"></script>
-<script src="app.js?v=90"></script>
+<script src="app.js?v=91"></script>
 </body>
 </html>

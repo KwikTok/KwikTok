@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v90")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v90", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v91")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v91", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=90", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=91", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2170,6 +2170,56 @@ const GIFTS = [
   ["👑","Crown GIF",199,"KwikTok GIF"],["🦁","Lion GIF",499,"KwikTok GIF"],
   ["🚀","Rocket GIF",999,"KwikTok GIF"],["🌌","Galaxy GIF",2999,"KwikTok GIF"]
 ];
+/* v91 photoreal gift photos (real photos, emoji fallback if a photo fails) */
+const GIFT_IMAGES = {
+ "Diamond": "https://mdabulhassan.com/wp-content/uploads/2023/09/gems00042-Edit.jpg",
+ "Crown": "https://d3e4s07haqhh9y.cloudfront.net/optimized/3X/a/b/abf968f72f3904c69d45352d3ad1072ec7a3ea62_2_462x375.jpeg",
+ "Rocket": "https://ar.reportedby.org/reportedby-images/ar/ars-technica/the-worlds-busiest-spaceport-is-about-to-get-a.jpg",
+ "Eagle": "https://cff2.earth.com/uploads/2024/06/13064042/Soaring-birds.jpg",
+ "Galaxy": "https://www.exampleslab.com/wp-content/uploads/2021/12/galaxia-via-lactea-min-e1475534957600.jpg",
+ "Castle": "https://cdn.travelconline.com/images/fit-in/2000x0/filters:quality(75):strip_metadata():format(webp)/https%3A%2F%2Fvpttours.com%2Fthemes%2Fvpt%2Fuploads%2Fciudades%2F823.05.jpg",
+ "Mercedes-Benz": "https://img.goodfon.com/wallpaper/nbig/e/11/mercedes-amg-e-63-s-4matic-mercedes-amg-e-63-s-4matic-merced.jpg",
+ "Yacht": "https://www.zavadskis.lv/images/exterior/exterior-zavadskis-029.webp",
+ "Private Island": "https://venturesailholidays.com/wp-content/uploads/Necker-Island-aerial-British-Virgin-Islands-Caribbean-BVI.jpg",
+ "Lion": "https://www.mahoneysart.com.au/wp-content/uploads/2024/05/portrait-of-a-young-male-lion-linda-d-lester.jpg",
+ "Tiger": "https://www.nfi.edu/wp-content/uploads/2022/07/MicrosoftTeams-image-24.png",
+ "Crocodile": "https://www.airpano.ru/photogallery/images_1550/344_704894.jpg",
+ "Lamborghini": "https://syncauto-02.s3.ca-central-1.amazonaws.com/prod/97/vehicle_images/150180/62ed95d3c240bb373f8ba132f360e7fd4daf0266/lamborghini-huracan-2015.jpg",
+ "Private Jet": "https://uploads-ssl.webflow.com/6309d115c3027329d7910e8e/6309d90bf962e2a6b4a6ee1f_G4%20N50LK%2027.JPG",
+ "Universe": "https://wallpapers.com/images/hd/cosmic-2500-x-2500-z50hnce6iupa0t68.jpg",
+ "Rose": "https://www.mystore.in/s/62ea2c599d1398fa16dbae0a/6548d44a09d116797a5187fe/rose-gbb80b9f81_1920-800x800.jpg",
+ "Heart": "https://synchchaos.com/wp-content/uploads/2024/05/heart-14641748271ns-768x512.jpg",
+ "Balloon": "https://static.vecteezy.com/system/resources/previews/069/359/951/non_2x/colorful-balloons-floating-in-a-blue-sky-celebration-free-photo.jpg",
+ "Flowers": "https://cdn-thumbs.ohmyprints.net/1/19b2ac744034887bf3eb83feec486a74/817x600/dynamic-size/fit/9fb3d9099c43b6d45a601b2d24619127adb9219fc693b6f5f430e7fbc2f25175.jpg",
+ "Star": "https://myspacemuseum.com/wp-content/uploads/2024/01/Types-of-Astrophotography.jpg",
+ "Cat": "https://academy-cdn.wedio.com/2021/11/black-and-white-portrait-photography-of-cat.jpg",
+ "Teddy Bear": "https://images.squarespace-cdn.com/content/v1/641c1ac184585e2849a5ec81/27bb4127-e4ec-443b-8c47-d1f28c63d52c/IMG_9932.JPG",
+ "Birthday Cake": "https://katherynmoranphotography.com/wp-content/uploads/2023/12/seattle-food-photographer-katy-moran-happy-food-angel-food-cake-birthday-18-1345x2017.jpg",
+ "Fireworks": "https://theimageflow.com/wp-content/gallery/tif-blog-1/blog-fireworks-2526105.jpg",
+ "Party": "https://i.pinimg.com/originals/fa/30/6e/fa306e1c83f032d40d330fe15ea3b565.jpg",
+ "Mystic": "https://expertphotography.com/cdn-cgi/image/format=auto,quality=85,width=700,fit=scale-down/https://r2cdn.expertphotography.com/2022/04/Types-of-Photography-Crystal-Ball-Brad-West.jpg",
+ "Dragon": "https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:zguqupovvwdthjpiu6rehe72/bafkreiaqybhl4ljzxkxsxip6jtpifh2ujyfxmsxmhccr3l5uvnijmlah7q",
+ "Music Note": "https://i.pinimg.com/originals/cf/fb/c1/cffbc1f2241efbc718b5a4eff39cf1b0.jpg",
+ "Microphone": "https://cdn.wallpapersafari.com/48/84/WjeADo.jpg",
+ "Headphones": "https://espadas.ar/wp-content/uploads/2025/08/5bdc60da9d116dde13dfb178f581c38f6cec69f0-scaled-1.jpg",
+ "Drum": "https://hibikix.com/images/drum-kit.webp",
+ "Guitar": "https://images.fineartamerica.com/images/artworkimages/medium/1/1-telecaster-in-black-and-white-matt-hammerstein.jpg",
+ "Piano": "https://beat.com.au/wp-content/uploads/2019/05/pianopictures.jpg",
+ "Saxophone": "https://crackediceevents.com/wp-content/uploads/2023/03/Photo-of-saxophone-Street-Filter-Featured-Image-1200-x-900.jpg",
+ "Trumpet": "https://www.rslawards.com/wp-content/uploads/2023/09/RS-Instruments-Trumpet-686x1024.jpg",
+ "Platinum Record": "https://static.showit.co/800/zdUIFWg9qkJcCxigujA4Pg/shared/black-vinyl-record-cut-out-meg-pearson-photography.png",
+ "Golden Trophy": "https://storage.googleapis.com/mmstudio-images/gallery/tes7zEeU3kSXM6bx7Ahf7H2vkdg1/1756724279356.png",
+ "Symphony": "https://keeprunning.pl/wp-content/uploads/2025/05/image.jpg",
+ "Spin K GIF": "https://gropicture-1323946364.cos.na-siliconvalley.myqcloud.com/wp-content/uploads/2024/06/gropicture-K-letter-orange-LED-neon-light-text-word.webp",
+ "Dance GIF": "https://images-pw.pixieset.com/elementfield/7068206/dancer-7e35c3a6.jpg",
+ "Laugh GIF": "https://assets.lummi.ai/assets/QmWdpp93eSf9FXYPa1ofGoWHf5wwTHLvYUvb5PAKJmjP2u",
+ "Fire GIF": "https://images.fineartamerica.com/images/artworkimages/mediumlarge/2/flames-of-fire-paul-taylor.jpg",
+ "Crown GIF": "https://d3e4s07haqhh9y.cloudfront.net/optimized/3X/a/b/abf968f72f3904c69d45352d3ad1072ec7a3ea62_2_462x375.jpeg",
+ "Lion GIF": "https://www.mahoneysart.com.au/wp-content/uploads/2024/05/portrait-of-a-young-male-lion-linda-d-lester.jpg",
+ "Rocket GIF": "https://ar.reportedby.org/reportedby-images/ar/ars-technica/the-worlds-busiest-spaceport-is-about-to-get-a.jpg",
+ "Galaxy GIF": "https://www.exampleslab.com/wp-content/uploads/2021/12/galaxia-via-lactea-min-e1475534957600.jpg"
+};
+window.kwiktokGiftImage = (name) => GIFT_IMAGES[name] || "";
 $("#goLiveBtn").addEventListener("click", () => { showView("liveSetup"); startCamera($("#liveSetupPreview")); });
 $("#liveCover").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -2223,7 +2273,7 @@ $("#liveCommentForm").addEventListener("submit", (e) => {
 $("#giftBtn").addEventListener("click", () => {
   const tray = $("#giftTray"); tray.innerHTML = "";
   const splitNote = document.createElement("div"); splitNote.className = "gift-split-note";
-  splitNote.textContent = "🎁 LIVE gift split: receiver 70% · KwikTok system 30%";
+  splitNote.textContent = "🎁 Tap a gift to send it";
   tray.appendChild(splitNote);
   GIFTS.forEach(([emoji, name, coins]) => {
     const b = document.createElement("button"); b.className = "gift-item";
@@ -3712,7 +3762,7 @@ pushNotification = function(icon, text, kind = "system") {
 
 /* Wallet freeze: preview balance is never spendable; gifts need backend ledger */
 sendGift = function(emoji, name, coins) {
-  toast("🎁 Gifts open with the payment + LIVE backend — receiver 70%, KwikTok system 30%. No fake coins are spent.");
+  toast("🎁 Gifts open with the payment + LIVE backend. No fake coins are spent.");
   addLiveComment("KwikTok", "Gift " + emoji + " " + name + " needs real coins — purchases open with the payment provider.");
 };
 const renderWalletBase = renderWallet;
@@ -7057,7 +7107,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
   $("#liveModeCamera")?.addEventListener("click", () => { showView("create"); startCamera(); });
   $("#liveModeCreate")?.addEventListener("click", () => { showView("create"); startCamera(); setTimeout(() => $("#camModeCreate")?.click(), 80); });
   const rewards = () => openPanel("Scaled LIVE Rewards", (p) => {
-    note(p, "LIVE gifts split: receiver 70% · KwikTok 30%. Minimum withdraw $10, fee $0.99–$2.00. Real payouts open when the payment provider connects — no fake money.");
+    note(p, "Minimum withdraw $10, fee $0.99–$2.00. Real payouts open when the payment provider connects — no fake money.");
     action(p, "Open Wallet", () => { panel().hidden = true; showView("wallet"); }, true);
   });
   $("#liveRewardsBtn")?.addEventListener("click", rewards);
@@ -7243,7 +7293,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
         if (!PEOPLE.length && typeof loadPeople === "function") loadPeople().then(renderAll).catch(() => {});
       }));
       heading("Money");
-      toggle("🎁", "LIVE gifts", "Activate gifts · you keep 70%", "liveGiftsOn", true, (on) => {
+      toggle("🎁", "LIVE gifts", "Activate gifts on your LIVE", "liveGiftsOn", true, (on) => {
         if (on) toast("🎁 LIVE gifts active — real money opens with the payment provider.");
       });
       row("🧑‍🤝‍🧑", "Guardian", store.get("liveGuardian","") || "Add a guardian for your LIVE", () => sub("Guardian", (p2) => {
@@ -7336,7 +7386,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
     note(p, "Promote needs a real payment provider before it can run — nothing is charged and no fake promotion is sold.");
   }));
   $("#liveGoalBtn")?.addEventListener("click", () => openPanel("LIVE goal", (p) => {
-    note(p, "Set a gift goal for this LIVE. You keep 70% of every gift.");
+    note(p, "Set a gift goal for this LIVE.");
     const el = input(p, "liveGoalText", "Goal — e.g. 500 coins for a new song", store.get("liveGoal",""));
     action(p, "Save LIVE goal", () => {
       store.set("liveGoal", el.value.trim()); panel().hidden = true;
@@ -8518,7 +8568,7 @@ console.info("KwikTok v75 — Off/no-effect circle first in carousel + panel ⊘
   const cfg = window.KWIKTOK_OAUTH || {};
   const redirect = location.origin + location.pathname;
   const PROVIDERS = {
-    paypal: { icon:"💳", name:"PayPal", use:"Wallet payouts — receive your gift/withdraw money (70% receiver share) to PayPal.",
+    paypal: { icon:"💳", name:"PayPal", use:"Wallet payouts — receive your gift/withdraw money to PayPal.",
       id: cfg.paypalClientId, idName:"PayPal Client ID",
       dev:"https://developer.paypal.com/dashboard/applications",
       url: () => "https://www.paypal.com/connect?flowEntry=static&client_id=" + encodeURIComponent(cfg.paypalClientId) +
@@ -8627,7 +8677,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
       sdkPromise = new Promise((resolve, reject) => {
         const s = document.createElement("script");
         s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(clientId()) +
-                "&currency=USD&intent=capture";
+                "&currency=USD&intent=capture&enable-funding=venmo,card,applepay&disable-funding=paylater,credit";
         s.onload = () => (window.paypal && window.paypal.Buttons) ? resolve(window.paypal) : reject(new Error("sdk"));
         s.onerror = () => { sdkPromise = null; reject(new Error("sdk-load")); };
         document.head.appendChild(s);
@@ -8648,11 +8698,18 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
         '<div class="row"><span>Your balance now</span><span>🪙 ' + fmt(wallet.coins) + '</span></div>' +
         '<div class="row total"><span>Total</span><span>$' + pkg.price + ' USD</span></div>' +
       '</div>' +
-      '<p class="muted small">🎁 LIVE gifts: receiver gets 70%, KwikTok system gets 30%. ' +
-      'Coins are credited to your wallet after your PayPal payment is verified — never fake coins.</p>' +
+      '<p class="muted small">Coins are credited to your wallet after your payment is verified — never fake coins. ' +
+      'Card details go only on the provider\'s secure page, never in KwikTok.</p>' +
+      '<div class="pay-methods">' +
+        '<div class="pay-method"><span>💳 PayPal</span><span class="muted">' + (ready ? "Secure checkout" : "Setup needed") + '</span></div>' +
+        '<div class="pay-method"><span>💳 Credit / debit card</span><span class="muted">' + (ready ? "Via PayPal secure page" : "Setup needed") + '</span></div>' +
+        '<div class="pay-method"><span>🍎 Apple Pay</span><span class="muted">' + (ready ? "On supported devices" : "Setup needed") + '</span></div>' +
+        '<div class="pay-method"><span>🅥 Venmo</span><span class="muted">' + (ready ? "On supported devices" : "Setup needed") + '</span></div>' +
+        '<div class="pay-method"><span>💵 Cash App</span><span class="muted">Not connected yet</span></div>' +
+      '</div>' +
       (ready
         ? '<div id="paypalButtons"></div>' +
-          '<p class="muted small" id="buyStatus">Pay on PayPal\'s own secure checkout. KwikTok never sees your PayPal password or card.</p>'
+          '<p class="muted small" id="buyStatus">Pay with PayPal, credit/debit card, Apple Pay or Venmo on PayPal\'s own secure checkout. KwikTok never sees your password or card.</p>'
         : '<p class="muted small">⚠️ PayPal setup needed: KwikTok still needs its own public PayPal Client ID ' +
           'from the PayPal developer account before coin purchases can open for real. ' +
           'Nothing is charged today and no coins are added — no fake checkout.</p>' +
@@ -8661,12 +8718,18 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
       '<button type="button" class="chip connect-cancel">Cancel</button>';
     card.querySelector(".connect-x").addEventListener("click", closeSheet);
     card.querySelector(".connect-cancel").addEventListener("click", closeSheet);
+    const cashBtn = document.createElement("button");
+    cashBtn.type = "button"; cashBtn.className = "chip connect-cancel";
+    cashBtn.textContent = "💵 Cash App — not connected yet";
+    cashBtn.addEventListener("click", () => toast("💵 Cash App needs its own provider connection — not connected yet. Use PayPal, card, Apple Pay or Venmo."));
+    card.appendChild(cashBtn);
     sheet.hidden = false;
     if (!ready) return;
     const status = card.querySelector("#buyStatus");
     loadPayPalSdk().then((paypal) => {
       if (sheet.hidden) return;
-      paypal.Buttons({
+      const makeButtons = (fundingSource) => paypal.Buttons({
+        fundingSource,
         style: { layout: "vertical", shape: "pill", label: "paypal" },
         createOrder: (data, actions) => actions.order.create({
           purchase_units: [{
@@ -8695,8 +8758,19 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
           }
         },
         onCancel: () => { status.textContent = "Checkout cancelled — nothing was charged, no coins added."; },
-        onError: () => { status.textContent = "⚠️ PayPal checkout error — nothing was charged by KwikTok. Try again."; }
-      }).render(card.querySelector("#paypalButtons"));
+        onError: () => { status.textContent = "⚠️ Checkout error — nothing was charged by KwikTok. Try again."; }
+      });
+      const holder = card.querySelector("#paypalButtons");
+      [paypal.FUNDING.PAYPAL, paypal.FUNDING.CARD, paypal.FUNDING.APPLEPAY, paypal.FUNDING.VENMO]
+        .filter(Boolean).forEach((src) => {
+          try {
+            const btns = makeButtons(src);
+            if (btns.isEligible()) {
+              const slot = document.createElement("div"); slot.className = "pay-btn-slot";
+              holder.appendChild(slot); btns.render(slot);
+            }
+          } catch {}
+        });
     }).catch(() => {
       status.textContent = "⚠️ Could not load PayPal checkout (check your connection). Nothing was charged.";
     });
@@ -8714,7 +8788,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
       : "Your coin balance is above. Coin purchases open once KwikTok's PayPal Client ID is set — tap a package to see the setup step. No fake coins, no fake charges.";
     const packNote = $("#coinPackNote");
     if (packNote) packNote.textContent = clientId()
-      ? "Choose a coin package. Pay securely with PayPal — KwikTok never sees your PayPal password or card."
+      ? "Choose a coin package. Pay with PayPal, credit/debit card, Apple Pay or Venmo on the provider secure page — KwikTok never sees your password or card."
       : "Choose a coin package. PayPal checkout opens once KwikTok's PayPal setup is finished — tap a package for the honest status.";
     const packs = $("#coinPacks"); if (!packs) return;
     packs.innerHTML = "";
@@ -8741,7 +8815,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
       '<span class="gift-balance">🪙 ' + fmt(wallet.coins) + '</span>';
     tray.appendChild(head);
     const splitNote = document.createElement("div"); splitNote.className = "gift-split-note";
-    splitNote.textContent = "LIVE gift split: receiver 70% · KwikTok system 30%";
+    splitNote.textContent = "Tap a gift to send it · bigger gift, bigger animation";
     tray.appendChild(splitNote);
     /* v89 gift box: All / Exclusive / Interactive / Song tabs, priced grid */
     const giftCats = ["All", "Exclusive", "Interactive", "Song", "KwikTok GIF"];
@@ -8764,16 +8838,21 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
       GIFTS.filter((g) => giftCat === "All" || g[3] === giftCat)
         .slice().sort((a, b) => a[2] - b[2])
         .forEach(([emoji, name, coins, cat, value]) => {
-          const trim = (n) => (Math.round(n * 10) / 10).toLocaleString();
-          const recv = coins * 0.70, sys = coins * 0.30;
           const b = document.createElement("button"); b.type = "button";
           b.className = "gift-item" + (cat === "KwikTok GIF" ? " gift-gif-item" : "") + (coins >= 1000 ? " gift-premium" : "") + (wallet.coins < coins ? " gift-locked" : "");
           b.title = name + " — " + fmt(coins) + " coins" + (value ? " · ≈ $" + value + " value" : "") + " · " + cat;
-          b.innerHTML = '<span class="gift-emoji">' + emoji + '</span><span class="gift-name">' + name + '</span>' +
+          const photo = window.kwiktokGiftImage ? window.kwiktokGiftImage(name) : "";
+          b.innerHTML = (photo ? '<img class="gift-photo" alt="" loading="lazy" src="' + photo + '">'
+                                : '<span class="gift-emoji">' + emoji + '</span>') +
+            '<span class="gift-name">' + name + '</span>' +
             '<small>🪙 ' + fmt(coins) + '</small>' +
             (value ? '<span class="gift-value">≈ $' + value.toLocaleString() + ' value</span>' : '') +
-            '<span class="gift-recv">receiver ' + trim(recv) + ' · system ' + trim(sys) + '</span>' +
             (giftCat === "All" ? '<span class="gift-cat">' + cat + '</span>' : '');
+          const imgEl = b.querySelector(".gift-photo");
+          if (imgEl) imgEl.addEventListener("error", () => {
+            const s = document.createElement("span"); s.className = "gift-emoji"; s.textContent = emoji;
+            imgEl.replaceWith(s);
+          });
           b.addEventListener("click", () => requireSignIn(() => {
             if (wallet.coins < coins) {
               const pkg = PACKAGES.find((p) => p.coins >= coins - wallet.coins) || PACKAGES[PACKAGES.length - 1];
@@ -9230,10 +9309,16 @@ console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song t
     if (wallet.coins === before) { suppressGiftSound = false; return; } /* not sent */
     playSound(coins >= 1000 ? "giftEpic" : cat === "Song" ? "giftSong"
       : cat === "KwikTok GIF" ? "giftGif" : "giftPop");
-    if (cat === "KwikTok GIF") {
-      const stages = document.querySelectorAll(".gift-stage");
-      const stage = stages[stages.length - 1];
-      if (stage) stage.classList.add("gift-gif-stage");
+    const stages = document.querySelectorAll(".gift-stage");
+    const stage = stages[stages.length - 1];
+    if (stage && cat === "KwikTok GIF") stage.classList.add("gift-gif-stage");
+    const photo = window.kwiktokGiftImage ? window.kwiktokGiftImage(name) : "";
+    if (stage && photo) {
+      const hero = stage.querySelector(".gift-hero");
+      if (hero) { const im = document.createElement("img");
+        im.className = "gift-hero-photo"; im.alt = name; im.src = photo;
+        im.addEventListener("error", () => { hero.textContent = emoji; });
+        hero.textContent = ""; hero.appendChild(im); }
     }
     broadcast("live-gift", { emoji, name, coins, cat, from: user ? user.name : "Guest" });
   };
@@ -9286,7 +9371,13 @@ console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song t
           stage.innerHTML = '<div class="gift-rays"></div><div class="gift-hero"></div>' +
             '<div class="gift-banner2"><span class="gift-sender"></span> sent ' + payload.emoji + " " +
             '<span class="gift-gname"></span><br><small>🪙 ' + Number(payload.coins).toLocaleString() + "</small></div>";
-          stage.querySelector(".gift-hero").textContent = payload.emoji;
+          const heroEl = stage.querySelector(".gift-hero");
+          heroEl.textContent = payload.emoji;
+          const bPhoto = window.kwiktokGiftImage ? window.kwiktokGiftImage(payload.name) : "";
+          if (bPhoto) { const im = document.createElement("img");
+            im.className = "gift-hero-photo"; im.alt = payload.name; im.src = bPhoto;
+            im.addEventListener("error", () => { heroEl.textContent = payload.emoji; });
+            heroEl.textContent = ""; heroEl.appendChild(im); }
           stage.querySelector(".gift-sender").textContent = payload.from || "Guest";
           stage.querySelector(".gift-gname").textContent = payload.name;
           fx.appendChild(stage);
@@ -9321,3 +9412,5 @@ console.info("KwikTok v89 — gift box catalog: All/Exclusive/Interactive/Song t
 
   console.info("KwikTok v90 — LIVE likes chip + heart/double-tap likes with milestones, real presence viewer count, shares count, enter/leave notices, gift sounds by category/tier, KwikTok GIF gift category (8 animated GIF gifts, 46 total), likes/shares/gifts broadcast to the room.");
 })();
+
+console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift split hidden from all user-facing UI (internal only), buy coins with PayPal / credit-debit card / Apple Pay / Venmo on PayPal secure checkout, Cash App honestly not connected yet.");

@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v83")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v83", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v84")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v84", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=83", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=84", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -905,8 +905,16 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
    pimples and oil shine in preview AND in the recorded file. It does not
    perfectly erase skin marks. */
 let camStream = null, facing = "user", flashOn = false, timerSecs = 0;
-let speed = 1, currentFilter = "none", beauty = 0;
-let smoothLevel = 0; // v76: camera opens clean, no effect/Smooth until user chooses
+let speed = 1, currentFilter = "none";
+/* v84: Smooth/Beauty are USER controls only. Effects must NEVER change them.
+   One-time reset: v83 and earlier auto-set Smooth when an effect was tapped,
+   so clear that stored value once; after that only the user's own choice
+   persists (default off). */
+let beauty = Math.min(100, Math.max(0, Number(store.get("beautyLevel", 0)) || 0));
+let smoothLevel = (() => {
+  if (!store.get("smoothUserV84", false)) { store.set("smoothUserV84", true); store.set("smoothLevel", 0); return 0; }
+  return Math.min(3, Math.max(0, Number(store.get("smoothLevel", 0)) || 0));
+})();
 let recorder = null, recordedChunks = [], recordedBlob = null, recordTick = null;
 let activeVideo = null, activeCanvas = null, processedStream = null, rafId = null, lastFrameAt = 0;
 let bgState = { name: "No bg", css: "", stops: null, image: null };
@@ -951,16 +959,16 @@ function drawCover(ctx, img, dx, dy, dw, dh, filter) {
 /* v83 beauty realism: the 10 beauty effects are professional color grades +
    feathered face smoothing + soft glow. NO drawn lips/brows/blush/shapes. */
 const BEAUTY_GRADES = {
-  "Beauty \u2661":  { b:1.06, c:1.03, s:1.18, hue:-3, tint:"#ffd9e8", tintA:.34, glow:.34, smooth:.85 },
-  "Blue Gloss":   { b:1.05, c:1.04, s:1.12, hue: 6, tint:"#cfe4ff", tintA:.38, glow:.30, smooth:.80 },
-  "Pretty":       { b:1.07, c:0.99, s:1.16, hue:-4, tint:"#ffd3e2", tintA:.40, glow:.38, smooth:.88 },
-  "Dramatic":     { b:1.02, c:1.12, s:1.22, hue:-2, tint:"#e8d5ff", tintA:.26, glow:.20, smooth:.58 },
-  "Cutest":       { b:1.08, c:0.97, s:1.20, hue:-6, tint:"#ffe0ec", tintA:.44, glow:.42, smooth:.90 },
-  "Soft Aura":    { b:1.10, c:0.94, s:1.02, hue: 0, tint:"#fff1f6", tintA:.50, glow:.55, smooth:.95 },
+  "Beauty \u2661":  { b:1.06, c:1.03, s:1.18, hue:-3, tint:"#ffd9e8", tintA:.34, glow:.34 },
+  "Blue Gloss":   { b:1.05, c:1.04, s:1.12, hue: 6, tint:"#cfe4ff", tintA:.38, glow:.30 },
+  "Pretty":       { b:1.07, c:0.99, s:1.16, hue:-4, tint:"#ffd3e2", tintA:.40, glow:.38 },
+  "Dramatic":     { b:1.02, c:1.12, s:1.22, hue:-2, tint:"#e8d5ff", tintA:.26, glow:.20 },
+  "Cutest":       { b:1.08, c:0.97, s:1.20, hue:-6, tint:"#ffe0ec", tintA:.44, glow:.42 },
+  "Soft Aura":    { b:1.10, c:0.94, s:1.02, hue: 0, tint:"#fff1f6", tintA:.50, glow:.55 },
   "Beauty Boost": { b:1.09, c:1.02, s:1.24, hue:-3, tint:"#ffe9d6", tintA:.42, glow:.50, smooth:1.0 },
-  "Soft Drop":    { b:1.07, c:0.98, s:1.08, hue: 3, tint:"#dff3ff", tintA:.42, glow:.48, smooth:.92 },
-  "Soft Lyrics":  { b:1.05, c:1.00, s:1.15, hue:-5, tint:"#f3dcff", tintA:.38, glow:.34, smooth:.84 },
-  "Star Gloss":   { b:1.08, c:1.04, s:1.20, hue:-2, tint:"#fff0c9", tintA:.45, glow:.52, smooth:.88 }
+  "Soft Drop":    { b:1.07, c:0.98, s:1.08, hue: 3, tint:"#dff3ff", tintA:.42, glow:.48 },
+  "Soft Lyrics":  { b:1.05, c:1.00, s:1.15, hue:-5, tint:"#f3dcff", tintA:.38, glow:.34 },
+  "Star Gloss":   { b:1.08, c:1.04, s:1.20, hue:-2, tint:"#fff0c9", tintA:.45, glow:.52 }
 };
 function beautyGrade() { return (typeof arEffect !== "undefined" && arEffect && BEAUTY_GRADES[arEffect.name]) || null; }
 function lookFilter() {
@@ -1073,20 +1081,20 @@ function beautyGlowPass(ctx, w, h, region) {
 function smoothPass(ctx, video, w, h, region) {
   const level = smoothLevel, grade = beautyGrade();
   if (!level) { beautyGlowPass(ctx, w, h, region); return; }
-  const alpha = Math.min(0.92, [0, 0.55, 0.78, 0.92][level] * (grade ? grade.smooth : 1));
-  const bright = [1, 1.04, 1.08, 1.12][level], sat = [1, 1.06, 1.12, 1.18][level];
-  // Strong blur via downscale/upscale (cheap on phones, kills spot/pimple detail)
-  const div = [1, 4, 6, 9][level]; // v83 gentler: keep real skin texture
+  const alpha = [0, 0.28, 0.42, 0.55][level]; // v84: user level only, effects never scale it; gentle, no blur look
+  const bright = [1, 1.02, 1.04, 1.06][level], sat = [1, 1.03, 1.06, 1.09][level];
+  // v84: mild downscale/upscale only when the USER turned Smooth on — no blur filter
+  const div = [1, 2, 3, 4][level];
   blurCanvas.width = Math.max(48, Math.round(w / div)); blurCanvas.height = Math.max(48, Math.round(h / div));
   const bctx = blurCanvas.getContext("2d");
   drawCover(bctx, video, 0, 0, blurCanvas.width, blurCanvas.height, lookFilter());
   smoothCanvas.width = w; smoothCanvas.height = h;
   const sctx = smoothCanvas.getContext("2d");
   sctx.save(); sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = "high";
-  sctx.filter = `blur(${level * 2}px) brightness(${bright}) contrast(${1 - level * 0.035}) saturate(${sat})`;
+  sctx.filter = `brightness(${bright}) contrast(${1 - level * 0.015}) saturate(${sat})`; // v84: no blur()
   sctx.drawImage(blurCanvas, 0, 0, w, h); sctx.restore();
   // Soft glow lift (oil-shine / dark-spot softening)
-  sctx.save(); sctx.globalCompositeOperation = "soft-light"; sctx.globalAlpha = 0.35 + level * 0.12;
+  sctx.save(); sctx.globalCompositeOperation = "soft-light"; sctx.globalAlpha = 0.18 + level * 0.06;
   sctx.drawImage(blurCanvas, 0, 0, w, h); sctx.restore();
   if (grade) { // even tone: grade tint only inside the feathered face mask
     sctx.save(); sctx.globalCompositeOperation = "soft-light";
@@ -1106,12 +1114,12 @@ function smoothPass(ctx, video, w, h, region) {
     g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.72, "rgba(0,0,0,0.96)"); g.addColorStop(1, "rgba(0,0,0,0)");
     mctx.fillStyle = g; mctx.beginPath(); mctx.arc(0, 0, rx, 0, Math.PI * 2); mctx.fill(); mctx.restore();
   } else {
-    // No face found: strong full-frame smoothing, feathered at edges
+    // No face found: gentle full-frame smoothing, feathered at edges
     const g = mctx.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.18, w / 2, h * 0.5, Math.max(w, h) * 0.72);
     g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,0.9)"); g.addColorStop(1, "rgba(0,0,0,0.35)");
     mctx.fillStyle = g; mctx.fillRect(0, 0, w, h);
   }
-  ctx.save(); ctx.globalAlpha = fresh ? alpha : alpha * 0.82; ctx.drawImage(maskCanvas, 0, 0); ctx.restore();
+  ctx.save(); ctx.globalAlpha = fresh ? alpha : alpha * 0.5; ctx.drawImage(maskCanvas, 0, 0); ctx.restore();
   // Restore eyes/brows/lips detail so the face stays natural, not plastic.
   // v83: landmark-precise feathered ellipses when FaceMesh is tracking.
   const restoreRegion = (cx, cy, rx, ry, a) => {
@@ -1495,6 +1503,7 @@ function syncSmoothLabels() {
   const sb = $("#smoothBtn");
   if (sb) { const sp = sb.querySelector("span"); if (sp) { sp.textContent = smoothLevel || ""; sp.hidden = !smoothLevel; } sb.classList.toggle("on", !!smoothLevel); }
   const bc = $("#beautyCheck"); if (bc) bc.hidden = !(smoothLevel || beauty > 0);
+  const br0 = $("#beautyRange"); if (br0 && document.activeElement !== br0) br0.value = beauty;
   document.querySelectorAll("[data-smooth-level]").forEach((b) =>
     b.classList.toggle("on", Number(b.dataset.smoothLevel) === smoothLevel));
 }
@@ -1605,7 +1614,7 @@ function buildToolTray(tray, section) {
   const range = document.createElement("input");
   range.type = "range"; range.min = 0; range.max = 100; range.value = beauty;
   range.addEventListener("input", () => {
-    beauty = Number(range.value); beautyWrap.querySelector("span").textContent = beauty + "%";
+    beauty = Number(range.value); store.set("beautyLevel", beauty); beautyWrap.querySelector("span").textContent = beauty + "%";
     const br = $("#beautyRange"); if (br) br.value = beauty; applyCameraLook();
   });
   beautyWrap.appendChild(range); tray.appendChild(beautyWrap);
@@ -1630,7 +1639,7 @@ $("#filterBtn").addEventListener("click", () => { const t = $("#filterTray"); t.
 $("#effectsBtn").addEventListener("click", () => { buildToolTray($("#filterTray"), "effect"); $("#beautyTray").hidden = true; $("#soundTray").hidden = true; });
 $("#voiceBtn")?.addEventListener("click", () => { buildToolTray($("#filterTray"), "voice"); $("#soundTray").hidden = true; });
 $("#beautyBtn").addEventListener("click", () => { buildToolTray($("#filterTray"), "beauty"); $("#soundTray").hidden = true; });
-$("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); applyCameraLook(); });
+$("#beautyRange").addEventListener("input", (e) => { beauty = Number(e.target.value); store.set("beautyLevel", beauty); applyCameraLook(); });
 document.querySelectorAll("[data-smooth]").forEach((b) => b.addEventListener("click", cycleSmooth));
 $("#smoothBtn")?.addEventListener("click", cycleSmooth);
 document.querySelectorAll("[data-live-tool]").forEach((b) => b.addEventListener("click", () => {
@@ -8222,7 +8231,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
   Meme:[["Meme Face","🤪","contrast(1.3) saturate(1.7)","🤪",0,0],["Side Eye","👀","brightness(1.08) contrast(1.18)","👀",1,15],["No Cap","🧢","saturate(1.5) contrast(1.12)","🧢",2,30]]};
  const FX=[]; CATS.forEach((cat,ci)=>SEED[cat].forEach((s,i)=>{ // v77: same effect in 2 cats = one circle, both tabs
    const ex=FX.find(f=>f.name===s[0]); if(ex){ex.cats.push(cat);return;}
-   FX.push({id:cat+"-"+i,cat,cats:[cat],name:s[0],icon:s[1],css:s[2],sticker:"",smooth:s[4],beauty:s[5],
+   FX.push({id:cat+"-"+i,cat,cats:[cat],name:s[0],icon:s[1],css:s[2],sticker:"",
    creator:["Beauty ♡","Blue Gloss","Pretty","Dramatic","Cutest","Soft Aura","Beauty Boost","Soft Drop","Soft Lyrics","Star Gloss"].includes(s[0])?"KwikTok":((ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length]),hue:(ci*47+i*61)%360});}));
  const BEAUTY10=["Beauty ♡","Blue Gloss","Pretty","Dramatic","Cutest","Soft Aura","Beauty Boost","Soft Drop","Soft Lyrics","Star Gloss"];
  const FX_ALIAS={"Beauty ♡":"beauty heart glam makeup clean glow glasses","Blue Gloss":"blue gloss glossy lips makeup glam","Pretty":"pretty pink cute makeup glam","Dramatic":"dramatic dark bold makeup glam","Cutest":"cutest cute pink blush makeup","Soft Aura":"soft aura glow halo clean","Beauty Boost":"beauty boost glow clean skin makeup","Soft Drop":"soft drop dewy glow glossy","Soft Lyrics":"soft lyrics music notes song","Star Gloss":"star gloss gold glossy sparkle"};
@@ -8253,9 +8262,9 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    savedChip.classList.toggle("on",!!current&&saved.has(current.id));
    savedChip.textContent=current&&saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
  function apply(fx,announce){
-   current=fx; currentFilter=fx.css; effectSticker=""; beauty=fx.beauty; window.setKwikAR(fx);
-   const br=$("#beautyRange"); if(br)br.value=beauty;
-   if(fx.smooth) setSmooth(fx.smooth,false); else applyCameraLook();
+   /* v84: effect only — Smooth/Beauty stay exactly where the user set them */
+   current=fx; currentFilter=fx.css; effectSticker=""; window.setKwikAR(fx);
+   applyCameraLook();
    const li=label.querySelector(".fx-label-icon");li.textContent=fx.icon;li.style.display="none";
    label.querySelector("strong").textContent=fx.name;
    label.querySelector("button").textContent="Created by: "+fx.creator+" ›";
@@ -8264,11 +8273,11 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    if(announce)toast(fx.name+" · Created by: "+fx.creator);
  }
- function clearFx(){current=null;currentFilter="none";effectSticker="";window.setKwikAR(null);beauty=0;
-   const br=$("#beautyRange"); if(br)br.value=0; setSmooth(0,false); applyCameraLook();
+ function clearFx(){current=null;currentFilter="none";effectSticker="";window.setKwikAR(null);
+   applyCameraLook(); // v84: Off removes the effect only; user Smooth/Beauty untouched
    clearTimeout(labelT); label.hidden=true; savedChip.hidden=true; glassesChip.hidden=true; savedChip.textContent="🔖 Save";
    carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id==="none"));
-   panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("🚫 Effect off — clean face, nothing stays.");}
+   panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("🚫 Effect off — your Smooth/Beauty stay as you set them.");}
  label.querySelector("button").addEventListener("click",()=>{if(!current)return;toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator);});
  savedChip.addEventListener("click",()=>{if(!current)return;saved.has(current.id)?saved.delete(current.id):saved.add(current.id);syncSaved();
    toast(saved.has(current.id)?"🔖 Saved to your effects.":"Removed from Saved."); if(cat==="Saved")renderGrid();});
@@ -8529,4 +8538,4 @@ console.info("KwikTok v80 — beauty collection clean real face only: no cartoon
 console.info("KwikTok v81 — effect audit: Island Vibe = warm island glow (no flower sticker/crown), Golden Hour = golden glow (no sunglasses), Soft Blush renamed, every effect click applies a clean effect matching its name, no emoji/cartoon overlays on thumbnails or beauty faces.");
 
 console.info("KwikTok v82 — effect names below thumbnails, clean face photo only, nothing written over faces.");
-console.info("KwikTok v83 — beauty realism: 10 beauty effects are professional color grades + feathered face smoothing preserving eyes/brows/lips + soft glow; no drawn lips/brows/blush, no stickers.");
+console.info("KwikTok v84 — effects never auto-change Smooth/Beauty: user controls Smooth only, default off (one-time reset of auto-set value), persists across effects; no blur. v83 — beauty realism: 10 beauty effects are professional color grades + feathered face smoothing preserving eyes/brows/lips + soft glow; no drawn lips/brows/blush, no stickers.");

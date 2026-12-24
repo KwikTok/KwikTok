@@ -875,6 +875,13 @@ function tile(v, opts = {}) {
     (pinnedVideo === v.id ? '<span class="tile-badge">📌 Pinned</span>' : "") +
     (v.private ? '<span class="tile-badge">🔒</span>' : "");
   b.addEventListener("click", () => { feedTab="forYou"; showView("feed"); renderFeed(); document.querySelector(`.card[data-id="${v.id}"]`)?.scrollIntoView(); });
+  if (opts.del && window.isOwnVideo && window.isOwnVideo(v)) {
+    const del = document.createElement("span"); del.className = "del-btn"; del.setAttribute("role", "button");
+    del.setAttribute("aria-label", "Delete video"); del.title = "Delete video";
+    del.innerHTML = window.kwiktokTrashIcon || "";
+    del.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); window.deleteOwnVideo(v); });
+    b.appendChild(del);
+  }
   if (opts.pin) {
     const pin = document.createElement("span"); pin.className = "pin-btn"; pin.setAttribute("role", "button");
     pin.textContent = pinnedVideo === v.id ? "📌 Unpin" : "📌 Pin";
@@ -940,7 +947,7 @@ async function renderProfileGrid() {
     const when = (v) => Date.parse(v.createdAt || v.created_at || "") || 0;
     mine.sort((a, b) => ((pinnedVideo === b.id) - (pinnedVideo === a.id)) || dir * (when(a) - when(b))); }
   if (!mine.length) grid.innerHTML = '<p class="muted">Nothing here yet.</p>';
-  mine.forEach((v) => grid.appendChild(tile(v, { pin: profileTab === "videos" })));
+  mine.forEach((v) => grid.appendChild(tile(v, { pin: profileTab === "videos", del: profileTab === "videos" || profileTab === "private" })));
 }
 document.querySelectorAll("[data-ptab]").forEach((b) => b.addEventListener("click", () => {
   profileTab = b.dataset.ptab;
@@ -985,6 +992,7 @@ async function downloadVideoFile(v) {
 function openShare(v) {
   shareVideo = v; $("#shareStatus").textContent = "";
   $("#shareDownloadBtn").hidden = !canDownloadVideo(v);
+  const delBtn = $("#shareDeleteBtn"); if (delBtn) delBtn.hidden = !(window.isOwnVideo && window.isOwnVideo(v));
   $("#shareSheet").hidden = false;
 }
 $("#shareClose").addEventListener("click", () => { $("#shareSheet").hidden = true; });
@@ -9885,3 +9893,71 @@ console.info("KwikTok v110 — profile photo fix: avatar cover/center (v101 shor
 console.info("KwikTok v112 — single active feed video: scroll/tab/route/modal/re-render pauses and mutes every other video, late play() retries can never restart a video left behind (Local background-audio glitch fixed).");
 
 console.info("KwikTok v112 — video Share sheet cleaned: WhatsApp and Messenger first with premium real brand icons + labels, Facebook/X/Copy link/More/Repost/Download only; scissors/Stitch/Duet/Report/Block removed from share.");
+
+
+/* ===== v115 Delete own video: profile tile + video options, confirm, backend own-only ===== */
+(function(){
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M6.5 7l.9 12.1A2 2 0 0 0 9.4 21h5.2a2 2 0 0 0 2-1.9L17.5 7"/><path d="M10 11v6M14 11v6"/></svg>';
+  window.kwiktokTrashIcon = trash;
+  window.isOwnVideo = function(v){
+    if (!v) return false;
+    if (authUser && v.authorId && v.authorId === authUser.id) return true;
+    // Local/private phone-only videos created by this user (no backend row).
+    if (v.mine && !isUuid(v.id)) return true;
+    return false;
+  };
+  function storagePathFromUrl(src){
+    try {
+      const marker = "/storage/v1/object/public/videos/";
+      const i = String(src||"").indexOf(marker);
+      if (i < 0) return null;
+      return decodeURIComponent(String(src).slice(i + marker.length).split("?")[0]);
+    } catch { return null; }
+  }
+  function confirmDelete(v){
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "del-confirm"; wrap.setAttribute("role","alertdialog"); wrap.setAttribute("aria-modal","true");
+      wrap.innerHTML = '<div class="del-confirm-card"><span class="del-confirm-ic">' + trash + '</span>' +
+        '<h3>Delete this video?</h3><p>It will be removed from your profile and the feed for everybody. This cannot be undone.</p>' +
+        '<div class="del-confirm-actions"><button type="button" class="del-cancel">Cancel</button>' +
+        '<button type="button" class="del-go">Delete</button></div></div>';
+      document.body.appendChild(wrap);
+      const done = (ok) => { wrap.remove(); resolve(ok); };
+      wrap.querySelector(".del-cancel").addEventListener("click", () => done(false));
+      wrap.querySelector(".del-go").addEventListener("click", () => done(true));
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) done(false); });
+    });
+  }
+  window.deleteOwnVideo = async function(v){
+    if (!window.isOwnVideo(v)) { toast("You can only delete your own videos."); return; }
+    if (!(await confirmDelete(v))) return;
+    try {
+      if (isUuid(v.id)) {
+        if (!authUser || !kwiktokSupabase) { toast("Sign in to delete this video."); return; }
+        // Backend RLS: "own videos delete" using (auth.uid() = author_id).
+        const { data, error } = await kwiktokSupabase.from("videos").delete()
+          .eq("id", v.id).eq("author_id", authUser.id).select("id");
+        if (error) throw error;
+        if (!data || !data.length) { toast("Delete blocked — this is not your video."); return; }
+        const path = storagePathFromUrl(v.src);
+        if (path && path.split("/")[0] === authUser.id) {
+          try { await kwiktokSupabase.storage.from("videos").remove([path]); } catch {}
+        }
+        remoteVideos = remoteVideos.filter((x) => x.id !== v.id);
+      } else {
+        localVideos = localVideos.filter((x) => x.id !== v.id);
+        store.set("localVideos", localVideos.filter((x) => !String(x.src).startsWith("blob:")));
+      }
+      if (pinnedVideo === v.id) { pinnedVideo = null; store.set("pinnedVideo", null); }
+      liked.delete(v.id); savedVideos.delete(v.id);
+      store.set("liked", [...liked]); store.set("savedVideos", [...savedVideos]);
+      const sheet = $("#shareSheet"); if (sheet) sheet.hidden = true;
+      renderFeed(); renderProfileGrid();
+      toast("Video deleted.");
+    } catch (e) { toast("Delete failed: " + (e.message || e)); }
+  };
+  const btn = $("#shareDeleteBtn");
+  if (btn) btn.addEventListener("click", () => { if (shareVideo) window.deleteOwnVideo(shareVideo); });
+  console.info("KwikTok v115 — delete own video: premium trash icon on profile/private tiles and in video options (own videos only), confirm dialog, backend delete enforced by RLS own-videos-delete + storage file removal.");
+})();

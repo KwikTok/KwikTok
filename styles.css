@@ -1614,3 +1614,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 #signInPrompt.otp-mode #signInConfirm,
 #signInPrompt.otp-mode #emailCodeBtn,
 #signInPrompt.otp-mode #signInToggle{display:none!important}
+
+
+/* v115 delete own video */
+.tile .del-btn{position:absolute;top:6px;left:6px;z-index:3;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:#fff;background:linear-gradient(160deg,#ff3b5c,#8f001f);box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.3);cursor:pointer}
+.tile .del-btn svg{width:18px;height:18px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.tile .del-btn:active{transform:scale(.92)}
+#shareSheet .vs-del{background:linear-gradient(160deg,#ff3b5c,#8f001f)}
+.del-confirm{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(2,0,10,.72);backdrop-filter:blur(6px);padding:20px}
+.del-confirm-card{max-width:340px;width:100%;text-align:center;color:#fff;background:linear-gradient(165deg,#241038,#0d0618);border:1px solid rgba(255,59,92,.45);border-radius:22px;padding:24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.del-confirm-ic{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 12px;border-radius:50%;color:#fff;background:linear-gradient(160deg,#ff3b5c,#8f001f);box-shadow:0 10px 24px rgba(255,59,92,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+.del-confirm-ic svg{width:30px;height:30px}
+.del-confirm-card h3{margin:0 0 8px;font-size:19px}
+.del-confirm-card p{margin:0 0 18px;color:#cfc6e8;font-size:14px;line-height:1.45}
+.del-confirm-actions{display:flex;gap:10px}
+.del-confirm-actions button{flex:1;min-height:50px;border:0;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer}
+.del-cancel{background:rgba(255,255,255,.1);color:#fff}
+.del-go{background:linear-gradient(160deg,#ff3b5c,#c4002e);color:#fff}

@@ -131,6 +131,7 @@ let remoteVideos = [];
 function allVideos() { const real=[...remoteVideos, ...localVideos]; return real.length ? real : SEED_VIDEOS; }
 function renderFeed() {
   const feed = $("#feed");
+  pauseAllFeedVideos(); // v111: detached videos must never keep talking
   feed.innerHTML = "";
   const feedVideos = allVideos().filter((v) => !v.private && !blockedAuthors.has(v.author) && (feedTab === "forYou" || follows.has(v.author)));
   if (!feedVideos.length) feed.innerHTML = '<div class="empty-feed"><h2>Following</h2><p>Follow creators and their videos will appear here.</p></div>';
@@ -167,7 +168,7 @@ function renderFeed() {
       const now = Date.now();
       if (now - lastTap < 320) { heartPop(card); if (!liked.has(v.id)) toggleLike(v, card); }
       else if (Date.now() < suppressVideoTapUntil) { playOnly(video); }
-      else if (video.paused) playOnly(video); else video.pause();
+      else if (video.paused) playOnly(video); else pauseAllFeedVideos();
       lastTap = now;
     });
     card.querySelector(".like-btn").addEventListener("click", () => { heartPop(card); toggleLike(v, card); });
@@ -214,30 +215,54 @@ function markSoundUnlocked() {
   try { sessionStorage.setItem("kwiktokSoundUnlocked", "1"); } catch {}
   document.querySelectorAll(".sound-hint").forEach((e) => e.remove());
 }
-function unlockFeedSound() {
+function unlockFeedSound(e) {
   if (soundUnlocked) return;
   suppressVideoTapUntil = Date.now() + 500;
   markSoundUnlocked();
-  playVisible();
+  // v111: a tap on a tab/nav/modal must not restart the feed behind it
+  if (!e || !e.target || e.target.closest?.("#feed")) playVisible();
 }
 document.addEventListener("pointerdown", unlockFeedSound, { capture: true });
 document.addEventListener("keydown", unlockFeedSound, { capture: true });
+/* v111 single-active-video guard: only the visible feed card may play or
+   make sound. Every scroll/tab/route/modal/re-render pauses AND mutes the
+   rest, and a play() promise that settles late can never restart a video
+   the user has already left (the Local background-audio glitch). */
+let activeFeedVideo = null;
+let feedPlayGen = 0;
+function pauseFeedVideo(v) { try { v.pause(); } catch {} v.muted = true; }
+function pauseAllFeedVideos(except = null) {
+  feedPlayGen++;
+  document.querySelectorAll("#feed video").forEach((v) => { if (v !== except) pauseFeedVideo(v); });
+  if (!except) activeFeedVideo = null;
+}
+function feedOverlayOpen() {
+  return ["#commentDrawer", "#shareSheet", "#signInPrompt", "#shareProfileSheet", "#reportDialog", "#incomingCall"]
+    .some((sel) => { const el = $(sel); return el && !el.hidden; });
+}
+function feedCanPlay(video) {
+  const feed = $("#feed");
+  return !!(video && video.isConnected && feed && !feed.hidden && !document.hidden && !feedOverlayOpen());
+}
 function playOnly(video) {
-  if (!video) return;
-  document.querySelectorAll("#feed video").forEach((v) => {
-    if (v !== video) { v.pause(); v.muted = true; }
-  });
+  if (!feedCanPlay(video)) { if (video) pauseFeedVideo(video); return; }
+  pauseAllFeedVideos(video);
+  activeFeedVideo = video;
+  const gen = feedPlayGen;
+  const stillActive = () => gen === feedPlayGen && activeFeedVideo === video && feedCanPlay(video);
   video.volume = 1;
   video.muted = false; // attempt unmuted autoplay first
   const attempt = video.play();
   if (attempt && attempt.catch) attempt.catch(() => {
+    if (!stillActive()) { pauseFeedVideo(video); return; } // left already: stay silent
     if (soundUnlocked) { video.muted = false; video.play().catch(() => {}); return; }
     // Browser blocked unmuted autoplay: play muted, one tap unlocks (hint shows)
     video.muted = true; muted = true;
     video.play().catch(() => {});
-  }).then(() => { if (!video.muted) markSoundUnlocked(); });
+  }).then(() => { if (stillActive() && !video.muted) markSoundUnlocked(); });
 }
 function playVisible() {
+  if ($("#feed")?.hidden || feedOverlayOpen()) { pauseAllFeedVideos(); return; }
   const card = document.querySelector(`.card[data-id="${currentVideoId}"] video`);
   if (card) playOnly(card);
 }
@@ -245,14 +270,40 @@ let observer;
 function observeCards() {
   if (observer) observer.disconnect();
   observer = new IntersectionObserver((entries) => {
+    // Most-visible card wins; everything under 60% pauses and mutes at once.
+    let best = null;
     entries.forEach((e) => {
       const video = e.target.querySelector("video");
-      if (e.intersectionRatio >= 0.6) { currentVideoId = e.target.dataset.id; playOnly(video); }
-      else video.pause();
+      if (!video) return;
+      if (e.intersectionRatio >= 0.6) { if (!best || e.intersectionRatio > best.ratio) best = { e, video, ratio: e.intersectionRatio }; }
+      else { pauseFeedVideo(video); if (activeFeedVideo === video) { activeFeedVideo = null; feedPlayGen++; } }
     });
-  }, { root: $("#feed"), threshold: [0.6] });
-  document.querySelectorAll(".card").forEach((c) => observer.observe(c));
+    if (best) { currentVideoId = best.e.target.dataset.id; playOnly(best.video); }
+  }, { root: $("#feed"), threshold: [0, 0.25, 0.5, 0.6, 0.75, 1] });
+  document.querySelectorAll("#feed .card").forEach((c) => observer.observe(c));
 }
+/* Any stray restart (late play() retry, detached node, other code path)
+   is stopped the moment it fires unless it is the one active video. */
+document.addEventListener("play", (e) => {
+  const v = e.target;
+  if (!(v instanceof HTMLVideoElement) || !v.closest("#feed")) return;
+  if (v !== activeFeedVideo || !feedCanPlay(v)) pauseFeedVideo(v);
+  else document.querySelectorAll("#feed video").forEach((x) => { if (x !== v) pauseFeedVideo(x); });
+}, true);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseAllFeedVideos();
+  else playVisible();
+});
+addEventListener("pagehide", () => pauseAllFeedVideos());
+/* Drawers/sheets/modals over the feed silence it; closing resumes the
+   current card only. */
+let feedWasOverlay = false;
+new MutationObserver(() => {
+  const open = feedOverlayOpen();
+  if (open === feedWasOverlay) return;
+  feedWasOverlay = open;
+  if (open) pauseAllFeedVideos(); else playVisible();
+}).observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
 
 /* Comments (local until backend) */
 let commentVideoId = null;
@@ -708,7 +759,7 @@ function showView(name) {
   if (name === "editProfile") fillEditProfile();
   if (name === "shop") { renderShop(); loadRemoteProducts(); }
   document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
-  if (name !== "feed") document.querySelectorAll("#feed video").forEach((v) => v.pause());
+  if (name !== "feed") pauseAllFeedVideos();
   else playVisible();
   if (name === "admin") renderAdmin();
 }
@@ -4585,7 +4636,7 @@ function openCreatorProfile(v) {
     view = document.createElement("section"); view.id = "creatorProfileView"; view.className = "view";
     document.body.appendChild(view);
   }
-  document.querySelectorAll("#feed video").forEach((x) => x.pause());
+  pauseAllFeedVideos();
   ["#feed","#discoverView","#soundsView","#inboxView","#profileView","#settingsView"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
   const mine = allVideos().filter((x) => x.author === v.author && !x.private);
   const followers = v.authorId ? (followerCounts[v.authorId] || 0) : 0;
@@ -7676,7 +7727,7 @@ console.info("KwikTok v72 — LIVE Settings About me bio editor, orderly section
       document.querySelectorAll("#feed .card").forEach((card) => {
         const v = allVideos().find((x) => String(x.id) === String(card.dataset.id));
         const hit = v && STEM_RE.test((v.caption || "") + " " + (v.soundName || ""));
-        if (hit) kept++; else card.remove();
+        if (hit) kept++; else { const cv = card.querySelector("video"); if (cv) pauseFeedVideo(cv); card.remove(); }
       });
       if (!kept) $("#feed").innerHTML =
         '<div class="empty-feed"><h2>STEM</h2><p>No STEM videos yet — post science, tech, math or coding and it lands here.</p></div>';
@@ -9799,3 +9850,5 @@ console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video c
 console.info("KwikTok v110 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");
 
 console.info("KwikTok v110 — profile photo fix: avatar cover/center (v101 shorthand had reset background-size, big photos showed only a black corner), instant preview on upload, Save waits for upload, data/blob photos display.");
+
+console.info("KwikTok v111 — single active feed video: scroll/tab/route/modal/re-render pauses and mutes every other video, late play() retries can never restart a video left behind (Local background-audio glitch fixed).");

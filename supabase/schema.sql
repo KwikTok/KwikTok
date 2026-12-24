@@ -923,3 +923,28 @@ revoke execute on function public.admin_set_account_status(uuid,text,text) from 
 grant execute on function public.can_manage_people() to authenticated;
 grant execute on function public.admin_people(text) to authenticated;
 grant execute on function public.admin_set_account_status(uuid,text,text) to authenticated;
+
+-- ===== v58 add staff by username (founder only, additive) =====
+create or replace function public.add_staff_by_username(
+  p_username text, p_role text, p_permissions jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_profile public.profiles;
+begin
+  if not public.is_founder() then raise exception 'founder only'; end if;
+  if p_role not in ('staff','manager') then raise exception 'bad role'; end if;
+  select * into v_profile from public.profiles
+    where lower(username)=lower(trim(both '@' from coalesce(p_username,'')));
+  if not found then raise exception 'username not found'; end if;
+  if coalesce(v_profile.email,'')='' then
+    raise exception 'that account has no email on file — add by email instead'; end if;
+  insert into public.staff_members(email,role,permissions,active,added_by,updated_at)
+  values(lower(v_profile.email),p_role,
+    coalesce(p_permissions,'{"support":true,"verify":true}'::jsonb),true,
+    auth.jwt()->>'email',now())
+  on conflict(email) do update set role=excluded.role,
+    permissions=excluded.permissions,active=true,updated_at=now();
+  update public.profiles set role=p_role where id=v_profile.id;
+  return jsonb_build_object('ok',true,'username',v_profile.username,'role',p_role);
+end $$;
+revoke execute on function public.add_staff_by_username(text,text,jsonb) from anon;
+grant execute on function public.add_staff_by_username(text,text,jsonb) to authenticated;

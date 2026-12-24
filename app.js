@@ -3957,7 +3957,7 @@ async function loadStaffList() {
       span.querySelector("strong").textContent = s.email;
       span.querySelector(".muted").textContent = s.role + (s.active ? "" : " · removed") +
         " · support:" + (s.permissions?.support ? "yes" : "no") +
-        " · verify:" + (s.permissions?.verify ? "yes" : "no");
+        " · verify:" + (s.permissions?.verify ? "yes" : "no") + " · people:" + (s.permissions?.people ? "yes" : "no") + " · badge: " + (s.role === "manager" ? "⭐ Staff Manager" : "🛡️ Staff");
       d.appendChild(span);
       if (s.active) {
         const rm = document.createElement("button"); rm.className = "chip"; rm.textContent = "Remove access";
@@ -6234,12 +6234,16 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     e.stopImmediatePropagation();
     if (myStaff?.role !== "founder") { toast("Founder only."); return; }
     const email = $("#staffEmail").value.trim().toLowerCase();
-    if (!email.includes("@")) { toast("Enter staff email."); return; }
+    if (!email) { toast("Enter staff email or @username."); return; }
     try {
-      const { error } = await kwiktokSupabase.rpc("add_staff", {
+      const perms = { support: $("#staffPermSupport").checked,
+          verify: $("#staffPermVerify").checked, people: $("#staffPermPeople").checked };
+      const { error } = email.includes("@")
+        ? await kwiktokSupabase.rpc("add_staff", { p_email: email, p_role: $("#staffRole").value, p_permissions: perms })
+        : await kwiktokSupabase.rpc("add_staff_by_username", { p_username: email, p_role: $("#staffRole").value, p_permissions: perms });
+      if (false) { const { error } = await kwiktokSupabase.rpc("add_staff", {
         p_email: email, p_role: $("#staffRole").value,
-        p_permissions: { support: $("#staffPermSupport").checked,
-          verify: $("#staffPermVerify").checked, people: $("#staffPermPeople").checked } });
+        p_permissions: perms }); }
       if (error) throw error;
       $("#staffStatus").textContent = "🛡️ Staff added: " + email + " — only the ticked access is active when they sign in.";
       $("#staffEmail").value = ""; loadStaffList();
@@ -6324,4 +6328,45 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   });
   const sync = () => { li.hidden = !(myStaff?.role === "founder" || myStaff?.permissions?.people); };
   sync(); setInterval(sync, 2000);
+})();
+
+/* ===== v58 Admin folder: Founder/Staff/Verification visible to Founder =====
+   Admin folder row stays clickable; inside it Founder sees Founder Controls,
+   Staff Controls, Verification Review, People Controls. Add-staff field
+   (email or @username) + permission ticks live inside Founder Controls,
+   staff badge shown in staff list and on staff profiles. */
+(function v58(){
+  const adminView = $("#adminView"); if (!adminView || adminView.dataset.v58) return;
+  adminView.dataset.v58 = "1";
+  const founderNow = () => myStaff?.role === "founder" || isFounder(user) ||
+    (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL;
+  /* Add-staff form inside Founder Controls, field accepts email or @username */
+  const fc = $("#founderControls"), mgr = $("#staffManager");
+  if (fc && mgr && mgr.parentElement !== fc) fc.appendChild(mgr);
+  const emailInput = $("#staffEmail");
+  if (emailInput) { emailInput.type = "text";
+    emailInput.placeholder = "Staff email or @username"; emailInput.setAttribute("aria-label", "Staff email or username"); }
+  const mgrHead = mgr?.querySelector("h3");
+  if (mgrHead) mgrHead.textContent = "🛡️ Add staff (Founder only) — email or @username";
+  function syncAdmin() {
+    const founder = founderNow();
+    /* Settings → Admin folder inside rows */
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.hidden = !on; };
+    show("founderControlsBtnLi", founder);
+    show("staffControlsBtnLi", founder || !!myStaff);
+    show("verificationReviewBtnLi", founder || !!myStaff?.permissions?.verify);
+    show("peopleControlsBtnLi", founder || !!myStaff?.permissions?.people);
+    /* Admin panel: Founder sees all three control panels + add-staff form */
+    if (!adminView.hidden && founder) {
+      show("founderControls", true); show("staffControls", true);
+      show("verificationReview", true); show("peopleControls", true);
+      if (mgr) mgr.hidden = false;
+    }
+  }
+  syncAdmin(); setInterval(syncAdmin, 1500);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#settingsAdmin, #founderControlsBtn, #staffControlsBtn, #verificationReviewBtn, .settings-folder-row"))
+      setTimeout(syncAdmin, 100);
+  });
+  console.info("KwikTok v58 — Admin folder clickable, Founder/Staff/Verification visible to Founder, add staff by email/@username, staff badge.");
 })();

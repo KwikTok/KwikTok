@@ -1780,6 +1780,9 @@ $("#liveCommentForm").addEventListener("submit", (e) => {
 });
 $("#giftBtn").addEventListener("click", () => {
   const tray = $("#giftTray"); tray.innerHTML = "";
+  const splitNote = document.createElement("div"); splitNote.className = "gift-split-note";
+  splitNote.textContent = "🎁 LIVE gift split: receiver 70% · KwikTok system 30%";
+  tray.appendChild(splitNote);
   GIFTS.forEach(([emoji, name, coins]) => {
     const b = document.createElement("button"); b.className = "gift-item";
     b.innerHTML = `<span class="gift-emoji">${emoji}</span><span>${name}</span><small>🪙 ${coins}</small>`;
@@ -3267,7 +3270,7 @@ pushNotification = function(icon, text, kind = "system") {
 
 /* Wallet freeze: preview balance is never spendable; gifts need backend ledger */
 sendGift = function(emoji, name, coins) {
-  toast("🎁 Gifts open with the payment + LIVE backend. No fake coins are spent.");
+  toast("🎁 Gifts open with the payment + LIVE backend — receiver 70%, KwikTok system 30%. No fake coins are spent.");
   addLiveComment("KwikTok", "Gift " + emoji + " " + name + " needs real coins — purchases open with the payment provider.");
 };
 const renderWalletBase = renderWallet;
@@ -6044,4 +6047,38 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     if (row && (row.id || row.textContent.includes("KwikTok Studio"))) closeFolders();
   }, true);
   console.info("KwikTok v53 — Creator Studio folders: Create (Record+Upload inside), Go LIVE packed, back to Settings.");
+})();
+
+
+/* ===== v54 Gift split 70/30 + $2 withdraw fee shown before confirm =====
+   LIVE gifts: receiver 70%, KwikTok system 30% (backend ledger when real
+   gifts open; no fake money, no fake coins spent). Withdraw: $2.00 fee
+   shown in Wallet before any confirm; summary updates with the amount.
+   PayPal/bank connect + verification + provider gate unchanged (v46). */
+(function v54(){
+  const FEE = 2, RECEIVER = 0.70, SYSTEM = 0.30;
+  window.kwiktokGiftSplit = (coins) => ({ receiver: coins * RECEIVER, system: coins * SYSTEM });
+  window.kwiktokWithdrawFee = FEE;
+  const amt = $("#withdrawAmount"), summary = $("#withdrawFeeSummary");
+  function refreshFee() {
+    if (!summary) return;
+    const v = parseFloat(amt?.value || "");
+    summary.textContent = (isFinite(v) && v > 0)
+      ? "Withdraw $" + v.toFixed(2) + " → fee $2.00 → you receive $" +
+        Math.max(0, v - FEE).toFixed(2) + " to your connected PayPal / bank."
+      : "You receive the amount minus the $2.00 fee. Example: withdraw $10.00 → fee $2.00 → you receive $8.00 to your connected PayPal / bank.";
+  }
+  amt?.addEventListener("input", refreshFee); refreshFee();
+  /* Fee shown before confirm: intercept an enabled Withdraw click */
+  $("#withdrawBtn")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget; if (btn.disabled) return;
+    const v = parseFloat(amt?.value || "");
+    if (!isFinite(v) || v < 10) { e.stopImmediatePropagation(); toast("Minimum withdrawal is $10.00. Fee is $2.00, shown before you confirm."); return; }
+    e.stopImmediatePropagation();
+    if (!confirm("Confirm withdrawal?\nAmount: $" + v.toFixed(2) +
+        "\nWithdraw fee: $2.00\nYou receive: $" + (v - FEE).toFixed(2) +
+        "\nTo: your connected PayPal / bank")) return;
+    toast("Withdrawal is sent only by the live payment provider — no fake payout.");
+  }, true);
+  console.info("KwikTok v54 — gift split receiver 70% / system 30%, $2 withdraw fee before confirm, PayPal gate, no fake money.");
 })();

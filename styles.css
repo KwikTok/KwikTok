@@ -632,3 +632,8 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 .studio-folder-panel[hidden]{display:none}
 .studio-tool-row{padding:13px 4px;font-size:16px;border-bottom:1px solid rgba(255,255,255,.07)}
 .studio-tool-row:last-child{border-bottom:0}
+
+/* v54 gift split + withdraw fee */
+.gift-split-box{background:var(--surface,#161616);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;margin:10px 0}
+.gift-split-box p{margin:4px 0}
+.gift-split-note{grid-column:1/-1;text-align:center;font-size:13px;color:#ccc;padding:6px 4px}

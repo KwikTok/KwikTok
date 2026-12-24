@@ -1048,3 +1048,24 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-carousel{padding-bottom:34px}
 .fx-circle{justify-content:center;padding-bottom:0;overflow:visible}
 .fx-circle small{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);background:none;padding:0;font-size:10.5px;max-width:76px;text-shadow:0 1px 5px #000;pointer-events:none}
+
+/* v87 live coins/gifts purchase flow, orderly */
+.coin-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+.coin-pack{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);cursor:pointer;font:inherit}
+.coin-pack:active{transform:scale(.97)}
+.coin-pack .coin-amt{font-size:19px;font-weight:900}
+.coin-pack .coin-price{color:#ffd60a;font-weight:800}
+.coin-pack .coin-per{color:var(--muted);font-size:11px}
+.coin-pack-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:#fe2c55;color:#fff;font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.gift-tray-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 2px 6px}
+.gift-tray-head strong{font-size:15px}
+.gift-balance{color:#ffd60a;font-weight:900;white-space:nowrap}
+.gift-split-note{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:0 2px 4px}
+.gift-item .gift-recv{color:var(--muted);font-size:11px;font-weight:600}
+.gift-tray-foot{grid-column:1/-1;display:flex;gap:10px;padding-top:6px}
+.gift-tray-foot button{flex:1}
+.buy-summary{display:grid;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:14px}
+.buy-summary .row{display:flex;justify-content:space-between;gap:12px}
+.buy-summary .total{font-weight:900;font-size:17px}
+#paypalButtons{min-height:52px}
+.connect-card .connect-dev{text-align:center;text-decoration:none}

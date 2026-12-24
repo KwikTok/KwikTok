@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v86")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v86", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v87")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v87", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=86", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=87", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -8555,3 +8555,193 @@ console.info("KwikTok v84 — effects never auto-change Smooth/Beauty: user cont
 console.info("KwikTok v85 — full effects review: 34 effects, one copy each in one orderly category (Appearance 10, Trending 5, Funny 3, Music 4, Games 3, Christmas 4, Vibe 2, AI 2, Meme 1); duplicates across carousel/panel/tabs removed, redundant glow clones and broken-name effects removed, every effect distinct.");
 
 console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love, Stage Lights, Retro Arcade, Christmas Tree, Snow Glow, Santa Hat, Gift Sparkle, AI Neon: each clean, distinct, matching its name, nothing weird painted on. Removed only Cat Ears, Pixel Quest, Good Vibe (Davincci: dont need). Ocean Vibe kept. 31 effects.");
+
+/* ===== v87 live coins/gifts purchase flow, orderly =====
+   Coin packages in Wallet + LIVE gift tray. Buy = real PayPal Checkout
+   (PayPal JS SDK) when KwikTok's public PayPal Client ID is set in
+   supabase-config.js; until then an honest setup-needed sheet, no charge.
+   NO fake coins: coins are credited only after the payment is verified by
+   the backend ledger — a captured PayPal order is recorded as
+   paid-pending-verification, never instantly minted on the phone.
+   Gift split stays receiver 70% / KwikTok system 30%. */
+(function v87(){
+  const PACKAGES = [
+    { coins: 70,   price: "0.99" },
+    { coins: 350,  price: "4.99" },
+    { coins: 700,  price: "9.99",  tag: "Popular" },
+    { coins: 1750, price: "24.99" },
+    { coins: 3500, price: "49.99", tag: "Best value" },
+    { coins: 7000, price: "99.99" }
+  ];
+  const clientId = () => (window.KWIKTOK_OAUTH || {}).paypalClientId || "";
+  const fmt = (n) => Number(n || 0).toLocaleString();
+  window.kwiktokCoinPackages = PACKAGES;
+
+  let sheet = null;
+  function closeSheet(){ if (sheet) sheet.hidden = true; }
+  function ensureSheet(){
+    if (!sheet) {
+      sheet = document.createElement("div"); sheet.className = "connect-sheet"; sheet.hidden = true;
+      sheet.innerHTML = '<div class="connect-card" role="dialog" aria-modal="true"></div>';
+      sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+      document.body.appendChild(sheet);
+    }
+    return sheet.querySelector(".connect-card");
+  }
+
+  let sdkPromise = null;
+  function loadPayPalSdk(){
+    if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
+    if (!sdkPromise) {
+      sdkPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(clientId()) +
+                "&currency=USD&intent=capture";
+        s.onload = () => (window.paypal && window.paypal.Buttons) ? resolve(window.paypal) : reject(new Error("sdk"));
+        s.onerror = () => { sdkPromise = null; reject(new Error("sdk-load")); };
+        document.head.appendChild(s);
+      });
+    }
+    return sdkPromise;
+  }
+
+  function openBuyCoins(pkg, reason){
+    const card = ensureSheet();
+    const ready = !!clientId();
+    card.innerHTML =
+      '<div class="connect-head"><strong>🪙 Buy coins</strong>' +
+      '<button type="button" class="connect-x" aria-label="Close">×</button></div>' +
+      (reason ? '<p class="muted">' + reason + '</p>' : '') +
+      '<div class="buy-summary">' +
+        '<div class="row"><span>Package</span><strong>🪙 ' + fmt(pkg.coins) + ' coins</strong></div>' +
+        '<div class="row"><span>Your balance now</span><span>🪙 ' + fmt(wallet.coins) + '</span></div>' +
+        '<div class="row total"><span>Total</span><span>$' + pkg.price + ' USD</span></div>' +
+      '</div>' +
+      '<p class="muted small">🎁 LIVE gifts: receiver gets 70%, KwikTok system gets 30%. ' +
+      'Coins are credited to your wallet after your PayPal payment is verified — never fake coins.</p>' +
+      (ready
+        ? '<div id="paypalButtons"></div>' +
+          '<p class="muted small" id="buyStatus">Pay on PayPal\'s own secure checkout. KwikTok never sees your PayPal password or card.</p>'
+        : '<p class="muted small">⚠️ PayPal setup needed: KwikTok still needs its own public PayPal Client ID ' +
+          'from the PayPal developer account before coin purchases can open for real. ' +
+          'Nothing is charged today and no coins are added — no fake checkout.</p>' +
+          '<a class="chip connect-dev" target="_blank" rel="noopener" ' +
+          'href="https://developer.paypal.com/dashboard/applications">Open PayPal developer apps ↗</a>') +
+      '<button type="button" class="chip connect-cancel">Cancel</button>';
+    card.querySelector(".connect-x").addEventListener("click", closeSheet);
+    card.querySelector(".connect-cancel").addEventListener("click", closeSheet);
+    sheet.hidden = false;
+    if (!ready) return;
+    const status = card.querySelector("#buyStatus");
+    loadPayPalSdk().then((paypal) => {
+      if (sheet.hidden) return;
+      paypal.Buttons({
+        style: { layout: "vertical", shape: "pill", label: "paypal" },
+        createOrder: (data, actions) => actions.order.create({
+          purchase_units: [{
+            description: "KwikTok " + pkg.coins + " coins",
+            custom_id: (typeof authUser !== "undefined" && authUser && authUser.id) || "",
+            amount: { currency_code: "USD", value: pkg.price }
+          }]
+        }),
+        onApprove: async (data, actions) => {
+          status.textContent = "Payment approved — confirming with PayPal…";
+          try {
+            const details = await actions.order.capture();
+            const orderId = (details && details.id) || data.orderID || "";
+            const pending = store.get("pendingCoinPurchases", []);
+            pending.unshift({ orderId, coins: pkg.coins, price: pkg.price,
+              at: new Date().toISOString(), status: "paid-pending-verification" });
+            store.set("pendingCoinPurchases", pending.slice(0, 50));
+            wallet.history.unshift("PayPal $" + pkg.price + " for " + fmt(pkg.coins) +
+              " coins — paid, pending verification (order " + orderId + ")");
+            saveWallet(); renderWallet();
+            status.textContent = "✅ PayPal payment received ($" + pkg.price + "). Your " + fmt(pkg.coins) +
+              " coins will be credited after payment verification. Order: " + orderId;
+            toast("✅ PayPal payment received — coins credit after verification.");
+          } catch {
+            status.textContent = "⚠️ PayPal could not confirm this payment. No coins were added. Check PayPal before trying again.";
+          }
+        },
+        onCancel: () => { status.textContent = "Checkout cancelled — nothing was charged, no coins added."; },
+        onError: () => { status.textContent = "⚠️ PayPal checkout error — nothing was charged by KwikTok. Try again."; }
+      }).render(card.querySelector("#paypalButtons"));
+    }).catch(() => {
+      status.textContent = "⚠️ Could not load PayPal checkout (check your connection). Nothing was charged.";
+    });
+  }
+  window.kwiktokOpenBuyCoins = (coins) =>
+    openBuyCoins(PACKAGES.find((p) => p.coins === coins) || PACKAGES[2]);
+
+  /* Wallet: orderly coin packages + honest balance note */
+  const prevRenderWallet = renderWallet;
+  renderWallet = function(){
+    prevRenderWallet();
+    const note = $("#walletPreviewNote");
+    if (note) note.textContent = clientId()
+      ? "Your coin balance is above. Buy coins below with PayPal — coins credit after payment verification. No fake coins."
+      : "Your coin balance is above. Coin purchases open once KwikTok's PayPal Client ID is set — tap a package to see the setup step. No fake coins, no fake charges.";
+    const packNote = $("#coinPackNote");
+    if (packNote) packNote.textContent = clientId()
+      ? "Choose a coin package. Pay securely with PayPal — KwikTok never sees your PayPal password or card."
+      : "Choose a coin package. PayPal checkout opens once KwikTok's PayPal setup is finished — tap a package for the honest status.";
+    const packs = $("#coinPacks"); if (!packs) return;
+    packs.innerHTML = "";
+    PACKAGES.forEach((pkg) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "coin-pack";
+      b.innerHTML = (pkg.tag ? '<span class="coin-pack-tag">' + pkg.tag + '</span>' : '') +
+        '<span class="coin-amt">🪙 ' + fmt(pkg.coins) + '</span>' +
+        '<span class="coin-price">$' + pkg.price + '</span>' +
+        '<span class="coin-per">' + Math.round(pkg.coins / parseFloat(pkg.price)) + ' coins / $1</span>';
+      b.addEventListener("click", () => requireSignIn(() => openBuyCoins(pkg)));
+      packs.appendChild(b);
+    });
+  };
+
+  /* LIVE gift tray: balance, prices, receiver 70% / system 30%, buy coins */
+  $("#giftBtn")?.addEventListener("click", (e) => {
+    e.stopImmediatePropagation(); e.preventDefault();
+    const tray = $("#giftTray");
+    if (!tray.hidden) { tray.hidden = true; return; }
+    tray.innerHTML = "";
+    const head = document.createElement("div"); head.className = "gift-tray-head";
+    head.innerHTML = "<strong>🎁 Send a gift</strong>" +
+      '<span class="gift-balance">🪙 ' + fmt(wallet.coins) + '</span>';
+    tray.appendChild(head);
+    const splitNote = document.createElement("div"); splitNote.className = "gift-split-note";
+    splitNote.textContent = "LIVE gift split: receiver 70% · KwikTok system 30%";
+    tray.appendChild(splitNote);
+    GIFTS.forEach(([emoji, name, coins]) => {
+      const trim = (n) => (Math.round(n * 10) / 10).toLocaleString();
+      const recv = coins * 0.70, sys = coins * 0.30;
+      const b = document.createElement("button"); b.type = "button"; b.className = "gift-item";
+      b.innerHTML = '<span class="gift-emoji">' + emoji + '</span><span>' + name + '</span>' +
+        '<small>🪙 ' + fmt(coins) + '</small>' +
+        '<span class="gift-recv">receiver ' + trim(recv) + ' · system ' + trim(sys) + '</span>';
+      b.addEventListener("click", () => requireSignIn(() => {
+        if (wallet.coins < coins) {
+          const pkg = PACKAGES.find((p) => p.coins >= coins - wallet.coins) || PACKAGES[PACKAGES.length - 1];
+          tray.hidden = true;
+          openBuyCoins(pkg, "You need 🪙 " + fmt(coins) + " for " + emoji + " " + name +
+            " — your balance is 🪙 " + fmt(wallet.coins) + ". Buy coins first:");
+          return;
+        }
+        sendGift(emoji, name, coins);
+      }));
+      tray.appendChild(b);
+    });
+    const foot = document.createElement("div"); foot.className = "gift-tray-foot";
+    const buy = document.createElement("button"); buy.type = "button"; buy.className = "primary";
+    buy.textContent = "🪙 Buy coins";
+    buy.addEventListener("click", () => requireSignIn(() => { tray.hidden = true; showView("wallet"); }));
+    const close = document.createElement("button"); close.type = "button"; close.className = "chip";
+    close.textContent = "Close";
+    close.addEventListener("click", () => { tray.hidden = true; });
+    foot.append(buy, close); tray.appendChild(foot);
+    tray.hidden = false;
+  }, true);
+
+  renderWallet();
+  console.info("KwikTok v87 — live coins/gifts purchase flow orderly: 6 coin packages in Wallet, PayPal Checkout when KwikTok Client ID is set (honest setup-needed until then, no fake coins/charges), gift tray with balance + prices + receiver 70/system 30, insufficient balance opens buy-coins.");
+})();

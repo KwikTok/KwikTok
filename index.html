@@ -6,17 +6,17 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=42">
-<link rel="icon" href="icons/icon.svg?v=42" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=42">
-<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=42">
-<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=42">
-<link rel="stylesheet" href="styles.css?v=42">
+<link rel="manifest" href="manifest.json?v=43">
+<link rel="icon" href="icons/icon.svg?v=43" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=43">
+<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=43">
+<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=43">
+<link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=42" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=43" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=42" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=43" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab" id="tabLive" type="button">📺 LIVE</button>
     <button class="tab" id="tabCommunity" type="button">Community</button>
@@ -340,7 +340,7 @@
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <div class="founder-card" id="founderCard" hidden>
-    <div class="founder-card-head"><img src="icons/icon.svg?v=42" alt="" width="34" height="34">
+    <div class="founder-card-head"><img src="icons/icon.svg?v=43" alt="" width="34" height="34">
       <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
       <span class="biz-pill">FOUNDER</span></div>
     <ul class="founder-rows">
@@ -412,75 +412,60 @@
 <section id="settingsView" class="view" hidden>
   <button class="back-btn" data-back="profile">←</button>
   <h2 data-i18n="settings">Settings</h2>
+  <div id="settingsSearchWrap" class="settings-search-wrap">
+    <input id="settingsSearch" type="search" placeholder="🔍 Search settings (privacy, wallet, blocked, calls…)" aria-label="Search settings" autocomplete="off">
+    <p id="settingsNoResults" class="muted small" hidden>No settings match that search.</p>
+  </div>
+  <!-- TikTok-order top rows injected here: Balance · Activity Center · Offline videos · Your QR code · Business Suite · KwikTok Studio · Creator Search Insights · Promote · Settings and privacy -->
+
+  <h3 id="settingsAccountHead" class="settings-head">🛠️ Tools</h3>
   <ul class="list settings-list">
-    <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
-    <li id="settingsPhoneRow" hidden><span>Phone</span><span class="muted" id="settingsPhone"></span></li>
-    <li><button id="settingsSupport" type="button">🛟 Support — report issue / live agent</button></li>
-    <li><button id="settingsAdmin">Admin panel</button></li>
-    <li><span>App sounds</span><button id="settingsSoundBtn" type="button" aria-pressed="true">🔊 On</button></li>
-    <li><span>Test incoming call (demo)</span><span><button id="testVoiceCallBtn" type="button">📞 Voice</button> <button id="testVideoCallBtn" type="button">📹 Video</button></span></li>
-    <li><span>Face ID / passkey</span><button id="faceIdBtn" type="button" aria-pressed="false">Enable</button></li>
-    <li><span class="muted" id="faceIdStatus">Free device unlock (WebAuthn) where your phone supports it.</span></li>
-    <li><span>2-step verification</span><button id="twoStepBtn" type="button">Set up</button></li>
-    <li><span class="muted" id="twoStepStatus">Free authenticator app code (TOTP). No SMS, no paid provider.</span></li>
-    <li><button id="settingsEditProfile" type="button">✏️ Edit profile</button></li>
-    <li><span>🔒 Private account</span><button id="privateToggleBtn" type="button" aria-pressed="false">Off</button></li>
-    <li><span>⬇ Allow downloads of my videos (default)</span><button id="downloadDefaultBtn" type="button" aria-pressed="true">On</button></li>
-    <li><button id="settingsRecord" type="button">🎥 Record video</button></li>
-    <li><button id="settingsUpload" type="button">⬆️ Upload video</button></li>
-    <li><button id="settingsPeople" type="button">👥 Following / Followers / Friends</button></li>
-    <li><button id="settingsStudio" type="button">🎬 Creator Studio</button></li>
-    <li><button id="settingsLiveCenter" type="button">🔴 LIVE Center</button></li>
-    <li><button id="settingsWallet" type="button">👛 Wallet &amp; gifts</button></li>
-    <li><button id="settingsShop" type="button">🛍️ Shop &amp; orders</button></li>
+    <li data-keywords="personal tools profile people"><button class="set-row" id="toolPersonal" type="button">👤 Personal Tools <span class="chev">›</span></button></li>
+    <li data-keywords="creator tools studio analytics"><button class="set-row" id="toolCreator" type="button">🎬 Creator Tools <span class="chev">›</span></button></li>
+    <li data-keywords="business tools shop suite seller"><button class="set-row" id="toolBusiness" type="button">🏢 Business Tools <span class="chev">›</span></button></li>
+    <li data-keywords="assets saved sounds filters wallet coins"><button class="set-row" id="toolAssets" type="button">🧩 Assets <span class="chev">›</span></button></li>
+    <li data-keywords="studio record upload"><button class="set-row" id="toolStudio" type="button">🔧 Studio <span class="chev">›</span></button></li>
   </ul>
-  <h3>👤 Account &amp; security</h3>
+
+  <h3 class="settings-head">👤 Account</h3>
   <ul class="list settings-list">
-    <li><span>Email</span><span class="muted" id="settingsEmail">—</span></li>
-    <li><button id="passwordResetBtn" type="button">🔑 Email me a password reset</button></li>
-    <li><span>New email</span><span><input id="newEmailInput" type="email" placeholder="new@email.com" style="width:170px"> <button id="changeEmailBtn" type="button">Change</button></span></li>
-    <li><span>Appearance</span><button id="themeBtn" type="button">🌙 Dark</button></li>
+    <li><span>Account information · Email</span><span class="muted" id="settingsEmail">—</span></li>
+    <li id="settingsPhoneRow" hidden><span>Phone</span><span class="muted" id="settingsPhone"></span></li>
+    <li><button class="set-row" id="settingsEditProfile" type="button">✏️ Edit profile <span class="chev">›</span></button></li>
+    <li><button class="set-row" id="settingsPeople" type="button">👥 Following / Followers / Friends <span class="chev">›</span></button></li>
+    <li><button class="set-row" id="settingsRecord" type="button">🎥 Record video <span class="chev">›</span></button></li>
+    <li><button class="set-row" id="settingsUpload" type="button">⬆️ Upload video <span class="chev">›</span></button></li>
+    <li><button class="set-row" id="managePostsBtn" type="button">🎞 Manage posts <span class="chev">›</span></button></li>
+    <li data-keywords="verification creator artist followers verified"><span>Verification tiers</span><span class="muted">Creator 1,000 · Artist 10,000 followers — Blue-K verified stays at 5,000</span></li>
+  </ul>
+  <div id="acctExtra"></div>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="deleteAccountBtn" type="button">🗑 Delete my account <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">🔒 Privacy</h3>
+  <ul class="list settings-list">
+    <li><span>🔒 Private account</span><button id="privateToggleBtn" type="button" aria-pressed="false">Off</button></li>
     <li><span>Who can comment</span><select id="commentPermission"><option value="everyone">Everyone</option><option value="followers">Followers</option><option value="none">No one</option></select></li>
     <li><span>Who can message me</span><select id="messagePermission"><option value="everyone">Everyone</option><option value="followers">Followers</option><option value="none">No one</option></select></li>
-    <li><button id="deleteAccountBtn" type="button">🗑 Delete my account</button></li>
-    <li><span>Device notifications</span><button id="pushBtn" type="button">Enable</button></li>
+    <li><span>⬇ Allow downloads of my videos (default)</span><button id="downloadDefaultBtn" type="button" aria-pressed="true">On</button></li>
   </ul>
-  <h3>🔔 Notifications</h3>
-  <ul class="list settings-list" id="notifSettings"></ul>
-  <h3>🛡️ Privacy &amp; safety</h3>
+  <div id="privacyExtra"></div>
   <ul class="list settings-list">
-    <li><span>Blocked accounts</span><span class="muted" id="blockedCount">0</span></li>
+    <li data-keywords="blocked accounts block"><span>🚫 Blocked accounts</span><span class="muted" id="blockedCount">0</span></li>
   </ul>
   <ul class="list" id="blockedList"></ul>
-  <h3>🎯 Content preferences</h3>
+
+  <h3 class="settings-head">🔐 Security</h3>
   <ul class="list settings-list">
-    <li><span>Language</span><select id="settingsLangSelect" aria-label="Content language"></select></li>
-    <li><span>Reduce motion</span><button id="reduceMotionBtn" type="button" aria-pressed="false">Off</button></li>
-  </ul>
-  <p class="muted small">Interests (saved on this phone, shapes nothing until recommendations connect):</p>
-  <div class="chip-row" id="interestChips"></div>
-  <h3>💾 Storage &amp; about</h3>
-  <ul class="list settings-list">
-    <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v42 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=42" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
-    <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
-    <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
-  </ul>
-  <h3>📜 Policies</h3>
-  <ul class="list settings-list">
-    <li><a href="child-safety-standards.html">Child Safety Standards</a></li>
-    <li><a href="privacy-policy.html">Privacy Policy</a></li>
-    <li><a href="terms.html">Terms of Service</a></li>
-    <li><a href="guidelines.html">Community Guidelines</a></li>
-    <li><a href="contact.html">Contact</a></li>
-    <li><a href="delete-account.html">Delete account</a></li>
-  </ul>
-  <h3>👤 Account</h3>
-  <ul class="list settings-list">
-    <li><button id="switchAccountBtn" type="button">🔄 Switch / add account</button></li>
-    <li><button id="settingsSignOutBtn" type="button">Sign out</button></li>
-  </ul>
+    <li><button class="set-row" id="passwordResetBtn" type="button">🔑 Password — email me a reset <span class="chev">›</span></button></li>
+    <li><span>New email</span><span><input id="newEmailInput" type="email" placeholder="new@email.com" style="width:170px"> <button id="changeEmailBtn" type="button">Change</button></span></li>
+    <li data-keywords="2fa two factor authenticator"><span>2-step verification (2FA)</span><button id="twoStepBtn" type="button">Set up</button></li>
+    <li><span class="muted" id="twoStepStatus">Free authenticator app code (TOTP). No SMS, no paid provider.</span></li>
+    <li data-keywords="biometric face id passkey fingerprint"><span>Face ID / passkey (biometric)</span><button id="faceIdBtn" type="button" aria-pressed="false">Enable</button></li>
+    <li><span class="muted" id="faceIdStatus">Free device unlock (WebAuthn) where your phone supports it.</span></li>
+    <li data-keywords="device login activity sessions"><button class="set-row" id="loginActivityBtn" type="button">📱 Device / login activity <span class="chev">›</span></button></li>
+    <li data-keywords="phone number"><button class="set-row" id="securityPhoneBtn" type="button">📞 Phone number <span class="chev">›</span></button></li>
   </ul>
   <div id="twoStepSetup" hidden>
     <p class="muted">Scan with your authenticator app, or enter the secret key, then type the 6-digit code.</p>
@@ -489,6 +474,110 @@
     <input type="text" id="twoStepCode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
     <button id="twoStepVerify" class="primary" type="button">Verify 2-step</button>
   </div>
+
+  <h3 class="settings-head">🔔 Notifications</h3>
+  <ul class="list settings-list" id="notifSettings"></ul>
+  <ul class="list settings-list">
+    <li><span>Device notifications</span><button id="pushBtn" type="button">Enable</button></li>
+    <li><span>App sounds</span><button id="settingsSoundBtn" type="button" aria-pressed="true">🔊 On</button></li>
+    <li data-keywords="calls ringtone test"><span>Test incoming call (demo)</span><span><button id="testVoiceCallBtn" type="button">📞 Voice</button> <button id="testVideoCallBtn" type="button">📹 Video</button></span></li>
+  </ul>
+
+  <h3 class="settings-head">🎯 Content preferences</h3>
+  <ul class="list settings-list">
+    <li><span>Content language</span><select id="settingsLangSelect" aria-label="Content language"></select></li>
+  </ul>
+  <p class="muted small">Interests (saved on this phone, shapes nothing until recommendations connect):</p>
+  <div class="chip-row" id="interestChips"></div>
+  <div id="playbackExtra"></div>
+
+  <h3 class="settings-head">🔴 LIVE</h3>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="settingsLiveCenter" type="button">🔴 LIVE Center <span class="chev">›</span></button></li>
+    <li data-keywords="live notifications alerts"><button class="set-row" id="liveNotifBtn" type="button">🔔 LIVE notifications <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">👨‍👩‍👧 Family pairing</h3>
+  <ul class="list settings-list">
+    <li data-keywords="family pairing parent teen child safety"><button class="set-row" id="familyPairingBtn" type="button">👨‍👩‍👧 Family pairing <span class="chev">›</span></button></li>
+    <li><a class="set-row" href="child-safety-standards.html">🛡️ Child Safety Standards <span class="chev">›</span></a></li>
+  </ul>
+
+  <h3 class="settings-head">🧾 Orders / Shop</h3>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="settingsShop" type="button">🛍️ Shop &amp; orders <span class="chev">›</span></button></li>
+    <li><button class="set-row" id="ordersBtn" type="button">🧾 Your orders <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">👛 Wallet</h3>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="settingsWallet" type="button">👛 Wallet &amp; gifts <span class="chev">›</span></button></li>
+    <li data-keywords="monetization earnings money"><button class="set-row" id="monetizationBtn" type="button">💰 Monetization &amp; earnings <span class="chev">›</span></button></li>
+    <li data-keywords="payouts withdraw paypal bank"><button class="set-row" id="payoutsBtn" type="button">🏦 Payouts <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">🎬 Creator</h3>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="settingsStudio" type="button">📊 Creator analytics / KwikTok Studio <span class="chev">›</span></button></li>
+    <li data-keywords="music sounds songs"><button class="set-row" id="creatorMusicBtn" type="button">🎵 Music &amp; sounds <span class="chev">›</span></button></li>
+    <li data-keywords="effects filters camera"><button class="set-row" id="creatorEffectsBtn" type="button">✨ Effects &amp; filters <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">🔗 Connected accounts</h3>
+  <ul class="list settings-list">
+    <li data-keywords="instagram connected"><button class="set-row" id="connectInstagramBtn" type="button">📸 Instagram <span class="muted">Not connected</span> <span class="chev">›</span></button></li>
+    <li data-keywords="facebook connected"><button class="set-row" id="connectFacebookBtn" type="button">👍 Facebook <span class="muted">Not connected</span> <span class="chev">›</span></button></li>
+    <li data-keywords="paypal connected payout"><button class="set-row" id="connectPaypalBtn" type="button">💳 PayPal <span class="muted">Not connected</span> <span class="chev">›</span></button></li>
+  </ul>
+
+  <h3 class="settings-head">♿ Accessibility</h3>
+  <ul class="list settings-list">
+    <li><span>Reduce motion</span><button id="reduceMotionBtn" type="button" aria-pressed="false">Off</button></li>
+    <li data-keywords="larger text font size"><span>Larger text</span><button id="largeTextBtn" type="button" aria-pressed="false">Off</button></li>
+  </ul>
+
+  <h3 class="settings-head">🌐 General</h3>
+  <ul class="list settings-list">
+    <li><span>Language</span><span class="muted" id="settingsLang"></span></li>
+    <li><span>Appearance</span><button id="themeBtn" type="button">🌙 Dark</button></li>
+    <li data-keywords="units metric imperial"><span>Units</span><select id="unitsSelect" aria-label="Units"><option value="metric">Metric (km, kg)</option><option value="imperial">Imperial (mi, lb)</option></select></li>
+    <li data-keywords="region country shop"><span>Region</span><select id="regionSelect" aria-label="Region"><option value="">Auto</option><option value="US">United States</option><option value="DO">Dominican Republic</option><option value="HT">Haiti</option><option value="other">Other</option></select></li>
+    <li><span>Cache / free space</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
+  </ul>
+
+  <h3 class="settings-head">🛟 Support / Help</h3>
+  <ul class="list settings-list">
+    <li><button class="set-row" id="settingsSupport" type="button">🛟 Support — report issue / live agent <span class="chev">›</span></button></li>
+    <li><a class="set-row" href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback <span class="chev">›</span></a></li>
+  </ul>
+  <div id="helpExtra"></div>
+
+  <h3 class="settings-head">📜 Policies</h3>
+  <ul class="list settings-list">
+    <li><a class="set-row" href="child-safety-standards.html">Child Safety Standards <span class="chev">›</span></a></li>
+    <li><a class="set-row" href="privacy-policy.html">Privacy Policy <span class="chev">›</span></a></li>
+    <li><a class="set-row" href="terms.html">Terms of Service <span class="chev">›</span></a></li>
+    <li><a class="set-row" href="guidelines.html">Community Guidelines <span class="chev">›</span></a></li>
+    <li><a class="set-row" href="delete-account.html">Delete account <span class="chev">›</span></a></li>
+    <li><a class="set-row" href="contact.html">Contact <span class="chev">›</span></a></li>
+  </ul>
+
+  <h3 class="settings-head">ℹ️ About</h3>
+  <ul class="list settings-list">
+    <li><span>Version</span><span class="muted">KwikTok v43 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=43" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
+  </ul>
+
+  <h3 class="settings-head">👑 Admin</h3>
+  <ul class="list settings-list">
+    <li data-keywords="admin founder staff manager"><button class="set-row" id="settingsAdmin" type="button">👑 Admin panel (Founder / Staff) <span class="chev">›</span></button></li>
+  </ul>
+
+  <ul class="list settings-list settings-bottom">
+    <li><button class="set-row" id="switchAccountBtn" type="button">🔄 Switch account <span class="chev">›</span></button></li>
+    <li><button class="set-row signout-row" id="settingsSignOutBtn" type="button">Sign out</button></li>
+  </ul>
 </section>
 
 <section id="editProfileView" class="view edit-profile-overlay" hidden>
@@ -713,7 +802,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=42" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=43" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -762,6 +851,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>

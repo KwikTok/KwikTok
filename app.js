@@ -281,7 +281,7 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=42#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=43#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -725,7 +725,7 @@ if ("serviceWorker" in navigator) {
     swReloaded = true; sessionStorage.setItem("kwiktok-sw-v38", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=42", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=43", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -3261,7 +3261,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=42" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=43" }); } catch {}
   }
 };
 
@@ -3304,7 +3304,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=42" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=43" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4228,7 +4228,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=42" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img src="icons/logo-wordmark.svg?v=43" alt="KwikTok" style="width:170px;border-radius:14px">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
@@ -4340,29 +4340,21 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   /* ---- Settings menu + submenus (all wired, honest) ---- */
   const settingsView = $("#settingsView");
   if (settingsView && !$("#settingsMenuGrid")) {
-    const grid = document.createElement("div"); grid.id = "settingsMenuGrid"; grid.className = "menu-grid";
+    const grid = document.createElement("div"); grid.id = "settingsMenuGrid"; grid.className = "settings-top";
     const go = (view) => () => requireSignIn(() => showView(view));
     const items = [
-      ["👛 Balance", go("wallet")], ["📊 Activity / Analytics", go("studio")],
+      ["👛 Balance", go("wallet")], ["📊 Activity Center", go("studio")],
       ["⬇ Offline videos", () => { showView("profile"); document.querySelector('[data-ptab="saved"]')?.click(); }],
-      ["▦ My QR code", () => openShareProfile()],
+      ["▦ Your QR code", () => openShareProfile()],
       ["💼 Business Suite", go("shop")], ["🎬 KwikTok Studio", go("studio")],
       ["🔍 Creator Search Insights", go("studio")],
       ["🚀 Promote", () => toast("Promote opens when the payment provider connects — no fake spend.")],
-      ["⚙ Settings & privacy", () => settingsView.scrollIntoView({ behavior: "smooth" })],
-      ["🎞 Manage posts", () => { showView("profile"); document.querySelector('[data-ptab="videos"]')?.click(); }],
-      ["🎯 Content preferences", () => $("#interestChips")?.scrollIntoView({ behavior: "smooth" })],
-      ["🔴 LIVE notifications", () => $("#notifSettings")?.scrollIntoView({ behavior: "smooth" })],
-      ["👨‍👩‍👧 Family pairing", () => toast("Family pairing: parent links a teen account with a code — teen safety stays on until 18.")],
-      ["🔐 Account & security", () => $("#passwordResetBtn")?.scrollIntoView({ behavior: "smooth" })],
-      ["🧾 Orders", go("shop")], ["↗ Share account info", () => openShareProfile()],
-      ["🛡️ Child safety", () => { location.href = "child-safety-standards.html"; }],
-      ["❓ Help & support", () => openSupport()],
+      ["⚙ Settings and privacy", () => $("#settingsAccountHead")?.scrollIntoView({ behavior: "smooth" })],
     ];
     items.forEach(([label, fn]) => { const b = document.createElement("button");
-      b.type = "button"; b.className = "chip"; b.textContent = label;
+      b.type = "button"; b.className = "set-row settings-top-row"; b.innerHTML = label + ' <span class="chev">›</span>';
       b.addEventListener("click", fn); grid.appendChild(b); });
-    settingsView.querySelector("h2")?.after(grid);
+    ($("#settingsSearchWrap") || settingsView.querySelector("h2"))?.after(grid);
     // Account type + verification + teen/child safety + preference toggles
     const extra = document.createElement("div");
     const acctType = store.get("accountType", "Personal");
@@ -4634,7 +4626,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=42"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=43"; img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -5071,3 +5063,83 @@ console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + 
 })();
 
 console.info("KwikTok v42 — Profile top-right message + settings gear side by side, visible and clickable.");
+
+
+/* ===== v43 Settings TikTok-orderly + all old features, search, honest rows ===== */
+(function v43(){
+  const view = $("#settingsView"); if (!view) return;
+  /* Move injected v32 extra groups into their TikTok-order sections */
+  const targets = [["Account type", "#acctExtra"], ["Privacy & interactions", "#privacyExtra"],
+    ["Playback, data", "#playbackExtra"], ["Help", "#helpExtra"]];
+  [...view.querySelectorAll(":scope > div > h3")].forEach((h) => {
+    const t = targets.find(([k]) => h.textContent.includes(k));
+    if (!t) return;
+    const dest = $(t[1]); if (!dest) return;
+    const list = h.nextElementSibling;
+    dest.appendChild(h); if (list) dest.appendChild(list);
+  });
+  const go = (v) => () => requireSignIn(() => showView(v));
+  const wire = (id, fn) => $("#"+id)?.addEventListener("click", fn);
+  wire("toolPersonal", () => requireSignIn(() => showView("editProfile")));
+  wire("toolCreator", go("studio"));
+  wire("toolBusiness", go("shop"));
+  wire("toolAssets", () => { showView("profile"); document.querySelector('[data-ptab="sounds"]')?.click(); });
+  wire("toolStudio", go("studio"));
+  wire("managePostsBtn", () => { showView("profile"); document.querySelector('[data-ptab="videos"]')?.click(); });
+  wire("liveNotifBtn", () => $("#notifSettings")?.scrollIntoView({ behavior: "smooth" }));
+  wire("familyPairingBtn", () => toast("Family pairing: parent links a teen account with a code — teen safety stays on until 18. Code linking is not live yet."));
+  wire("ordersBtn", go("shop"));
+  wire("monetizationBtn", go("wallet"));
+  wire("payoutsBtn", () => toast("Payouts open when a payment provider connects — earnings stay in Wallet, no fake payout."));
+  wire("creatorMusicBtn", () => showView("sounds"));
+  wire("creatorEffectsBtn", () => requireSignIn(() => { showView("create"); startCamera(); }));
+  wire("loginActivityBtn", () => toast("Login activity: this device session only — server login history is not connected yet."));
+  wire("securityPhoneBtn", () => {
+    const p = $("#settingsPhone")?.textContent;
+    toast(p ? "Phone on file: " + p : "No phone on file — add it in Edit profile / account sign-up.");
+  });
+  [["connectInstagramBtn","Instagram"],["connectFacebookBtn","Facebook"],["connectPaypalBtn","PayPal"]]
+    .forEach(([id, name]) => wire(id, () => toast(name + " is not connected to KwikTok yet — nothing was linked.")));
+  /* General: units / region saved on this phone */
+  const units = $("#unitsSelect"), region = $("#regionSelect");
+  if (units) { units.value = store.get("units", "metric");
+    units.addEventListener("change", () => { store.set("units", units.value); toast("Units saved ✓"); }); }
+  if (region) { region.value = store.get("region", "");
+    region.addEventListener("change", () => { store.set("region", region.value);
+      toast(region.value === "US" ? "Region: United States — Shop selling still needs seller verification."
+        : "Region saved ✓"); }); }
+  /* Accessibility: larger text on this phone */
+  const lt = $("#largeTextBtn");
+  const applyLt = () => { const on = !!store.get("largeText", false);
+    document.body.classList.toggle("large-text", on);
+    if (lt) { lt.textContent = on ? "On" : "Off"; lt.setAttribute("aria-pressed", String(on)); } };
+  lt?.addEventListener("click", () => { store.set("largeText", !store.get("largeText", false)); applyLt(); });
+  applyLt();
+  /* Search settings: filter rows + headings, real filtering */
+  const search = $("#settingsSearch");
+  search?.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    let any = false;
+    view.querySelectorAll(".settings-top-row").forEach((b) => {
+      const hit = !q || b.textContent.toLowerCase().includes(q);
+      b.hidden = !hit; if (hit) any = true;
+    });
+    view.querySelectorAll("li").forEach((li) => {
+      const hay = (li.textContent + " " + (li.dataset.keywords || "")).toLowerCase();
+      const hit = !q || hay.includes(q);
+      li.hidden = !hit; if (hit) any = true;
+    });
+    view.querySelectorAll("h3.settings-head, #acctExtra h3, #privacyExtra h3, #playbackExtra h3, #helpExtra h3")
+      .forEach((h) => {
+        let el = h.nextElementSibling, visible = !q;
+        while (el && el.tagName !== "H3" && !el.classList.contains("settings-head")) {
+          if (el.querySelector?.("li:not([hidden])") || (el.tagName === "LI" && !el.hidden)) visible = true;
+          el = el.nextElementSibling;
+          if (el && el.tagName === "H3") break;
+        }
+        h.hidden = !visible;
+      });
+    const nr = $("#settingsNoResults"); if (nr) nr.hidden = any || !q;
+  });
+  console.info("KwikTok v43 — Settings TikTok-orderly, search, all old features, sign out bottom.");
+})();

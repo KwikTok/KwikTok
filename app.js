@@ -6651,9 +6651,7 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
     action(p, "Open Wallet", () => { panel().hidden = true; showView("wallet"); }, true);
   });
   $("#liveRewardsBtn")?.addEventListener("click", rewards);
-  $("#liveFestBtn")?.addEventListener("click", rewards);
   $("#liveFestIconBtn")?.addEventListener("click", rewards);
-  $("#liveFestClose")?.addEventListener("click", () => { $("#liveFestBanner").hidden = true; });
   $("#liveHomeBtn")?.addEventListener("click", () => { showView("feed"); $("#tabLive")?.click(); });
   $("#liveFlipBtn")?.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera($("#liveSetupPreview")); });
   $("#liveEnhanceBtn")?.addEventListener("click", () => { buildToolTray($("#liveTray"), "smooth"); panel().hidden = true; });
@@ -6734,3 +6732,4 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
       x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
   }));
 })();
+console.info("KwikTok v64 — LIVE banner removed.");

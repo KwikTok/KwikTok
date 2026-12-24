@@ -401,3 +401,29 @@ body{background:#000}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:700px){.brand-text{display:none}.brand-logo{width:32px;height:32px}#langSelect{max-width:74px;font-size:12px;padding:5px 2px}}
 @media(prefers-reduced-motion:reduce){.view{animation:none}#feed,.tabs{scroll-behavior:auto}}
+
+
+/* v35 Inbox alignment: old-app exact dark (#000/#161616/#fe2c55/#25f4ee), clean order */
+#inboxView{background:#000;color:#fff;max-width:640px}
+#inboxView .inbox-head{padding:2px 0 10px}
+#inboxView .inbox-head h2{margin:0;font-size:22px;font-weight:900}
+.inbox-head-actions{display:flex;gap:6px;align-items:center}
+.inbox-icon-btn{background:none;border:0;color:#fff;font-size:20px;width:42px;height:42px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.inbox-icon-btn:active{background:#161616}
+#inboxView .story-row{padding:10px 0 14px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.inbox-cats{display:flex;flex-direction:column}
+.inbox-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;padding:13px 2px;cursor:pointer;font-size:16px}
+.inbox-row:active,.inbox-row.active{background:#161616}
+.inbox-row-icon{width:46px;height:46px;flex:none;border-radius:50%;background:#161616;display:inline-flex;align-items:center;justify-content:center;font-size:21px;overflow:hidden}
+.inbox-row-icon.pink{background:#fe2c55}.inbox-row-icon.cyan{background:#25f4ee}.inbox-row-icon.gold{background:#f5b301}
+.inbox-row-icon img{width:100%;height:100%;object-fit:cover}
+.inbox-chevron{color:rgba(255,255,255,.55);font-size:24px;line-height:1}
+.inbox-notif-head{justify-content:space-between;margin:16px 0 4px}
+.inbox-chats-title{margin:22px 0 10px;font-size:17px;font-weight:900}
+#conversationSearch{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:0;background:#161616;color:#fff;font-size:16px}
+#conversationSearch::placeholder{color:rgba(255,255,255,.55)}
+#inboxView .list li{border-bottom:1px solid rgba(255,255,255,.08)}
+#inboxView .convo-row{padding:12px 2px}
+#inboxView .unread-dot{background:#fe2c55}
+#inboxView .notif-row.unread{background:#161616}
+@media(prefers-reduced-motion:reduce){#inboxView .story-row{scroll-behavior:auto}}

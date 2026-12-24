@@ -7,16 +7,16 @@
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon.svg?v=34" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=34">
-<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=34">
-<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=34">
-<link rel="stylesheet" href="styles.css?v=34">
+<link rel="icon" href="icons/icon.svg?v=35" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=35">
+<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=35">
+<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=35">
+<link rel="stylesheet" href="styles.css?v=35">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=34" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=35" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=34" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=35" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab" id="tabLive" type="button">📺 LIVE</button>
     <button class="tab" id="tabCommunity" type="button">Community</button>
@@ -238,23 +238,34 @@
 
 <section id="inboxView" class="view" hidden>
   <div class="inbox-head"><h2 data-i18n="inbox">Inbox</h2>
-    <button id="inboxSoundBtn" class="chip" type="button" aria-pressed="true">🔊 Sounds on</button></div>
-  <div class="profile-tabs">
-    <button class="ptab active" data-inbox-tab="chats">💬 Chats</button>
-    <button class="ptab" data-inbox-tab="notifications">🔔 Notifications <span id="notifBadge" class="badge" hidden>0</span></button>
-  </div>
-  <div id="inboxChats">
-    <div style="display:flex;gap:10px;margin:12px 0"><button class="primary" data-call="video">📹 Video preview</button><button class="primary" data-call="voice">🎤 Mic check</button></div>
-    <p class="muted small">Tap a person to text them. Voice and video calls ring on this device; person-to-person streaming connects with the call backend.</p>
-    <input type="search" id="conversationSearch" placeholder="Search conversations" aria-label="Search conversations">
-    <ul id="conversationList" class="list"></ul>
+    <span class="inbox-head-actions">
+      <button id="inboxSoundBtn" class="inbox-icon-btn" type="button" aria-pressed="true" aria-label="Inbox sounds">🔊</button>
+      <button id="inboxCreateBtn" class="inbox-icon-btn" type="button" aria-label="Create">➕</button>
+    </span></div>
+  <div id="inboxTopRow">
+    <button id="onThisDayBtn" class="inbox-row" type="button">
+      <span class="inbox-row-icon">🕰</span><span class="grow"><strong>On this day</strong></span><span class="inbox-chevron">›</span>
+    </button>
+    <div class="story-row" id="storyRow" aria-label="Live and stories"></div>
+    <nav class="inbox-cats" aria-label="Inbox categories">
+      <button class="inbox-row" type="button" data-inbox-cat="followers"><span class="inbox-row-icon pink">👥</span><span class="grow"><strong>New followers</strong></span><span class="inbox-chevron">›</span></button>
+      <button class="inbox-row" type="button" data-inbox-cat="activities"><span class="inbox-row-icon cyan">🔔</span><span class="grow"><strong>Activities</strong></span><span class="inbox-chevron">›</span></button>
+      <button class="inbox-row" type="button" data-inbox-cat="shop"><span class="inbox-row-icon">🛍</span><span class="grow"><strong>Shop</strong></span><span class="inbox-chevron">›</span></button>
+      <button class="inbox-row" type="button" data-inbox-cat="system"><span class="inbox-row-icon"><img src="icons/icon.svg?v=35" alt=""></span><span class="grow"><strong>System notifications</strong></span><span id="notifBadge" class="badge" hidden>0</span><span class="inbox-chevron">›</span></button>
+      <button class="inbox-row" type="button" data-inbox-cat="monetization"><span class="inbox-row-icon gold">🪙</span><span class="grow"><strong>Monetization</strong></span><span class="inbox-chevron">›</span></button>
+    </nav>
   </div>
   <div id="inboxNotifications" hidden>
-    <div class="row" style="justify-content:space-between;margin:12px 0">
-      <strong>System notifications</strong>
+    <div class="row inbox-notif-head">
+      <strong id="notifTitle">System notifications</strong>
       <button id="notifMarkRead" class="chip" type="button">Mark all read</button>
     </div>
     <ul id="inboxList" class="list"></ul>
+  </div>
+  <div id="inboxChats">
+    <h3 class="inbox-chats-title">Chats</h3>
+    <input type="search" id="conversationSearch" placeholder="Search" aria-label="Search conversations">
+    <ul id="conversationList" class="list"></ul>
   </div>
 </section>
 
@@ -432,8 +443,8 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v34 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=34" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v35 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=35" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -662,7 +673,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=34" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=35" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -711,6 +722,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

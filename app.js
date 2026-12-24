@@ -511,7 +511,7 @@ function paintOtpResend() {
 }
 function friendlyAuthError(e) {
   const m = (e && e.message) || String(e || "");
-  if (/rate limit|only request this after/i.test(m)) return "A code was just sent. Wait about a minute, check inbox and spam, then tap Resend code.";
+  if (/rate limit|only request this after/i.test(m)) return "A code was just sent. Wait about a minute, check Primary and Spam, then tap Resend code.";
   if (/invalid|expired|token/i.test(m)) return "That code is wrong or expired. Check the newest KwikTok Team email, or tap Resend code.";
   return m;
 }
@@ -533,7 +533,7 @@ function showOtp(email, type, details = {}, sentAt = Date.now()) {
   $("#otpEmailLabel").textContent = email;
   $("#otpSection").hidden = false;
   $("#authTitle").textContent = "Enter your code";
-  $("#authHint").textContent = "KwikTok Team sent a code to " + email + ". Check your inbox and spam, then enter it here.";
+  $("#authHint").textContent = "KwikTok Team sent a code to " + email + ". Check Primary first. If it is in Spam, tap Not spam / move it to Primary and add kwiktokapp@gmail.com to contacts.";
   $("#signInStatus").textContent = "Enter the code from your KwikTok Team email.";
   const sc = document.querySelector("#signInPrompt .auth-scroll"); if (sc) sc.scrollTop = 0;
   $("#otpSection").scrollIntoView({ block: "start" });
@@ -575,7 +575,7 @@ $("#otpVerify").addEventListener("click", async () => {
 $("#otpResend").addEventListener("click", async () => {
   const status = $("#signInStatus"), btn = $("#otpResend");
   if (!pendingOtp || !kwiktokSupabase) { status.textContent = "Request a new KwikTok code first."; return; }
-  if (otpCooldownLeft() > 0) { status.textContent = "Wait " + otpCooldownLeft() + "s, then tap Resend code. Check inbox and spam first."; return; }
+  if (otpCooldownLeft() > 0) { status.textContent = "Wait " + otpCooldownLeft() + "s, then tap Resend code. Check Primary and Spam first."; return; }
   btn.disabled = true; status.textContent = "Sending a new code…";
   try {
     const res = pendingOtp.type === "signup"
@@ -591,7 +591,7 @@ $("#otpResend").addEventListener("click", async () => {
     }
     otpResendUntil = Date.now() + 60000;
     try { const sv = JSON.parse(sessionStorage.getItem("kwiktok:pendingOtp") || "null"); if (sv) { sv.sentAt = Date.now(); sessionStorage.setItem("kwiktok:pendingOtp", JSON.stringify(sv)); } } catch {}
-    status.textContent = "New KwikTok Team code sent to " + pendingOtp.email + ". Check inbox and spam.";
+    status.textContent = "New KwikTok Team code sent to " + pendingOtp.email + ". Check Primary first, then Spam.";
     toast("New code sent 📧");
   } catch (e) {
     status.textContent = "Could not resend: " + friendlyAuthError(e);
@@ -9973,3 +9973,6 @@ console.info("KwikTok v116 — profile privacy: phone/email never shown on profi
 
 /* v117 classic compact profile; phone/email/DOB only in Account information. */
 console.info("KwikTok v117 — classic compact professional profile, small Personal badge, phone/email/DOB only inside Account information.");
+
+/* v118 email deliverability: plain transactional templates; Primary/Not spam guidance. */
+console.info("KwikTok v118 — simpler transactional email templates and Primary/Not spam code guidance.");

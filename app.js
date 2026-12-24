@@ -6655,14 +6655,123 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
   $("#liveHomeBtn")?.addEventListener("click", () => { showView("feed"); $("#tabLive")?.click(); });
   $("#liveFlipBtn")?.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera($("#liveSetupPreview")); });
   $("#liveEnhanceBtn")?.addEventListener("click", () => { buildToolTray($("#liveTray"), "smooth"); panel().hidden = true; });
-  $("#liveSettingsBtn")?.addEventListener("click", () => openPanel("LIVE Settings", (p) => {
-    note(p, "Smooth, beauty, filters and backgrounds are in Enhance / Effects. Cover image: tap the picture beside your LIVE title.");
-    const comments = store.get("liveCommentsOn", true) !== false;
-    action(p, (comments ? "✓ " : "") + "Allow comments", () => { store.set("liveCommentsOn", !comments); toast("Comments " + (!comments ? "on" : "off") + " for your LIVE."); panel().hidden = true; });
-    const gifts = store.get("liveGiftsOn", true) !== false;
-    action(p, (gifts ? "✓ " : "") + "Allow gifts", () => { store.set("liveGiftsOn", !gifts); toast("Gifts " + (!gifts ? "on" : "off") + " for your LIVE."); panel().hidden = true; });
-    action(p, "Open LIVE Center", () => { panel().hidden = true; showView("liveCenter"); }, true);
-  }));
+  function liveSettings(){
+    openPanel("LIVE Settings", (p) => {
+      const list = document.createElement("div"); list.className = "live-settings-list"; p.appendChild(list);
+      const row = (icon, label, sub, fn) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "live-setting-row";
+        const i = document.createElement("span"); i.className = "live-setting-icon"; i.textContent = icon;
+        const t = document.createElement("span"); t.className = "live-setting-text";
+        const strong = document.createElement("strong"); strong.textContent = label; t.appendChild(strong);
+        if (sub) { const small = document.createElement("small"); small.textContent = sub; t.appendChild(small); }
+        const chev = document.createElement("span"); chev.className = "live-setting-chev"; chev.textContent = "›";
+        b.append(i, t, chev); b.addEventListener("click", fn); list.appendChild(b); return b;
+      };
+      const toggle = (icon, label, sub, key, def, onChange) => {
+        let on = store.get(key, def) !== false && store.get(key, def) === true ? true : (store.get(key, def) === true);
+        on = store.get(key, def) === true;
+        const b = row(icon, label, sub, () => {
+          on = !on; store.set(key, on); sw.classList.toggle("on", on); sw.setAttribute("aria-checked", String(on));
+          if (onChange) onChange(on);
+          toast(label + " " + (on ? "on" : "off") + ".");
+        });
+        b.querySelector(".live-setting-chev").remove();
+        const sw = document.createElement("span"); sw.className = "live-switch" + (on ? " on" : "");
+        sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(on)); sw.setAttribute("aria-label", label);
+        b.appendChild(sw); return b;
+      };
+      const back = (p2) => action(p2, "‹ Back to LIVE Settings", liveSettings);
+      const sub = (title, build) => openPanel(title, (p2) => { build(p2); back(p2); });
+
+      row("👤", "About me", store.get("liveAboutMe","") || "Tell viewers about you", () => sub("About me", (p2) => {
+        note(p2, "Shown to viewers on your LIVE profile.");
+        const el = input(p2, "liveAboutMeInput", "About me — e.g. Artist · Dah-Master Record 🔥", store.get("liveAboutMe",""));
+        el.maxLength = 160;
+        action(p2, "Save About me", () => { store.set("liveAboutMe", el.value.trim()); toast(el.value.trim() ? "👤 About me saved." : "About me cleared."); liveSettings(); }, true);
+      }));
+      toggle("🔇", "Noise suppression", "Reduce background noise", "liveNoiseSuppression", true, async (on) => {
+        const track = camStream && camStream.getAudioTracks()[0];
+        if (track && track.applyConstraints) { try { await track.applyConstraints({ noiseSuppression: on, echoCancellation: on }); } catch {} }
+      });
+      toggle("📶", "Optimize stability", "Smoother LIVE on weak connection", "liveOptimizeStability", false, async (on) => {
+        const track = camStream && camStream.getVideoTracks()[0];
+        if (track && track.applyConstraints) { try { await track.applyConstraints({ frameRate: { max: on ? 24 : 30 } }); } catch {} }
+      });
+      row("📣", "Market viewers", "Bring more viewers to your LIVE", () => sub("Market viewers", (p2) => {
+        note(p2, "Share your LIVE invite free. Paid viewer marketing opens when the payment provider connects — no fake viewers, nothing charged.");
+        action(p2, "Copy LIVE invite link", async () => {
+          const url = location.href.split("#")[0] + "#live";
+          try { await navigator.clipboard.writeText("Join my KwikTok LIVE 🔴 " + url); toast("🔗 LIVE invite link copied."); }
+          catch { toast(url); }
+        }, true);
+      }));
+      row("🛡️", "Moderators", (store.get("liveModerators",[]).length || 0) + " added", () => sub("Moderators", (p2) => {
+        note(p2, "Moderators help watch comments during your LIVE. Full moderator powers connect with the streaming backend.");
+        const el = input(p2, "liveModInput", "@username or email", "");
+        const mods = store.get("liveModerators", []);
+        const render = () => {
+          p2.querySelectorAll(".live-mod-row").forEach((n) => n.remove());
+          (store.get("liveModerators", [])).forEach((m) => {
+            const r = document.createElement("div"); r.className = "live-mod-row";
+            const name = document.createElement("span"); name.textContent = "🛡️ " + m;
+            const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Remove";
+            rm.addEventListener("click", () => {
+              store.set("liveModerators", store.get("liveModerators", []).filter((x) => x !== m));
+              toast("Moderator removed: " + m); render();
+            });
+            r.append(name, rm); p2.insertBefore(r, backBtn);
+          });
+        };
+        action(p2, "Add moderator", () => {
+          const v = el.value.trim().replace(/^@/, "@"); if (!v) { toast("Enter a @username or email."); return; }
+          const cur = store.get("liveModerators", []);
+          if (cur.includes(v)) { toast("Already a moderator."); return; }
+          cur.push(v); store.set("liveModerators", cur); el.value = "";
+          toast("🛡️ Moderator added: " + v); render();
+        }, true);
+        const backBtn = p2.lastChild; render();
+      }));
+      toggle("🎁", "LIVE gifts", "Activate gifts · you keep 70%", "liveGiftsOn", true, (on) => {
+        if (on) toast("🎁 LIVE gifts active — real money opens with the payment provider.");
+      });
+      row("🧑‍🤝‍🧑", "Guardian", store.get("liveGuardian","") || "Add a guardian for your LIVE", () => sub("Guardian", (p2) => {
+        note(p2, "Your guardian can help watch over your LIVE and report problems.");
+        const el = input(p2, "liveGuardianInput", "Guardian @username or email", store.get("liveGuardian",""));
+        action(p2, "Save guardian", () => { store.set("liveGuardian", el.value.trim()); toast(el.value.trim() ? "🧑‍🤝‍🧑 Guardian saved: " + el.value.trim() : "Guardian cleared."); liveSettings(); }, true);
+      }));
+      row("🏆", "Ranking", "LIVE ranking & battles", () => sub("Ranking", (p2) => {
+        note(p2, "Rankings open with the real streaming backend — no fake rankings. Your opt-in is saved now.");
+        const on = store.get("liveRankingOptIn", false) === true;
+        action(p2, (on ? "✓ " : "") + "Join LIVE ranking when it opens", () => {
+          store.set("liveRankingOptIn", !on); toast("Ranking " + (!on ? "opt-in saved." : "opt-in off.")); liveSettings();
+        }, true);
+      }));
+      row("⏺️", "LIVE recordings", store.get("liveAutoRecord", false) ? "Auto-record on" : "Save replays of your LIVE", () => sub("LIVE recordings", (p2) => {
+        note(p2, "Replay saving connects with the streaming backend. Your choice is saved now — nothing is recorded secretly.");
+        const on = store.get("liveAutoRecord", false) === true;
+        action(p2, (on ? "✓ " : "") + "Save a replay after each LIVE", () => {
+          store.set("liveAutoRecord", !on); toast("LIVE recordings " + (!on ? "on." : "off.")); liveSettings();
+        }, true);
+      }));
+      row("🧲", "LIVE setup client acquisition", "Turn viewers into clients", () => sub("LIVE setup client acquisition", (p2) => {
+        note(p2, "Add a booking / shop link viewers can tap during your LIVE.");
+        const el = input(p2, "liveClientLinkInput", "Booking or shop link — https://…", store.get("liveClientLink",""));
+        el.maxLength = 200;
+        action(p2, "Save client link", () => {
+          const v = el.value.trim();
+          if (v && !/^https?:\/\//i.test(v)) { toast("Link must start with https://"); return; }
+          store.set("liveClientLink", v); toast(v ? "🧲 Client link saved." : "Client link cleared."); liveSettings();
+        }, true);
+      }));
+      toggle("🤖", "AI summaries", "Auto summary after your LIVE", "liveAiSummaries", false);
+      toggle("🔞", "Audience 18+", "Only viewers 18 and over", "liveAudience18", false, (on) => {
+        if (on) toast("🔞 Audience set to 18+ for this LIVE.");
+      });
+      toggle("🏷️", "AI-generated disclosure", "Label AI-generated content", "liveAiDisclosure", false);
+      row("🖼️", "LIVE cover", "Cover image for your LIVE", () => { panel().hidden = true; $("#liveCover")?.click(); });
+    });
+  }
+  $("#liveSettingsBtn")?.addEventListener("click", liveSettings);
   $("#liveBoardsBtn")?.addEventListener("click", () => openPanel("Boards", (p) => {
     note(p, "Pin a board message on your LIVE screen for viewers.");
     const el = input(p, "liveBoardText", "Board message — e.g. New song tonight 🔥", store.get("liveBoard",""));
@@ -6733,3 +6842,4 @@ $("#createDraftsBtn")?.addEventListener("click", () => {
   }));
 })();
 console.info("KwikTok v64 — LIVE banner removed.");
+console.info("KwikTok v65 — LIVE Settings exact: About me, noise suppression, stability, market, moderators, gifts, guardian, ranking, recordings, client acquisition, AI summaries, 18+, AI disclosure, cover.");

@@ -281,14 +281,13 @@ function setAvatar(el, u) {
 }
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=38#@" + handle;
+  return "https://kwiktok.github.io/KwikTok/?v=40#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
-  $("#signOutBtn").hidden = !user;
   $("#profileName").textContent = user ? user.name : "Guest";
   $("#profileBadge").innerHTML = user ? badgeHtml(user, myStats.followers) : "";
-  $("#profileHandle").textContent = "@" + (user?.username || "kwiktok") + (isFounder(user) ? " · Dah-Master Studios" : "");
+  $("#profileHandle").textContent = "@" + (user?.username || "kwiktok");
   setAvatar($("#profileAvatar"), user); setAvatar($("#editAvatar"), user);
   const st = $("#profileStatus"); st.hidden = !user?.status; st.textContent = user?.status || "";
   const bio = $("#profileBio"); bio.hidden = !user?.bio; bio.textContent = user?.bio || "";
@@ -303,7 +302,7 @@ function refreshUser() {
   syncPrivateToggles(); updateStats();
 }
 function updateStats() {
-  $("#statFollowing").textContent = myStats.following || follows.size;
+  const sf = $("#statFollowing"); if (sf) sf.textContent = myStats.following || follows.size;
   $("#statFollowers").textContent = myStats.followers || 0;
   $("#statLikes").textContent = myStats.likesReceived || 0;
 }
@@ -327,7 +326,7 @@ async function loadMyStats() {
   refreshUser();
 }
 $("#signInBtn").addEventListener("click", () => requireSignIn(() => {}));
-$("#signOutBtn").addEventListener("click", async () => {
+$("#signOutBtn")?.addEventListener("click", async () => {
   try { if (kwiktokSupabase) await kwiktokSupabase.auth.signOut(); } catch {}
   authUser = null; user = null;
   ["user","liked","follows","followers","comments","wallet","chats","notifications","localVideos","savedVideos","blocked","reports","cart","products"].forEach((k)=>{ try{localStorage.removeItem("kwiktok:"+k);}catch{} });
@@ -726,7 +725,7 @@ if ("serviceWorker" in navigator) {
     swReloaded = true; sessionStorage.setItem("kwiktok-sw-v38", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=38", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=40", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2364,7 +2363,6 @@ function fillEditProfile() {
   if (!user) return;
   $("#editName").value = user.name || "";
   $("#editUsername").value = user.username || "";
-  $("#editStatus").value = user.status || "";
   $("#editBio").value = user.bio || "";
   $("#editLink").value = user.link || "";
   setAvatar($("#editAvatar"), user); syncPrivateToggles();
@@ -2381,7 +2379,7 @@ $("#saveProfileBtn")?.addEventListener("click", async () => {
   if (link && !/^https?:\/\/\S+$/.test(link)) { status.textContent = "Link must start with https://"; return; }
   status.textContent = "Saving…";
   const online = await persistProfile({ name: $("#editName").value.trim(), username,
-    status: $("#editStatus").value.trim(), bio: $("#editBio").value.trim(), link });
+    status: user?.status || "", bio: $("#editBio").value.trim(), link });
   status.textContent = online ? "Profile saved online ✓" :
     "Saved on this phone ✓ Online profile columns connect with the backend step.";
   toast("Profile saved ✓");
@@ -3263,7 +3261,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=38" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=40" }); } catch {}
   }
 };
 
@@ -3306,7 +3304,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=38" });
+    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=40" });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4230,7 +4228,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=38" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img src="icons/logo-wordmark.svg?v=40" alt="KwikTok" style="width:170px;border-radius:14px">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
@@ -4636,7 +4634,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=38"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=40"; img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -4790,12 +4788,12 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     updateInboxBadge();
   };
   syncChrome();
-  console.info("KwikTok v38 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
+  console.info("KwikTok v40 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
 })();
 
 /* v38 cache-bust: purge any legacy inbox category rows */
 document.querySelectorAll("#inboxTopRow,#inboxCats,#storyRow,[data-inbox-cat]").forEach((el)=>el.remove());
-console.info("KwikTok v38 — cache-bust, inbox Activity/Messages/LIVE/System + chips only.");
+console.info("KwikTok v40 — cache-bust, inbox Activity/Messages/LIVE/System + chips only.");
 
 /* ===== v38: LIVE presence so Inbox LIVE shows people live now ===== */
 (function(){
@@ -4832,5 +4830,238 @@ console.info("KwikTok v38 — cache-bust, inbox Activity/Messages/LIVE/System + 
     }, 800);
   });
   $("#endLiveBtn")?.addEventListener("click", unpublishLive);
-  console.info("KwikTok v38 — Inbox Activity/Messages/LIVE/System verified, live presence + reply/mention notifications.");
+  console.info("KwikTok v40 — Inbox Activity/Messages/LIVE/System verified, live presence + reply/mention notifications.");
+})();
+
+/* ===== v39 Profile exact old layout, real data only ===== */
+(function(){
+  function card(title, sub, onClick){
+    const b = document.createElement("button"); b.type = "button"; b.className = "showcase-card";
+    const t = document.createElement("strong"); t.textContent = title;
+    const p = document.createElement("span"); p.className = "muted small"; p.textContent = sub;
+    b.append(t, p); if (onClick) b.addEventListener("click", onClick);
+    return b;
+  }
+  async function renderProfileExtras(){
+    const founder = isFounder(user) ||
+      (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL;
+    const pill = $("#profileAccountPill");
+    if (pill) pill.textContent = founder ? "Business" : store.get("accountType", "Personal");
+    const fc = $("#founderCard"); if (fc) fc.hidden = !founder;
+    const fsb = $("#founderStatusBtn");
+    if (fsb) fsb.textContent = user?.status ? user.status : "Add status +";
+    const mine = myVideos().filter((v) => !v.private);
+    const sv = $("#statVideos"); if (sv) sv.textContent = mine.length;
+    const sw = $("#statViews");
+    if (sw) {
+      let views = mine.reduce((a, v) => a + (v.views || 0), 0);
+      const ids = mine.filter((v) => isUuid(v.id)).map((v) => v.id);
+      if (kwiktokSupabase && ids.length) {
+        try {
+          const { count, error } = await kwiktokSupabase.from("video_views")
+            .select("video_id", { count: "exact", head: true }).in("video_id", ids);
+          if (!error && count != null) views = count;
+        } catch {}
+      }
+      sw.textContent = formatCount(views);
+    }
+    // LIVE BATTLES: real live presence only, honest empty otherwise
+    const lb = $("#liveBattlesText");
+    if (lb && kwiktokSupabase && authUser) {
+      try {
+        const since = new Date(Date.now() - 120000).toISOString();
+        const { data } = await kwiktokSupabase.from("live_sessions")
+          .select("host_id").is("ended_at", null).gte("last_seen", since);
+        const others = (data || []).filter((r) => r.host_id !== authUser.id).length;
+        const meLive = (data || []).some((r) => r.host_id === authUser.id);
+        lb.textContent = meLive ? "You are LIVE now 🔴"
+          : others ? others + (others === 1 ? " creator is" : " creators are") + " LIVE now — tap Go LIVE to battle."
+          : "No live battles yet. Go LIVE to start one.";
+      } catch { lb.textContent = "No live battles yet. Go LIVE to start one."; }
+    }
+    const launch = $("#launchShowcase"), miles = $("#milestonesRow"),
+          feat = $("#featuredRow"), ann = $("#announcementsRow");
+    if (launch) {
+      launch.innerHTML = "";
+      if (founder) launch.appendChild(card("👑 KwikTok — Official showcase",
+        "Snap it, Kwik it, Chat it. · Dah-Master Studios", () => showView("feed")));
+      else if (mine.length) launch.appendChild(card("🎬 " + (mine[0].caption || "My latest video"),
+        "Your latest upload", () => { showView("feed"); }));
+      else launch.appendChild(card("🚀 Launch Showcase", "Post your first video to launch here.",
+        () => showView("create")));
+    }
+    if (miles) {
+      miles.innerHTML = "";
+      miles.append(
+        card("👥 " + (myStats.followers || 0) + " followers",
+          myStats.followers >= VERIFIED_MIN_FOLLOWERS ? "Blue-K verified ✓"
+            : "Blue-K verified at 5,000 followers"),
+        card("🎬 " + mine.length + " videos", "Published on KwikTok"),
+        card("❤️ " + (myStats.likesReceived || 0) + " likes", "Likes received on your videos"));
+      if (founder) miles.appendChild(card("👑 Founder", "Official KwikTok account"));
+    }
+    if (feat) {
+      feat.innerHTML = "";
+      const top = [...mine].sort((a, b) =>
+        (likeCount(b) + (b.views || 0)) - (likeCount(a) + (a.views || 0)))[0];
+      if (top) feat.appendChild(card("⭐ " + (top.caption || "Featured video"),
+        "❤️ " + likeCount(top) + " · 👁 " + formatCount(top.views || 0),
+        () => { showView("feed"); }));
+      else feat.appendChild(card("⭐ Featured", "Nothing featured yet — post a video first.",
+        () => showView("create")));
+    }
+    if (ann) {
+      ann.innerHTML = "";
+      const items = (typeof announcementNotifs !== "undefined" ? announcementNotifs : []).slice(0, 5);
+      if (items.length) items.forEach((n) => ann.appendChild(card("📣 KwikTok",
+        String(n.text || "").replace(/^Announcement:\s*/i, ""),
+        () => { showView("inbox");
+          document.querySelector('[data-inbox-main="system"]')?.click(); })));
+      else ann.appendChild(card("📣 Announcements", "No announcements yet.",
+        () => { showView("inbox");
+          document.querySelector('[data-inbox-main="system"]')?.click(); }));
+    }
+  }
+  const refreshV38 = refreshUser;
+  refreshUser = function(){ refreshV38(); renderProfileExtras(); };
+  const showV38 = showView;
+  showView = function(name){ showV38(name); if (name === "profile") renderProfileExtras(); };
+  // LIVE profile tab: people live now, honest empty
+  const gridV38 = renderProfileGrid;
+  renderProfileGrid = async function(){
+    if (profileTab !== "live") return gridV38();
+    const grid = $("#profileGrid"); grid.innerHTML = "";
+    const note = $("#profileGridNote"); note.textContent = "";
+    $("#playlistTools").hidden = true;
+    let rows = [];
+    if (kwiktokSupabase) {
+      try {
+        const since = new Date(Date.now() - 120000).toISOString();
+        const { data } = await kwiktokSupabase.from("live_sessions")
+          .select("host_id,title,started_at").is("ended_at", null)
+          .gte("last_seen", since).order("started_at", { ascending: false });
+        rows = data || [];
+      } catch {}
+    }
+    if (!rows.length) {
+      grid.innerHTML = '<p class="muted">No one is LIVE right now. Tap Go LIVE to be first 🔴</p>';
+      return;
+    }
+    for (const sess of rows) {
+      let host = PEOPLE.find((p) => p.id === sess.host_id);
+      if (!host && kwiktokSupabase) {
+        try {
+          const { data } = await kwiktokSupabase.from("profiles")
+            .select("id,username,display_name,avatar_url").eq("id", sess.host_id).maybeSingle();
+          if (data) host = { id: data.id, name: data.display_name || data.username,
+            handle: "@" + data.username, avatarUrl: data.avatar_url || "" };
+        } catch {}
+      }
+      const b = document.createElement("button"); b.type = "button"; b.className = "tile live-tile";
+      b.innerHTML = '<span class="live-badge">🔴 LIVE</span><span class="tile-cap"></span>';
+      b.querySelector(".tile-cap").textContent =
+        (host ? host.name + " " + host.handle : "KwikTok creator") +
+        (sess.title ? " · " + sess.title : "");
+      b.addEventListener("click", () => showView("liveCenter"));
+      grid.appendChild(b);
+    }
+  };
+  $("#profileMessageBtn")?.addEventListener("click", () => {
+    showView("inbox");
+    document.querySelector('[data-inbox-main="messages"]')?.click();
+  });
+  const addStatus = () => requireSignIn(async () => {
+    const next = prompt("Add status", user?.status || "");
+    if (next === null) return;
+    await persistProfile({ status: next.trim().slice(0, 80) });
+    toast("Status saved ✓"); renderProfileExtras();
+  });
+  $("#profileAddStatus")?.addEventListener("click", addStatus);
+  $("#founderStatusBtn")?.addEventListener("click", addStatus);
+  $("#profileGoLiveBtn")?.addEventListener("click", () =>
+    requireSignIn(() => { showView("liveSetup"); startCamera($("#liveSetupPreview")); }));
+  console.info("KwikTok v40 — Profile exact old layout, real stats, no Sign out on Profile.");
+})();
+
+/* ===== v40 Edit profile exact old overlay ===== */
+(function(){
+  let pendingType = null;
+  function links(){ return store.get("profileLinks", { music:"", brand:"", store:"", extra:[] }); }
+  function extraRow(value = ""){
+    const wrap = document.createElement("div"); wrap.className = "extra-link-row";
+    const input = document.createElement("input"); input.type = "url";
+    input.maxLength = 200; input.placeholder = "https://your-link.com"; input.value = value;
+    input.className = "extra-link-input";
+    const del = document.createElement("button"); del.type = "button";
+    del.className = "remove-photo"; del.textContent = "Remove";
+    del.setAttribute("aria-label", "Remove link");
+    del.addEventListener("click", () => wrap.remove());
+    wrap.append(input, del); return wrap;
+  }
+  function fillEditExtras(){
+    const l = links();
+    $("#editLinkMusic").value = l.music || "";
+    $("#editLinkBrand").value = l.brand || "";
+    $("#editLinkStore").value = l.store || "";
+    const box = $("#editExtraLinks"); box.innerHTML = "";
+    (l.extra || []).forEach((v) => box.appendChild(extraRow(v)));
+    const founder = isFounder(user) ||
+      (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL;
+    pendingType = store.get("accountType", founder ? "Business" : "Personal");
+    syncPills();
+  }
+  function syncPills(){
+    document.querySelectorAll("[data-account-type]").forEach((b) => {
+      const on = b.dataset.accountType === pendingType;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  document.querySelectorAll("[data-account-type]").forEach((b) =>
+    b.addEventListener("click", () => { pendingType = b.dataset.accountType; syncPills(); }));
+  $("#addLinkBtn")?.addEventListener("click", () => {
+    const box = $("#editExtraLinks");
+    if (box.children.length >= 5) { toast("Up to 5 extra links."); return; }
+    box.appendChild(extraRow());
+    box.lastChild.querySelector("input")?.focus();
+  });
+  $("#editProfileClose")?.addEventListener("click", () => showView("profile"));
+  $("#removeAvatarBtn")?.addEventListener("click", () => requireSignIn(async () => {
+    if (!user?.avatarUrl) { toast("No profile photo to remove."); return; }
+    await persistProfile({ avatarUrl: "" });
+    setAvatar($("#editAvatar"), user); setAvatar($("#profileAvatar"), user);
+    toast("Profile photo removed.");
+  }));
+  $("#saveProfileBtn")?.addEventListener("click", () => {
+    const vals = ["#editLinkMusic","#editLinkBrand","#editLinkStore"]
+      .map((id) => $(id).value.trim());
+    const extra = [...document.querySelectorAll(".extra-link-input")]
+      .map((i) => i.value.trim()).filter(Boolean);
+    const bad = [...vals, ...extra].find((v) => v && !/^https?:\/\/\S+$/.test(v));
+    if (bad) { $("#editProfileStatus").textContent = "Links must start with https://"; return; }
+    store.set("profileLinks", { music: vals[0], brand: vals[1], store: vals[2], extra });
+    if (pendingType) store.set("accountType", pendingType);
+    renderProfileLinks();
+  });
+  function renderProfileLinks(){
+    let box = $("#profileLinksRow");
+    if (!box) {
+      box = document.createElement("p"); box.id = "profileLinksRow"; box.className = "profile-links-row";
+      $("#profileLink")?.closest("p")?.after(box);
+    }
+    const l = links(); box.innerHTML = "";
+    [["🎵 Music", l.music], ["🏷️ Brand", l.brand], ["🛍️ Store", l.store],
+     ...(l.extra || []).map((v) => ["🔗 Link", v])].forEach(([label, url]) => {
+      if (!url) return;
+      const a = document.createElement("a"); a.href = url; a.target = "_blank";
+      a.rel = "noopener"; a.textContent = label; box.appendChild(a);
+    });
+    box.hidden = !box.children.length;
+  }
+  const showV39 = showView;
+  showView = function(name){
+    showV39(name);
+    if (name === "editProfile") { fillEditProfile(); fillEditExtras(); }
+    if (name === "profile") renderProfileLinks();
+  };
+  console.info("KwikTok v40 — Edit profile exact old overlay, links + account type pills.");
 })();

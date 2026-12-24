@@ -6,17 +6,17 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=38">
-<link rel="icon" href="icons/icon.svg?v=38" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=38">
-<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=38">
-<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=38">
-<link rel="stylesheet" href="styles.css?v=38">
+<link rel="manifest" href="manifest.json?v=40">
+<link rel="icon" href="icons/icon.svg?v=40" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=40">
+<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=40">
+<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=40">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=38" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=40" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=38" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=40" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab" id="tabLive" type="button">📺 LIVE</button>
     <button class="tab" id="tabCommunity" type="button">Community</button>
@@ -297,28 +297,41 @@
 
 <section id="profileView" class="view" hidden>
   <div class="profile-head">
-    <button class="avatar big avatar-btn" id="profileAvatar" aria-label="Change profile picture">D</button>
-    <input type="file" id="avatarInput" accept="image/*" hidden>
-    <div class="grow">
+    <div class="profile-avatar-wrap">
+      <button class="avatar big avatar-btn" id="profileAvatar" aria-label="Change profile picture">D</button>
+      <button class="profile-plus" id="profileAddStatus" type="button" aria-label="Add status">+</button>
+      <input type="file" id="avatarInput" accept="image/*" hidden>
+    </div>
+    <div class="grow profile-id">
       <h2><span id="profileName">Guest</span> <span id="profileBadge"></span></h2>
-      <p class="muted" id="profileHandle">@kwiktok</p>
+      <p class="profile-handle-row"><span class="muted" id="profileHandle">@kwiktok</span>
+        <span class="biz-pill" id="profileAccountPill">Business</span></p>
       <p id="profileStatus" class="profile-status" hidden></p>
       <p id="profileBio" hidden></p>
       <p><a id="profileLink" target="_blank" rel="noopener" hidden></a></p>
       <p class="muted" id="profilePhone" hidden></p>
       <p class="muted small" id="profilePrivateNote" hidden>🔒 Private account</p>
     </div>
-    <button class="cam-btn dark" id="settingsBtn" aria-label="Settings">⚙</button>
+    <div class="profile-top-actions">
+      <button class="cam-btn dark" id="profileMessageBtn" type="button" aria-label="Messages">✉️</button>
+      <button class="cam-btn dark" id="settingsBtn" aria-label="Settings">⚙</button>
+    </div>
   </div>
-  <div class="stats">
-    <div><strong id="statFollowing">0</strong><span data-i18n="following">Following</span></div>
-    <div><strong id="statFollowers">0</strong><span data-i18n="followers">Followers</span></div>
-    <div><strong id="statLikes">0</strong><span data-i18n="likes">Likes</span></div>
+  <div class="stats profile-stats">
+    <div><strong id="statFollowers">0</strong><span>Followers</span></div>
+    <div><strong id="statLikes">0</strong><span>Likes</span></div>
+    <div><strong id="statViews">0</strong><span>Views</span></div>
+    <div><strong id="statVideos">0</strong><span>Videos</span></div>
   </div>
-  <div class="row wrap-row">
-    <button id="editProfileBtn" class="primary">✏️ Edit profile</button>
-    <button id="shareProfileBtn" class="chip">↗ Share profile</button>
-    <button id="qrProfileBtn" class="chip">▦ QR code</button>
+  <div class="live-battles-card" id="liveBattlesCard">
+    <div class="grow"><strong>⚔️ LIVE BATTLES</strong>
+      <p class="muted small" id="liveBattlesText">No live battles yet. Go LIVE to start one.</p></div>
+    <button class="primary" id="profileGoLiveBtn" type="button">Go LIVE</button>
+  </div>
+  <div class="profile-actions">
+    <button id="editProfileBtn" class="primary grow">✏️ Edit profile</button>
+    <button id="shareProfileBtn" class="share-circle" type="button" aria-label="Share profile">↗</button>
+    <button id="walletBtn" class="chip" type="button">👛 Wallet</button>
   </div>
   <div id="profileQr" class="qr-box" hidden>
     <img id="profileQrImg" alt="Profile QR code" width="180" height="180">
@@ -326,12 +339,28 @@
     <button id="copyProfileLinkBtn" class="chip" type="button">🔗 Copy profile link</button>
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
-  <button id="signOutBtn" hidden data-i18n="signOut">Sign out</button>
+  <div class="founder-card" id="founderCard" hidden>
+    <div class="founder-card-head"><img src="icons/icon.svg?v=40" alt="" width="34" height="34">
+      <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
+      <span class="biz-pill">FOUNDER</span></div>
+    <ul class="founder-rows">
+      <li><span>Account type</span><strong>Business</strong></li>
+      <li><span>Role</span><strong>FOUNDER</strong></li>
+      <li><span>Status</span><button class="link-btn" id="founderStatusBtn" type="button">Add status +</button></li>
+    </ul>
+  </div>
+  <div class="profile-sections">
+    <h3>🚀 Launch Showcase</h3><div class="showcase-row" id="launchShowcase"></div>
+    <h3>🏆 Milestones</h3><div class="showcase-row" id="milestonesRow"></div>
+    <h3>⭐ Featured</h3><div class="showcase-row" id="featuredRow"></div>
+    <h3>📣 Announcements</h3><div class="showcase-row" id="announcementsRow"></div>
+  </div>
   <div class="profile-tabs scroll-tabs">
     <button class="ptab active" data-ptab="videos">▦ Videos</button>
-    <button class="ptab" data-ptab="reposts">🔁 Reposts</button>
     <button class="ptab" data-ptab="liked">❤️ Liked</button>
     <button class="ptab" data-ptab="saved">🔖 Saved</button>
+    <button class="ptab" data-ptab="reposts">🔁 Reposts</button>
+    <button class="ptab" data-ptab="live">🔴 LIVE</button>
     <button class="ptab" data-ptab="private">🔒 Private</button>
     <button class="ptab" data-ptab="drafts">💾 Drafts</button>
     <button class="ptab" data-ptab="playlists">🎞️ Playlists</button>
@@ -441,8 +470,8 @@
   <h3>💾 Storage &amp; about</h3>
   <ul class="list settings-list">
     <li><span>Cache</span><button id="clearCacheBtn" type="button">Clear cache</button></li>
-    <li><span>Version</span><span class="muted">KwikTok v38 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=38" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v40 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=40" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
     <li><a href="mailto:kwiktokapp@gmail.com?subject=KwikTok%20help%20%2F%20feedback">✉️ Help &amp; feedback</a></li>
   </ul>
@@ -470,21 +499,42 @@
   </div>
 </section>
 
-<section id="editProfileView" class="view" hidden>
-  <button class="back-btn" data-back="profile">←</button>
-  <h2>✏️ Edit profile</h2>
-  <div class="profile-head"><button class="avatar big avatar-btn" id="editAvatar" aria-label="Change profile picture">D</button>
-  <div><button id="editAvatarBtn" class="primary" type="button">📷 Change picture</button>
-  <p class="muted small">Uploads to your KwikTok storage when signed in.</p></div></div>
-  <label>Name<input type="text" id="editName" maxlength="60" placeholder="Display name"></label>
+<section id="editProfileView" class="view edit-profile-overlay" hidden>
+  <div class="edit-profile-head"><h2>Edit profile</h2>
+    <button class="edit-close" id="editProfileClose" type="button" aria-label="Close">✕</button></div>
+  <div class="edit-avatar-wrap">
+    <button class="avatar big avatar-btn" id="editAvatar" aria-label="Change profile picture">D</button>
+    <span class="edit-camera-badge" aria-hidden="true">📷</span>
+  </div>
+  <div class="edit-photo-actions">
+    <button id="editAvatarBtn" class="upload-photo" type="button">Upload photo</button>
+    <button id="removeAvatarBtn" class="remove-photo" type="button">Remove</button>
+  </div>
+  <label>Display name<input type="text" id="editName" maxlength="60" placeholder="Display name"></label>
   <label>Username<input type="text" id="editUsername" maxlength="30" placeholder="username" autocapitalize="none"></label>
-  <label>Status<input type="text" id="editStatus" maxlength="80" placeholder="e.g. 🔥 New music soon"></label>
   <label>Bio<textarea id="editBio" maxlength="300" rows="3" placeholder="Tell people about you"></textarea></label>
-  <label>Link<input type="url" id="editLink" maxlength="200" placeholder="https://your-link.com"></label>
-  <div class="row wrap-row"><span>🔒 Private account</span><button id="editPrivateBtn" type="button" aria-pressed="false">Off</button></div>
-  <p class="muted small">Private is saved to your profile when the backend column is ready, and always on this phone. Full private-account enforcement connects with the backend step.</p>
-  <button id="saveProfileBtn" class="primary big" type="button">Save profile</button>
+  <label>Website<input type="url" id="editLink" maxlength="200" placeholder="https://your-website.com"></label>
+  <div class="edit-links">
+    <h3>Links</h3>
+    <label>🎵 Music<input type="url" id="editLinkMusic" maxlength="200" placeholder="https://music-link.com"></label>
+    <label>🏷️ Brand<input type="url" id="editLinkBrand" maxlength="200" placeholder="https://brand-link.com"></label>
+    <label>🛍️ Store<input type="url" id="editLinkStore" maxlength="200" placeholder="https://store-link.com"></label>
+    <div id="editExtraLinks"></div>
+    <button id="addLinkBtn" class="add-link" type="button">+ Add link</button>
+  </div>
+  <div class="edit-account-type">
+    <h3>Account type</h3>
+    <div class="account-pills" role="radiogroup" aria-label="Account type">
+      <button type="button" data-account-type="Personal" aria-pressed="false">Personal</button>
+      <button type="button" data-account-type="Creator" aria-pressed="false">Creator</button>
+      <button type="button" data-account-type="Artist" aria-pressed="false">Artist</button>
+      <button type="button" data-account-type="Business" aria-pressed="false">Business</button>
+    </div>
+  </div>
   <p id="editProfileStatus" role="status"></p>
+  <div class="edit-save-footer">
+    <button id="saveProfileBtn" class="save-gradient" type="button">Save changes</button>
+  </div>
 </section>
 
 <section id="studioView" class="view" hidden>
@@ -671,7 +721,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=38" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=40" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -720,6 +770,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=1"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

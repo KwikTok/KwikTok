@@ -898,3 +898,30 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .cmt-report svg{width:20px;height:20px}
 .cmt-report.on{color:#fe2c55}
 .cmt-report.on svg path:last-child{fill:#fe2c55}
+
+/* v69 report dialog exact old: flag title, child-danger warning, reasons,
+   details, Submit, confidential moderators */
+#reportDialog{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+#reportDialog[hidden]{display:none}
+.report-card{background:#1e1e1e;color:#fff;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(16px + var(--sab));box-shadow:0 -12px 44px rgba(0,0,0,.65)}
+.report-head{display:flex;align-items:center;gap:10px}
+.report-flag{display:flex;color:#fff}
+.report-flag svg{width:26px;height:26px}
+.report-head h2{flex:1;font-size:20px;margin:0}
+.report-x{width:34px;height:34px;border-radius:50%;background:#2c2c2c;border:0;color:#fff;font-size:16px;cursor:pointer;flex:none}
+.report-danger{background:rgba(254,44,85,.14);border:1px solid rgba(254,44,85,.55);color:#ffd7de;border-radius:12px;padding:11px 13px;font-size:14px;line-height:1.45;margin:14px 0 4px}
+.report-why{font-weight:700;font-size:15.5px;margin:16px 0 8px}
+.report-reasons{display:flex;flex-direction:column}
+.report-reason{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;font-size:16px;text-align:left;padding:13px 4px;cursor:pointer}
+.report-reason .rr-ico{width:28px;text-align:center;flex:none;font-size:18px}
+.report-reason .rr-label{flex:1}
+.report-reason .rr-dot{width:20px;height:20px;border-radius:50%;border:2px solid #6a6a72;flex:none;box-sizing:border-box}
+.report-reason.on .rr-dot{border-color:#fe2c55;background:radial-gradient(circle,#fe2c55 0 6px,transparent 7px)}
+.report-reason.on{font-weight:700}
+.report-details-label{display:block;font-weight:700;font-size:15px;margin:16px 0 8px}
+#reportDetails{width:100%;box-sizing:border-box;background:#2c2c2c;border:1px solid rgba(255,255,255,.12);border-radius:12px;color:#fff;font:inherit;font-size:15px;padding:11px 13px;resize:vertical;outline:none}
+#reportDetails:focus{border-color:#fe2c55}
+.report-confidential{color:#a8a8b0;font-size:13.5px;line-height:1.5;margin:13px 0}
+.report-submit{width:100%;background:#fe2c55;border:0;color:#fff;font-size:16.5px;font-weight:800;border-radius:999px;padding:14px;cursor:pointer}
+.report-submit:disabled{background:#4a4a52;color:#9a9aa2;cursor:not-allowed}
+.report-cancel{width:100%;background:none;border:0;color:#c9c9cf;font-size:15px;font-weight:600;padding:12px;cursor:pointer}

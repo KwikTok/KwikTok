@@ -874,8 +874,23 @@ document.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("cli
     $("#shareSheet").hidden = true;
     requireSignIn(() => { showView("create"); setDuetStitch(kind, shareVideo); startCamera(); });
   } else if (kind === "report") requireSignIn(() => {
-    reports.push({ videoId: shareVideo.id, at: new Date().toISOString(), reason: "share-sheet report" });
-    store.set("reports", reports); $("#shareStatus").textContent = "Reported. Thank you.";
+    const v = shareVideo; if (!v) return;
+    if (store.get("reportedVideos", []).includes(v.id)) { toast("Video already reported — our team will review."); return; }
+    if (v.mine || (authUser && v.authorId && v.authorId === authUser.id)) { toast("This is your video."); return; }
+    $("#shareSheet").hidden = true;
+    window.openKwikReportDialog({ title: "Report video", onSubmit: async (reason, details) => {
+      const fullReason = "video report: " + reason + (details ? " — " + details : "");
+      const done = new Set(store.get("reportedVideos", [])); done.add(v.id);
+      store.set("reportedVideos", [...done]);
+      reports.push({ videoId: v.id, at: new Date().toISOString(), reason: fullReason });
+      store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
+      if (authUser && kwiktokSupabase && isUuid(v.id)) {
+        const { error } = await kwiktokSupabase.from("reports").insert({
+          reporter_id: authUser.id, video_id: v.id, reason: fullReason });
+        toast(error ? "Report saved on this phone only: " + error.message
+                    : "Reported. Thank you — our team will review.");
+      } else toast("Reported on this phone — online reporting opens on uploaded videos.");
+    }});
   });
   else if (kind === "block") requireSignIn(() => {
     blocked.add(shareVideo.author); store.set("blocked", [...blocked]);
@@ -7376,22 +7391,25 @@ console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For Y
       report.setAttribute("aria-pressed", String(reportedComments.has(c.id)));
       report.title = "Report comment";
       report.innerHTML = FLAG;
-      report.addEventListener("click", () => requireSignIn(async () => {
+      report.addEventListener("click", () => requireSignIn(() => {
         if (reportedComments.has(c.id)) { toast("Comment already reported — our team will review."); return; }
         if (authUser && c.userId && c.userId === authUser.id) { toast("This is your comment."); return; }
-        reportedComments.add(c.id); store.set("reportedComments", [...reportedComments]);
-        report.classList.add("on"); report.setAttribute("aria-pressed", "true");
-        reports.push({ videoId: commentVideoId, commentId: c.id,
-          at: new Date().toISOString(), reason: "comment report" });
-        store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
-        if (authUser && kwiktokSupabase && isUuid(c.id)) {
-          const { error } = await kwiktokSupabase.from("reports").insert({
-            reporter_id: authUser.id,
-            video_id: isUuid(commentVideoId) ? commentVideoId : null,
-            comment_id: c.id, reason: "comment report" });
-          toast(error ? "Comment report saved on this phone only: " + error.message
-                      : "Comment reported. Thank you — our team will review.");
-        } else toast("Comment reported on this phone — online reporting opens on uploaded videos.");
+        window.openKwikReportDialog({ title: "Report comment", onSubmit: async (reason, details) => {
+          const fullReason = "comment report: " + reason + (details ? " — " + details : "");
+          reportedComments.add(c.id); store.set("reportedComments", [...reportedComments]);
+          report.classList.add("on"); report.setAttribute("aria-pressed", "true");
+          reports.push({ videoId: commentVideoId, commentId: c.id,
+            at: new Date().toISOString(), reason: fullReason });
+          store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
+          if (authUser && kwiktokSupabase && isUuid(c.id)) {
+            const { error } = await kwiktokSupabase.from("reports").insert({
+              reporter_id: authUser.id,
+              video_id: isUuid(commentVideoId) ? commentVideoId : null,
+              comment_id: c.id, reason: fullReason });
+            toast(error ? "Comment report saved on this phone only: " + error.message
+                        : "Comment reported. Thank you — our team will review.");
+          } else toast("Comment reported on this phone — online reporting opens on uploaded videos.");
+        }});
       }));
       side.append(like, dislike, report);
       li.appendChild(side);
@@ -7608,20 +7626,23 @@ console.info("KwikTok v67 — comments exact sheet: search related, N comments +
       btn.setAttribute("aria-pressed", String(reportedVideos.has(v.id)));
       btn.title = "Report video";
       btn.innerHTML = `<span class="icon">${FLAG}</span>`;
-      btn.addEventListener("click", (e) => { e.stopPropagation(); requireSignIn(async () => {
+      btn.addEventListener("click", (e) => { e.stopPropagation(); requireSignIn(() => {
         if (reportedVideos.has(v.id)) { toast("Video already reported — our team will review."); return; }
         if (v.mine || (authUser && v.authorId && v.authorId === authUser.id)) {
           toast("This is your video."); return; }
-        reportedVideos.add(v.id); store.set("reportedVideos", [...reportedVideos]);
-        btn.classList.add("reported"); btn.setAttribute("aria-pressed", "true");
-        reports.push({ videoId: v.id, at: new Date().toISOString(), reason: "video report" });
-        store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
-        if (authUser && kwiktokSupabase && isUuid(v.id)) {
-          const { error } = await kwiktokSupabase.from("reports").insert({
-            reporter_id: authUser.id, video_id: v.id, reason: "video report" });
-          toast(error ? "Report saved on this phone only: " + error.message
-                      : "Reported. Thank you — our team will review.");
-        } else toast("Reported on this phone — online reporting opens on uploaded videos.");
+        window.openKwikReportDialog({ title: "Report video", onSubmit: async (reason, details) => {
+          const fullReason = "video report: " + reason + (details ? " — " + details : "");
+          reportedVideos.add(v.id); store.set("reportedVideos", [...reportedVideos]);
+          btn.classList.add("reported"); btn.setAttribute("aria-pressed", "true");
+          reports.push({ videoId: v.id, at: new Date().toISOString(), reason: fullReason });
+          store.set("reports", reports); if (typeof renderAdmin === "function") renderAdmin();
+          if (authUser && kwiktokSupabase && isUuid(v.id)) {
+            const { error } = await kwiktokSupabase.from("reports").insert({
+              reporter_id: authUser.id, video_id: v.id, reason: fullReason });
+            toast(error ? "Report saved on this phone only: " + error.message
+                        : "Reported. Thank you — our team will review.");
+          } else toast("Reported on this phone — online reporting opens on uploaded videos.");
+        }});
       }); });
       const disc = actions.querySelector(".music-disc");
       if (disc) actions.insertBefore(btn, disc); else actions.appendChild(btn);
@@ -7630,3 +7651,87 @@ console.info("KwikTok v67 — comments exact sheet: search related, N comments +
   if (!$("#feed").hidden) renderFeed();
 })();
 console.info("KwikTok v68 — report flag on For You rail (report video) + report flag right of every comment, backend reports table.");
+
+/* ===== v69 report dialog (exact old layout) =====
+   Flag + Report video/comment title, child-danger warning, reason list
+   (Child Safety/CSAE, Sexual, Harassment, Violence, Hate, Spam, Illegal,
+   Other), details box, Submit, confidential-moderators note. */
+(function v69() {
+  const REASONS = [
+    ["🛡️", "Child Safety / CSAE"],
+    ["🔞", "Sexual content"],
+    ["😡", "Harassment"],
+    ["⚠️", "Violence"],
+    ["🚫", "Hate"],
+    ["📩", "Spam"],
+    ["⚖️", "Illegal content"],
+    ["•••", "Other"]
+  ];
+  const FLAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c4-2 7 2 12 0v8c-5 2-8-2-12 0" fill="#fe2c55" stroke="#fe2c55" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const overlay = document.createElement("div");
+  overlay.id = "reportDialog"; overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="report-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <div class="report-head">
+        <span class="report-flag">${FLAG}</span>
+        <h2 id="reportTitle">Report video</h2>
+        <button type="button" class="report-x" aria-label="Close">✕</button>
+      </div>
+      <div class="report-danger">⚠️ <strong>Child in danger?</strong> If a child is in
+        immediate danger, call local emergency services (911 in the US) right away —
+        then submit this report so moderators can act fast.</div>
+      <p class="report-why">Why are you reporting this?</p>
+      <div class="report-reasons" role="radiogroup" aria-label="Report reason"></div>
+      <label class="report-details-label" for="reportDetails">Details (optional)</label>
+      <textarea id="reportDetails" maxlength="500" rows="3"
+        placeholder="Add details for the moderators…"></textarea>
+      <p class="report-confidential">🔒 Confidential: only KwikTok moderators can see
+        your report. The person you report will not be told who reported them.</p>
+      <button type="button" class="report-submit" disabled>Submit</button>
+      <button type="button" class="report-cancel">Cancel</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  const reasonsBox = overlay.querySelector(".report-reasons");
+  const submitBtn = overlay.querySelector(".report-submit");
+  const detailsEl = overlay.querySelector("#reportDetails");
+  let selected = "", onSubmit = null;
+  REASONS.forEach(([icon, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "report-reason"; b.dataset.reason = label;
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
+    b.innerHTML = `<span class="rr-ico"></span><span class="rr-label"></span><span class="rr-dot"></span>`;
+    b.querySelector(".rr-ico").textContent = icon;
+    b.querySelector(".rr-label").textContent = label;
+    b.addEventListener("click", () => {
+      selected = label;
+      reasonsBox.querySelectorAll(".report-reason").forEach((x) => {
+        const on = x === b; x.classList.toggle("on", on);
+        x.setAttribute("aria-checked", String(on)); });
+      submitBtn.disabled = false;
+    });
+    reasonsBox.appendChild(b);
+  });
+  function close() { overlay.hidden = true; onSubmit = null; }
+  overlay.querySelector(".report-x").addEventListener("click", close);
+  overlay.querySelector(".report-cancel").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overlay.hidden) close(); });
+  submitBtn.addEventListener("click", async () => {
+    if (!selected || !onSubmit) return;
+    submitBtn.disabled = true; submitBtn.textContent = "Submitting…";
+    try { await onSubmit(selected, detailsEl.value.trim()); close(); }
+    catch (e) { toast("Could not submit report: " + (e.message || e)); }
+    submitBtn.textContent = "Submit"; submitBtn.disabled = !selected;
+  });
+  window.openKwikReportDialog = ({ title, onSubmit: cb }) => {
+    overlay.querySelector("#reportTitle").textContent = title || "Report";
+    selected = ""; onSubmit = cb; detailsEl.value = "";
+    reasonsBox.querySelectorAll(".report-reason").forEach((x) => {
+      x.classList.remove("on"); x.setAttribute("aria-checked", "false"); });
+    submitBtn.disabled = true; submitBtn.textContent = "Submit";
+    overlay.hidden = false;
+    overlay.querySelector(".report-reason")?.focus();
+  };
+})();
+console.info("KwikTok v69 — report dialog: flag Report video/comment, child-danger warning, Child Safety/CSAE Sexual Harassment Violence Hate Spam Illegal Other, details, Submit, confidential moderators.");

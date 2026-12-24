@@ -1036,3 +1036,15 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-tile{justify-content:flex-end;padding-bottom:12px}
 .fx-circle{justify-content:flex-end;padding-bottom:7px}
 .fx-circle small{font-size:9px}
+
+/* v82 names BELOW thumbnails, clean face photo only */
+.fx-tile{aspect-ratio:auto;background:none;padding:0;justify-content:flex-start;overflow:visible}
+.fx-tile-photo{width:100%;aspect-ratio:.82;border-radius:14px;background-size:cover;background-position:center;border:3px solid transparent;box-sizing:border-box}
+.fx-tile.on{border-color:transparent}
+.fx-tile.on .fx-tile-photo{border-color:#fff}
+.fx-tile strong{background:none;padding:5px 2px 0;font-size:12.5px;text-align:center}
+.fx-tile small{background:none;padding:0;opacity:.65}
+.fx-tile-bookmark{top:6px;right:6px}
+.fx-carousel{padding-bottom:34px}
+.fx-circle{justify-content:center;padding-bottom:0;overflow:visible}
+.fx-circle small{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);background:none;padding:0;font-size:10.5px;max-width:76px;text-shadow:0 1px 5px #000;pointer-events:none}

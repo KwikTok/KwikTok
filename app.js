@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v81")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v81", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v82")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v82", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=81", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=82", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -8344,8 +8344,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    const tile=fx=>{const isB=BEAUTY10.includes(fx.name);
      const t=el("div","fx-tile"+(isB?" fx-tile-beauty":"")+(fx.id===current?.id?" on":""));
      t.dataset.id=fx.id;
-     t.style.backgroundImage='linear-gradient(180deg,transparent 45%,rgba(0,0,0,.78)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';
-     t.innerHTML='<strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
+     t.innerHTML='<div class="fx-tile-photo" style="background-image:url('+faceImg(fx,400)+')"></div><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
      const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
      bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
      t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));return t;};
@@ -8537,3 +8536,5 @@ console.info("KwikTok v79 — All effects opens on labeled New Beauty Collection
 console.info("KwikTok v80 — beauty collection clean real face only: no cartoon stickers/emoji/hearts/stars/notes/beard-style overlays on thumbnails or face, subtle makeup glow (soft blush, lips, shadow, natural brows) on real landmarks.");
 
 console.info("KwikTok v81 — effect audit: Island Vibe = warm island glow (no flower sticker/crown), Golden Hour = golden glow (no sunglasses), Soft Blush renamed, every effect click applies a clean effect matching its name, no emoji/cartoon overlays on thumbnails or beauty faces.");
+
+console.info("KwikTok v82 — effect names below thumbnails, clean face photo only, nothing written over faces.");

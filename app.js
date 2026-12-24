@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v106")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v106", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v107")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v107", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=106", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=107", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -5002,6 +5002,10 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     const k = kindOf(n);
     if (main === "live") return k === "live";
     if (main === "system") return k === "announcement" || k === "system";
+    /* Activity > All means EVERYTHING: messages, likes, comments, replies,
+       followers, friends, mentions, reposts, shares, calls, LIVE, system
+       and announcements. A specific chip still narrows to that type. */
+    if (chip === "all") return true;
     return !["message","live","announcement","system"].includes(k);
   }
   function inChip(n){
@@ -5080,7 +5084,29 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
 
   async function renderCards(seq){
     const list = $("#inboxList"); if (!list) return;
-    const items = allNotifs().filter(inMain).filter(inChip);
+    let items = allNotifs().filter(inMain).filter(inChip);
+    if (main === "activity" && chip === "all" && kwiktokSupabase && authUser) {
+      try {
+        const { data } = await kwiktokSupabase.from("messages")
+          .select("id,sender_id,body,voice_url,created_at")
+          .eq("receiver_id", authUser.id)
+          .order("created_at", { ascending: false }).limit(50);
+        const have = new Set(items.filter((n) => kindOf(n) === "message")
+          .map((n) => String(n.entityId || "")));
+        const haveActorTime = items.filter((n) => kindOf(n) === "message")
+          .map((n) => n.actorId + "|" + Math.floor(Date.parse(n.when || 0) / 120000));
+        for (const m of (data || [])) {
+          if (have.has(String(m.id))) continue;
+          if (haveActorTime.includes(m.sender_id + "|" + Math.floor(Date.parse(m.created_at || 0) / 120000))) continue;
+          items.push({ id: "dm-" + m.id, kind: "message", actorId: m.sender_id,
+            text: m.voice_url ? "Voice message" : (m.body || "Image"),
+            preview: m.voice_url ? "Voice message" : (m.body || "Image"),
+            when: m.created_at, read: true });
+        }
+        items.sort((a, b) => String(b.when || "").localeCompare(String(a.when || "")));
+      } catch {}
+    }
+    if (seq !== renderSeq) return;
     list.innerHTML = "";
     let liveNow = [];
     if (main === "live" && kwiktokSupabase) {
@@ -5124,7 +5150,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const li = document.createElement("li"); li.className = "inbox-empty muted";
       li.textContent = main === "system" ? "No system notifications yet."
         : main === "live" ? "No one is LIVE right now. People who go LIVE will show here."
-        : chip === "all" ? "No activity yet. Likes, comments and followers will appear here."
+        : chip === "all" ? "Nothing yet. Messages, likes, comments, followers, LIVE and system updates will all appear here."
         : "No " + chip + " yet.";
       list.appendChild(li); return;
     }
@@ -5152,7 +5178,8 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
         action.textContent = " " + String(n.text || "").replace(/^Announcement:\s*/i, "");
       } else if (actor) {
         strong.textContent = actor.name;
-        action.textContent = " " + (ACTION[k] || n.text || "");
+        action.textContent = " " + (ACTION[k] || n.text || "") +
+          (k === "message" && n.preview ? ": " + String(n.preview).slice(0, 80) : "");
       } else {
         strong.textContent = String(n.text || "Notification").replace(/\s*[❤️💬👥✉️📣🔔]\s*$/, "");
       }
@@ -5193,7 +5220,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       }
       li.addEventListener("click", () => { markOneRead(n); li.classList.remove("unread");
         if (k === "live") showView("liveCenter");
-        else if (k === "call" && actor) openChat(actor);
+        else if ((k === "call" || k === "message") && actor) openChat(actor);
         else if (actor) { const v = allVideos().find((x) => x.authorId === actor.id);
           if (v) openCreatorProfile(v); else showView("people"); }
         else if (video) showView("feed");
@@ -9656,3 +9683,5 @@ console.info("KwikTok v104 — premium masculine black-leather/gold/burgundy bif
 console.info("KwikTok v105 — minimal wallet icon: gold credit card in black wallet, on profile button, wallet heading, Settings, Studio and Balance.");
 
 console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video camera, mic, gallery/photo, video, document, sticker, emoji, attach and send all one platinum filled family; no basic cartoon emoji icons.");
+
+console.info("KwikTok v107 — Inbox Activity All shows everything: messages with sender profile pictures, likes, comments, replies, followers, friends, mentions, reposts, shares, calls, LIVE, system and announcements.");

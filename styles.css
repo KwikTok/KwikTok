@@ -1369,3 +1369,94 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .pk-heart,.pk-live,.pk-gift{color:var(--pink)}
 .pk-fire{color:var(--orange)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v102 focus: wallet, bottom nav, profile, inbox, gifts, LIVE ===== */
+/* --- Wallet redesign: gold hero balance, diamond/earnings, premium packs --- */
+#walletView{max-width:680px}
+#walletView h2{font-size:32px;margin:6px 0 4px}
+#walletView h3{margin:26px 0 10px;font-size:19px}
+#walletPreviewNote{background:linear-gradient(120deg,rgba(124,58,237,.22),rgba(0,229,255,.08));border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.wallet-cards{grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+#walletView .wallet-card{padding:18px;border-radius:22px;min-height:118px;justify-content:flex-end;position:relative;overflow:hidden}
+#walletView .wallet-card::before{content:"";position:absolute;inset:-40% -20% auto auto;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,10,.34),transparent 68%)}
+#walletView .wallet-card:first-child{grid-column:1/-1;min-height:168px;background:linear-gradient(140deg,#3a2a05,#171106 44%,#241040 105%);border-color:rgba(255,214,10,.55);box-shadow:0 20px 48px rgba(0,0,0,.55),0 0 34px rgba(255,180,0,.18)}
+#walletView .wallet-card:first-child strong{font-size:52px;line-height:1.05}
+#walletView .wallet-card strong{font-size:30px}
+#walletView .wallet-card span{font-weight:800;letter-spacing:.02em}
+.coin-packs{grid-template-columns:repeat(3,1fr);gap:12px}
+.coin-pack{padding:22px 8px 16px;border-radius:20px;background:linear-gradient(165deg,rgba(255,214,10,.20),rgba(20,16,38,.96) 55%,rgba(124,58,237,.22));border:1px solid rgba(255,214,10,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.4);transition:transform .18s,box-shadow .22s,border-color .22s}
+.coin-pack:hover,.coin-pack:focus-visible{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 18px 38px rgba(0,0,0,.5),0 0 24px rgba(255,180,0,.28)}
+.coin-pack .coin-amt{font-size:22px}
+.coin-pack .coin-price{font-size:17px;background:var(--grad-gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+.coin-pack-tag{background:var(--grad-main);box-shadow:var(--glow);padding:3px 10px}
+.pay-methods{gap:10px}
+.pay-method{padding:15px 16px;border-radius:18px;align-items:center}
+#payoutGate,.gift-split-box{background:var(--card-grad);border:1px solid var(--border);border-radius:20px;padding:16px;box-shadow:0 14px 32px rgba(0,0,0,.38)}
+#payoutGate .list li{padding:12px 2px}
+#withdrawBtn{border-radius:18px;padding:18px}
+#walletHistory li{background:var(--card-grad);border:1px solid var(--border);border-radius:14px;margin:8px 0;padding:13px 14px}
+@media(max-width:520px){.coin-packs{grid-template-columns:repeat(2,1fr)}#walletView .wallet-card:first-child strong{font-size:44px}}
+/* --- Bottom nav: floating premium dock, gradient create --- */
+#bottomNav{left:10px;right:10px;bottom:calc(10px + var(--sab,0px));height:70px;border-radius:24px;border:1px solid rgba(167,139,250,.38);background:linear-gradient(180deg,rgba(26,20,56,.92),rgba(7,7,18,.96));box-shadow:0 22px 48px rgba(0,0,0,.62),0 0 30px rgba(124,58,237,.22),inset 0 1px 0 rgba(255,255,255,.12);padding:6px 4px}
+#bottomNav button{border-radius:18px;font-size:11px;font-weight:700;gap:3px}
+#bottomNav button.active{background:linear-gradient(160deg,rgba(124,58,237,.42),rgba(0,229,255,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 18px rgba(124,58,237,.35)}
+#bottomNav .nav-ico svg{width:27px;height:27px}
+#bottomNav .create-plus{width:54px;height:40px;border-radius:15px;background:var(--grad-main);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,.45)}
+#bottomNav .badge{top:2px}
+/* --- Profile: identity header card, stats bar, actions --- */
+#profileView .profile-head{background:var(--card-grad);border:1px solid var(--border);border-radius:26px;padding:20px 16px;box-shadow:0 18px 42px rgba(0,0,0,.45),0 0 28px rgba(124,58,237,.14)}
+#profileView .profile-head h2{font-size:27px;margin:0}
+.biz-pill{background:var(--grad-cool);color:#fff;border:0;font-weight:900;box-shadow:0 0 16px rgba(0,229,255,.3)}
+.profile-stats{background:linear-gradient(120deg,rgba(124,58,237,.24),rgba(16,16,31,.94) 55%,rgba(255,46,126,.16));border:1px solid var(--border);border-radius:22px;padding:16px 8px;justify-content:space-around;box-shadow:0 14px 32px rgba(0,0,0,.4)}
+.profile-stats strong{font-size:21px}
+.profile-actions{gap:12px;margin:16px 0}
+.profile-actions button{min-height:52px;border-radius:16px;font-size:16px}
+#shareProfileBtn{width:54px;flex:none;background:linear-gradient(160deg,rgba(0,229,255,.24),rgba(16,16,31,.94));border:1px solid rgba(0,229,255,.45);color:#fff;box-shadow:0 0 18px rgba(0,229,255,.22)}
+#walletBtn{background:linear-gradient(160deg,rgba(255,214,10,.26),rgba(23,18,6,.94));border:1px solid rgba(255,214,10,.5);color:#fff;font-weight:800}
+.live-battles-card{border-radius:22px;padding:16px}
+.profile-tabs{background:rgba(13,12,30,.82);border:1px solid var(--border);border-radius:18px;padding:6px}
+.ptab{border-radius:13px;padding:11px 4px}
+.ptab.active{background:linear-gradient(160deg,rgba(124,58,237,.45),rgba(255,46,126,.20))}
+.ptab.active::after{display:none}
+.highlights-row .avatar,.showcase-row>*{box-shadow:0 0 0 2px rgba(168,85,247,.5),0 10px 24px rgba(0,0,0,.4)}
+/* --- Inbox: gradient tabs/chips, polished cards, chat --- */
+.inbox-tabs{background:rgba(13,12,30,.86);border:1px solid var(--border);border-radius:999px;padding:5px;gap:5px}
+.inbox-tabs button{background:transparent;color:var(--muted);border-radius:999px;padding:11px 4px}
+.inbox-tabs button.active{background:var(--grad-main);color:#fff;box-shadow:var(--glow)}
+.inbox-chips button{background:linear-gradient(160deg,rgba(124,58,237,.18),rgba(16,16,31,.92));border:1px solid var(--border);color:var(--muted);padding:9px 15px}
+.inbox-chips button.active{background:var(--grad-cool);color:#fff;border-color:transparent;box-shadow:0 0 18px rgba(0,229,255,.3)}
+.inbox-cards li,.convo-row{margin:9px 0;padding:14px;border-radius:20px}
+.convo-row .avatar{box-shadow:0 0 0 2px rgba(0,229,255,.45),0 8px 20px rgba(0,0,0,.4)}
+.inbox-mark-read{background:transparent;border:1px solid var(--border);color:var(--cyan);border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
+.chat-head{background:var(--card-grad);border:1px solid var(--border);border-radius:20px;padding:12px}
+.chat-head-btn{background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(16,16,31,.94));border:1px solid var(--border);color:#fff;border-radius:50%;width:46px;height:46px}
+#chatMessages li{border-radius:20px}
+.dm-composer-btn{background:linear-gradient(160deg,rgba(124,58,237,.3),rgba(16,16,31,.94));border:1px solid var(--border);color:#fff;border-radius:50%}
+/* --- Gifts: premium tray + grid --- */
+#giftTray{background:linear-gradient(180deg,#211843,#0b0b1c 62%);border:1px solid rgba(168,85,247,.45);border-radius:28px 28px 0 0;box-shadow:0 -24px 64px rgba(0,0,0,.68),0 0 36px rgba(124,58,237,.25);padding:16px}
+.gift-balance{background:linear-gradient(160deg,rgba(255,214,10,.3),rgba(23,18,6,.95));border:1px solid rgba(255,214,10,.55);color:#fff;border-radius:999px;padding:7px 13px;font-weight:900}
+.gift-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.gift-tabs::-webkit-scrollbar{display:none}
+.gift-tab{flex:none;background:rgba(16,16,31,.9);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:9px 15px;font-weight:800;cursor:pointer}
+.gift-tab.active{background:var(--grad-main);color:#fff;border-color:transparent;box-shadow:var(--glow)}
+.gift-grid{gap:12px}
+.gift-grid .gift-item{background:linear-gradient(165deg,rgba(124,58,237,.24),rgba(13,13,28,.96) 58%,rgba(255,46,126,.12));border:1px solid var(--border);border-radius:20px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 26px rgba(0,0,0,.42);transition:transform .18s,border-color .2s}
+.gift-grid .gift-item:active{transform:scale(.95)}
+.gift-grid .gift-premium{border-color:rgba(255,214,10,.62);background:linear-gradient(165deg,rgba(255,214,10,.26),rgba(24,17,5,.97) 55%,rgba(124,58,237,.24));box-shadow:0 0 24px rgba(255,180,0,.22)}
+.gift-photo{border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.gift-grid small{color:var(--gold);font-weight:900}
+.gift-fly{filter:drop-shadow(0 14px 30px rgba(255,46,126,.45))}
+/* --- LIVE upgrade --- */
+.live-top{gap:8px;padding:14px 12px}
+.live-host{border-radius:999px;padding:6px 16px 6px 6px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.live-host .avatar{box-shadow:0 0 0 2px var(--pink),0 0 18px rgba(255,46,126,.6)}
+.viewer-count{font-weight:800}
+#endLiveBtn{background:linear-gradient(160deg,rgba(255,46,126,.5),rgba(20,8,24,.8));border:1px solid rgba(255,46,126,.55);color:#fff}
+.live-bottom{bottom:calc(18px + var(--sab,0px));gap:9px}
+.live-bottom button{width:52px;height:52px;background:linear-gradient(160deg,rgba(124,58,237,.42),rgba(10,10,26,.78));border:1px solid rgba(168,85,247,.5);backdrop-filter:blur(12px);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+#giftBtn{background:var(--grad-main);border-color:rgba(255,255,255,.4);box-shadow:var(--glow)}
+#liveHeartBtn{background:linear-gradient(160deg,rgba(255,46,126,.55),rgba(24,8,28,.85))}
+.live-bottom input{border-radius:999px;padding:15px 18px}
+.join-chip{background:linear-gradient(120deg,rgba(124,58,237,.55),rgba(0,229,255,.28));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);font-weight:700}
+.live-setup-tool,.live-room-tray button{background:linear-gradient(160deg,rgba(124,58,237,.26),rgba(13,13,28,.92));border:1px solid var(--border);border-radius:18px}
+.go-live-btn{border-radius:999px;padding:17px 34px;font-size:18px}

@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v101")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v101", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v102")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v102", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=101", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=102", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -9481,7 +9481,7 @@ console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");
 
 console.info("KwikTok v98 — Profile Share button icon only ↗, no word.");
 
-console.info("KwikTok v101 — Compact share card: logo, name, QR, link, premium brand icons only.");
+console.info("KwikTok v102 — Compact share card: logo, name, QR, link, premium brand icons only.");
 
 /* ===== v100 premium realistic icons everywhere =====
    Davincci: everything premium/real, nothing basic cartoon. UI emoji icons
@@ -9646,7 +9646,9 @@ console.info("KwikTok v101 — Compact share card: logo, name, QR, link, premium
     }
   }).observe(document.body, { childList:true, subtree:true, characterData:true });
   window.kwiktokPremiumIcon = svgFor;
-  console.info("KwikTok v101 — premium realistic SVG icons everywhere: platinum settings gear, real envelope, no basic cartoon UI icons; user emoji/gifts untouched.");
+  console.info("KwikTok v102 — premium realistic SVG icons everywhere: platinum settings gear, real envelope, no basic cartoon UI icons; user emoji/gifts untouched.");
 })();
 
-console.info("KwikTok v101 — premium interface: midnight, electric violet, neon cyan, hot pink/blue/orange, gold wallet, one identity everywhere.");
+console.info("KwikTok v102 — premium interface: midnight, electric violet, neon cyan, hot pink/blue/orange, gold wallet, one identity everywhere.");
+
+console.info("KwikTok v102 — wallet gold hero redesign, floating premium bottom dock, profile identity card, inbox gradient tabs, premium gift tray, LIVE upgrade.");

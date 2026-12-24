@@ -2086,11 +2086,16 @@ async function loadNotifications() {
   loadAnnouncementsToInbox();
   if (!kwiktokSupabase || !authUser) return;
   try {
-    const { data, error } = await kwiktokSupabase.from("notifications")
-      .select("id,kind,body,created_at,is_read").eq("user_id", authUser.id)
+    let { data, error } = await kwiktokSupabase.from("notifications")
+      .select("id,kind,body,created_at,is_read,actor_id,entity_type,entity_id").eq("user_id", authUser.id)
       .order("created_at", { ascending: false }).limit(50);
+    if (error) ({ data, error } = await kwiktokSupabase.from("notifications")
+      .select("id,kind,body,created_at,is_read").eq("user_id", authUser.id)
+      .order("created_at", { ascending: false }).limit(50));
     if (error) throw error;
-    remoteNotifs = (data || []).map((n) => ({ id: n.id, icon: "🔔", text: n.body || n.kind || "Notification", when: n.created_at, read: !!n.is_read, remote: true }));
+    remoteNotifs = (data || []).map((n) => ({ id: n.id, icon: "🔔", kind: n.kind || "system",
+      text: n.body || n.kind || "Notification", when: n.created_at, read: !!n.is_read, remote: true,
+      actorId: n.actor_id || null, entityType: n.entity_type || "", entityId: n.entity_id || null }));
   } catch { /* table may not exist yet: local notifications still work */ }
   updateInboxBadge();
 }
@@ -3251,7 +3256,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=35" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=36" }); } catch {}
   }
 };
 
@@ -4145,7 +4150,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     $("#topSearchBtn")?.addEventListener("click", () => { setActive("tabDiscoverTop"); showView("discover");
       setTimeout(() => $("#searchInput")?.focus(), 100); });
     $("#topBellBtn")?.addEventListener("click", () => { showView("inbox");
-      document.querySelector('[data-inbox-cat="system"]')?.click(); });
+      document.querySelector('[data-inbox-main="system"]')?.click(); });
     $("#tabForYou")?.addEventListener("click", () => setActive("tabForYou"));
     $("#tabFollowing")?.addEventListener("click", () => setActive("tabFollowing"));
     $("#tabLive")?.addEventListener("click", () => setActive("tabLive"));
@@ -4560,4 +4565,253 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   renderInbox = async function() { await renderInboxV34(); renderStories(); };
   renderStories();
   console.info("KwikTok v35 — Inbox aligned old-app/TikTok order, clutter removed.");
+})();
+
+/* ===== v36 Inbox: EXACT old signed-in KwikTok layout =====
+   Inbox | Mark all as read (teal) / Activity Messages LIVE System pills /
+   divider / All Likes Comments Replies Followers Friends Mentions Reposts
+   Shares Calls chips / full-width dark cards. Messages = conversations
+   only (no chips, no mark-read). No category rows or clutter. */
+(function(){
+  let main = "activity", chip = "all", renderSeq = 0;
+  const actorCache = {};
+  const KIND_ICON = { like:"❤️", comment:"💬", reply:"↩️", follow:"👥", friend:"🤝",
+    mention:"@", repost:"🔁", share:"↗", call:"📞", live:"🔴", message:"✉️",
+    announcement:"📣", system:"🔔" };
+  const ACTION = { like:"liked your video", comment:"commented on your video",
+    reply:"replied to your comment", follow:"started following you",
+    friend:"is now your friend", mention:"mentioned you", repost:"reposted your video",
+    share:"shared your video", call:"called you", live:"is LIVE now",
+    message:"sent you a message" };
+  function kindOf(n){
+    const k = String(n.kind || "").toLowerCase(), t = String(n.text || "").toLowerCase();
+    if (k === "announcement" || t.startsWith("announcement:")) return "announcement";
+    if (k === "live" || /\bis live\b|went live|live now/.test(t)) return "live";
+    if (k === "message" || k === "dm") return "message";
+    if (/reply|replied/.test(k + " " + t)) return "reply";
+    if (/mention/.test(k + " " + t)) return "mention";
+    if (/repost/.test(k + " " + t)) return "repost";
+    if (/share/.test(k + " " + t)) return "share";
+    if (/call/.test(k + " " + t)) return "call";
+    if (/friend/.test(k + " " + t)) return "friend";
+    if (/follow/.test(k + " " + t)) return "follow";
+    if (/comment/.test(k + " " + t)) return "comment";
+    if (/like|liked/.test(k + " " + t)) return "like";
+    return k || "system";
+  }
+  function inMain(n){
+    const k = kindOf(n);
+    if (main === "live") return k === "live";
+    if (main === "system") return k === "announcement" || k === "system";
+    return !["message","live","announcement","system"].includes(k);
+  }
+  function inChip(n){
+    if (chip === "all") return true;
+    const k = kindOf(n);
+    if (chip === "likes") return k === "like";
+    if (chip === "comments") return k === "comment";
+    if (chip === "replies") return k === "reply";
+    if (chip === "followers") return k === "follow";
+    if (chip === "friends") return k === "friend" ||
+      (k === "follow" && n.actorId && follows.has(n.actorId) && followersSet.has(n.actorId));
+    if (chip === "mentions") return k === "mention";
+    if (chip === "reposts") return k === "repost";
+    if (chip === "shares") return k === "share";
+    if (chip === "calls") return k === "call";
+    return true;
+  }
+  function age(when){
+    const ms = Date.now() - Date.parse(when || 0);
+    if (!when || isNaN(ms)) return "";
+    const m = Math.max(0, Math.floor(ms / 60000));
+    if (m < 1) return "now"; if (m < 60) return m + "m";
+    const h = Math.floor(m / 60); if (h < 24) return h + "h";
+    const d = Math.floor(h / 24); if (d < 7) return d + "d";
+    return new Date(when).toLocaleDateString();
+  }
+  async function actorFor(n){
+    if (!n.actorId) return null;
+    if (actorCache[n.actorId]) return actorCache[n.actorId];
+    let p = PEOPLE.find((x) => x.id === n.actorId);
+    if (!p && kwiktokSupabase && isUuid(n.actorId)) {
+      try {
+        let { data, error } = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name,avatar_url").eq("id", n.actorId).maybeSingle();
+        if (error) ({ data } = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name").eq("id", n.actorId).maybeSingle());
+        if (data) p = { id: data.id, name: data.display_name || data.username,
+          username: data.username, avatarUrl: data.avatar_url || "", handle: "@" + data.username };
+      } catch {}
+    }
+    if (p) actorCache[n.actorId] = p;
+    return p || null;
+  }
+  function videoFor(n){
+    const id = n.videoId || n.entityId;
+    return id ? allVideos().find((v) => String(v.id) === String(id)) : null;
+  }
+  async function markOneRead(n){
+    if (n.read) return; n.read = true;
+    store.set("notifications", localNotifs); store.set("announcementInbox", announcementNotifs);
+    if (n.remote && kwiktokSupabase && authUser) {
+      try { await kwiktokSupabase.from("notifications").update({ is_read: true })
+        .eq("id", n.id).eq("user_id", authUser.id); } catch {}
+    }
+    updateInboxBadge();
+  }
+  function syncChrome(){
+    document.querySelectorAll("[data-inbox-main]").forEach((b) => {
+      const on = b.dataset.inboxMain === main;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("[data-inbox-chip]").forEach((b) => {
+      const on = b.dataset.inboxChip === chip;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+    $("#inboxChips").hidden = main !== "activity";
+    $("#inboxNotifications").hidden = main === "messages";
+    $("#inboxChats").hidden = main !== "messages";
+    $("#notifMarkRead").hidden = main === "messages";
+    inboxTab = main === "messages" ? "chats" : "notifications";
+  }
+  document.querySelectorAll("[data-inbox-main]").forEach((b) =>
+    b.addEventListener("click", () => { main = b.dataset.inboxMain; syncChrome(); renderInbox(); }));
+  document.querySelectorAll("[data-inbox-chip]").forEach((b) =>
+    b.addEventListener("click", () => { chip = b.dataset.inboxChip; syncChrome(); renderInbox(); }));
+
+  async function renderCards(seq){
+    const list = $("#inboxList"); if (!list) return;
+    const items = allNotifs().filter(inMain).filter(inChip);
+    list.innerHTML = "";
+    if (!items.length) {
+      const li = document.createElement("li"); li.className = "inbox-empty muted";
+      li.textContent = main === "system" ? "No system notifications yet."
+        : main === "live" ? "No LIVE notifications yet."
+        : chip === "all" ? "No activity yet. Likes, comments and followers will appear here."
+        : "No " + chip + " yet.";
+      list.appendChild(li); return;
+    }
+    for (const n of items) {
+      if (seq !== renderSeq) return;
+      const k = kindOf(n), actor = await actorFor(n), video = videoFor(n);
+      if (seq !== renderSeq) return;
+      const li = document.createElement("li");
+      li.className = "inbox-card" + (n.read ? "" : " unread");
+      const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
+      const av = document.createElement("span"); av.className = "avatar inbox-avatar";
+      if (k === "announcement" || k === "system") {
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=36"; img.alt = "";
+        av.appendChild(img);
+      } else setAvatar(av, actor || { name: n.text || "KwikTok" });
+      const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
+      badge.textContent = KIND_ICON[k] || "🔔";
+      avWrap.append(av, badge);
+      const body = document.createElement("span"); body.className = "inbox-card-body";
+      const line = document.createElement("span"); line.className = "inbox-card-line";
+      const strong = document.createElement("strong");
+      const action = document.createElement("span");
+      if (k === "announcement" || k === "system") {
+        strong.textContent = "KwikTok";
+        action.textContent = " " + String(n.text || "").replace(/^Announcement:\s*/i, "");
+      } else if (actor) {
+        strong.textContent = actor.name;
+        action.textContent = " " + (ACTION[k] || n.text || "");
+      } else {
+        strong.textContent = String(n.text || "Notification").replace(/\s*[❤️💬👥✉️📣🔔]\s*$/, "");
+      }
+      line.append(strong, action);
+      const meta = document.createElement("span"); meta.className = "inbox-card-meta";
+      meta.textContent = [actor?.handle, age(n.when)].filter(Boolean).join(" · ");
+      body.append(line, meta);
+      li.append(avWrap, body);
+      if (video?.src) {
+        const th = document.createElement("video"); th.className = "inbox-thumb";
+        th.muted = true; th.playsInline = true; th.preload = "metadata"; th.src = video.src;
+        th.setAttribute("aria-label", "Your video");
+        th.addEventListener("click", (e) => { e.stopPropagation(); markOneRead(n);
+          feedTab = "forYou"; showView("feed"); renderFeed();
+          document.querySelector(`#feed [data-id="${CSS.escape(String(video.id))}"]`)
+            ?.scrollIntoView({ behavior: "smooth" }); });
+        li.appendChild(th);
+      } else if ((k === "follow" || k === "friend") && actor) {
+        const btn = document.createElement("button"); btn.type = "button";
+        const following = follows.has(actor.id);
+        btn.className = "inbox-action-btn" + (following ? " following" : "");
+        btn.textContent = following ? "Following" : "Follow back";
+        btn.addEventListener("click", (e) => { e.stopPropagation(); markOneRead(n);
+          requireSignIn(() => {
+            if (follows.has(actor.id)) follows.delete(actor.id); else follows.add(actor.id);
+            store.set("follows", [...follows]);
+            if (authUser && kwiktokSupabase) sbWrite("Follow", follows.has(actor.id)
+              ? kwiktokSupabase.from("follows").insert({ follower_id: authUser.id, following_id: actor.id })
+              : kwiktokSupabase.from("follows").delete().eq("follower_id", authUser.id).eq("following_id", actor.id));
+            renderInbox();
+          }); });
+        li.appendChild(btn);
+      } else if (k === "live") {
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.className = "inbox-action-btn live"; btn.textContent = "LIVE";
+        btn.addEventListener("click", (e) => { e.stopPropagation(); markOneRead(n); showView("liveCenter"); });
+        li.appendChild(btn);
+      }
+      li.addEventListener("click", () => { markOneRead(n); li.classList.remove("unread");
+        if (k === "live") showView("liveCenter");
+        else if (k === "call" && actor) openChat(actor);
+        else if (actor) { const v = allVideos().find((x) => x.authorId === actor.id);
+          if (v) openCreatorProfile(v); else showView("people"); }
+        else if (video) showView("feed");
+      });
+      list.appendChild(li);
+    }
+  }
+  async function renderConversations(){
+    const conv = $("#conversationList"); if (!conv) return;
+    conv.innerHTML = "";
+    if (!user) {
+      const li = document.createElement("li"); li.className = "inbox-empty muted";
+      li.textContent = "No conversations yet."; conv.appendChild(li); return;
+    }
+    await loadPeople();
+    const unread = store.get("chatUnread", {});
+    const rows = [...PEOPLE].sort((a, b) =>
+      String(lastMessage(b.id)?.when || "").localeCompare(String(lastMessage(a.id)?.when || "")));
+    if (!rows.length) {
+      const li = document.createElement("li"); li.className = "inbox-empty muted";
+      li.textContent = "No conversations yet. Invite people to join KwikTok.";
+      conv.appendChild(li); return;
+    }
+    rows.forEach((person) => {
+      const li = document.createElement("li"); li.className = "inbox-card convo-card";
+      const row = document.createElement("button"); row.className = "convo-row"; row.type = "button";
+      const last = lastMessage(person.id);
+      row.innerHTML = `<span class="avatar inbox-avatar"></span>
+        <span class="inbox-card-body"><span class="inbox-card-line"><strong></strong></span>
+        <span class="inbox-card-meta convo-last"></span></span>`;
+      setAvatar(row.querySelector(".avatar"), person);
+      row.querySelector("strong").textContent = person.name +
+        (isFounder(person) ? " 👑" : (followerCounts[person.id] || 0) >= VERIFIED_MIN_FOLLOWERS ? " ✓" : "");
+      row.querySelector(".convo-last").textContent = last
+        ? (last.voice ? "🎤 Voice message" : (last.body || "🖼 Image")) +
+          (last.when ? " · " + age(last.when) : "")
+        : person.handle;
+      if (unread[person.id]) { const d = document.createElement("span");
+        d.className = "unread-dot"; d.textContent = unread[person.id]; row.appendChild(d); }
+      row.addEventListener("click", () => openChat(person));
+      li.appendChild(row); conv.appendChild(li);
+    });
+    const q = ($("#conversationSearch")?.value || "").toLowerCase();
+    if (q) [...conv.children].forEach((li) =>
+      li.hidden = !li.textContent.toLowerCase().includes(q));
+  }
+  renderInbox = async function(){
+    const seq = ++renderSeq;
+    syncChrome(); updateInboxBadge();
+    await loadNotifications();
+    if (seq !== renderSeq) return;
+    if (main === "messages") await renderConversations();
+    else await renderCards(seq);
+    updateInboxBadge();
+  };
+  syncChrome();
+  console.info("KwikTok v36 — Inbox exact old signed-in layout: Activity/Messages/LIVE/System + chips.");
 })();

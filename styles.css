@@ -427,3 +427,45 @@ body{background:#000}
 #inboxView .unread-dot{background:#fe2c55}
 #inboxView .notif-row.unread{background:#161616}
 @media(prefers-reduced-motion:reduce){#inboxView .story-row{scroll-behavior:auto}}
+
+/* v36 Inbox exact old signed-in layout */
+#inboxView{background:#000;color:#fff;max-width:640px;margin:0 auto;padding:14px 14px 92px}
+#inboxView .inbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 14px}
+#inboxView .inbox-head h2{margin:0;font-size:24px;font-weight:900;color:#fff}
+.inbox-mark-read{background:none;border:0;color:#25f4ee;font-size:15px;font-weight:700;cursor:pointer;padding:8px 0 8px 12px;white-space:nowrap}
+.inbox-mark-read:active{opacity:.65}
+.inbox-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.inbox-tabs button{background:#161616;border:0;color:#fff;border-radius:999px;padding:10px 4px;font-size:15px;font-weight:700;cursor:pointer;transition:background .18s,color .18s}
+.inbox-tabs button.active{background:#fff;color:#000}
+.inbox-divider{height:1px;background:rgba(255,255,255,.14);margin:14px -14px 12px}
+.inbox-chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.inbox-chips::-webkit-scrollbar{display:none}
+.inbox-chips button{flex:none;background:#161616;border:0;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.inbox-chips button.active{background:#fff;color:#000}
+.inbox-cards{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+#inboxView .list li{border-bottom:0}
+.inbox-card{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;background:#161616;border-radius:16px;padding:12px;cursor:pointer;animation:inboxIn .22s ease both}
+.inbox-card.unread{box-shadow:inset 3px 0 0 #fe2c55}
+@keyframes inboxIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.inbox-avatar-wrap{position:relative;flex:none;width:52px;height:52px}
+.inbox-avatar{width:52px;height:52px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:#262626;color:#fff;font-weight:800;font-size:20px;background-size:cover;background-position:center}
+.inbox-avatar img{width:100%;height:100%;object-fit:cover}
+.inbox-kind-badge{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:#fe2c55;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #161616;box-sizing:border-box}
+.inbox-kind-badge.comment,.inbox-kind-badge.reply,.inbox-kind-badge.mention{background:#25f4ee;color:#000}
+.inbox-kind-badge.follow,.inbox-kind-badge.friend{background:#fe2c55}
+.inbox-card-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+.inbox-card-line{color:#fff;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.inbox-card-line strong{font-weight:900}
+.inbox-card-meta{color:rgba(255,255,255,.58);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-thumb{width:46px;height:60px;flex:none;object-fit:cover;border-radius:9px;background:#000;cursor:pointer}
+.inbox-action-btn{flex:none;background:#fe2c55;border:0;color:#fff;border-radius:9px;padding:9px 13px;font-size:14px;font-weight:800;cursor:pointer}
+.inbox-action-btn.following{background:#262626;color:#fff}
+.inbox-action-btn.live{background:#fe2c55}
+.inbox-empty{padding:28px 8px;text-align:center;color:rgba(255,255,255,.58)}
+#inboxChats #conversationSearch{width:100%;box-sizing:border-box;background:#161616;border:0;border-radius:12px;color:#fff;padding:12px 14px;font-size:15px;margin:0 0 12px;outline:none}
+#inboxChats #conversationSearch::placeholder{color:rgba(255,255,255,.5)}
+#conversationList{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.convo-card{padding:0}
+#inboxView .convo-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;background:none;border:0;color:#fff;padding:12px;cursor:pointer;text-align:left}
+#inboxView .unread-dot{background:#fe2c55;color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 6px}
+@media(prefers-reduced-motion:reduce){.inbox-card{animation:none}.inbox-chips{scroll-behavior:auto}.inbox-tabs button{transition:none}}

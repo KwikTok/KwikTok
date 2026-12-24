@@ -8152,7 +8152,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    creator:(ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length],hue:(ci*47+i*61)%360})));
  const FACES=["1494790108377-be9c29b29330", "1507003211169-0a1dd7228f2d", "1534528741775-53994a69daeb", "1506794778202-cad84cf45f1d", "1517841905240-472988babdf9", "1539571696357-5a69c17a67c6", "1524504388940-b1c1722653e1", "1488426862026-3ee34a7d66df", "1463453091185-61582044d556", "1544005313-94ddf0286df2", "1529626455594-4ff0802cfb7e", "1500648767791-00dcc994a43e"];
  const faceImg=(fx,sz)=>"https://images.unsplash.com/photo-"+FACES[(fx.hue+fx.name.length)%FACES.length]+"?w="+sz+"&q=60&auto=format&fit=crop";
- let saved=new Set(store.get("fxSaved",[])), current=FX[0], cat="Trending", query="", labelT=null;
+ let saved=new Set(store.get("fxSaved",[])), current=null, cat="Trending", query="", labelT=null;
  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
  const label=el("div","fx-label"); label.innerHTML='<div class="fx-label-icon"></div><strong></strong><button type="button"></button>'; view.appendChild(label);
  const savedChip=el("button","fx-saved-chip","🔖 Saved"); savedChip.type="button"; view.appendChild(savedChip);
@@ -8164,8 +8164,9 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  const panel=el("div","fx-panel"); panel.hidden=true;
  panel.innerHTML='<div class="fx-panel-top"><span class="fx-saved-tag">🔖 Saved</span><button type="button" class="fx-panel-close" aria-label="Close effects panel">×</button></div><div class="fx-tabs"></div><input class="fx-search" type="search" placeholder="Search effects" hidden><div class="fx-grid"></div>';
  view.appendChild(panel);
- function syncSaved(){store.set("fxSaved",[...saved]);savedChip.classList.toggle("on",saved.has(current.id));
-   savedChip.textContent=saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
+ function syncSaved(){store.set("fxSaved",[...saved]);savedChip.hidden=!current||!view.classList.contains("fx-browsing");
+   savedChip.classList.toggle("on",!!current&&saved.has(current.id));
+   savedChip.textContent=current&&saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
  function apply(fx,announce){
    current=fx; currentFilter=fx.css; effectSticker=fx.sticker; beauty=fx.beauty; window.setKwikAR(fx);
    const br=$("#beautyRange"); if(br)br.value=beauty;
@@ -8173,16 +8174,23 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    label.querySelector(".fx-label-icon").textContent=fx.icon;
    label.querySelector("strong").textContent=fx.name;
    label.querySelector("button").textContent="Created by: "+fx.creator+" ›";
-   label.hidden=false; clearTimeout(labelT); labelT=setTimeout(()=>{label.hidden=true;},2000); syncSaved();
+   savedChip.hidden=false; label.hidden=false; clearTimeout(labelT); labelT=setTimeout(()=>{label.hidden=true;},2000); syncSaved();
    carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    if(announce)toast(fx.icon+" "+fx.name+" · Created by: "+fx.creator);
  }
- function clearFx(){currentFilter="none";effectSticker="";window.setKwikAR(null);beauty=0;setSmooth(0,false);label.hidden=true;savedChip.textContent="🔖 Save";
-   carousel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("Effect off — clean camera.");}
- label.querySelector("button").addEventListener("click",()=>toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator));
- savedChip.addEventListener("click",()=>{saved.has(current.id)?saved.delete(current.id):saved.add(current.id);syncSaved();
+ function clearFx(){current=null;currentFilter="none";effectSticker="";window.setKwikAR(null);beauty=0;
+   const br=$("#beautyRange"); if(br)br.value=0; setSmooth(0,false); applyCameraLook();
+   clearTimeout(labelT); label.hidden=true; savedChip.hidden=true; savedChip.textContent="🔖 Save";
+   carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id==="none"));
+   panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("🚫 Effect off — clean face, nothing stays.");}
+ label.querySelector("button").addEventListener("click",()=>{if(!current)return;toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator);});
+ savedChip.addEventListener("click",()=>{if(!current)return;saved.has(current.id)?saved.delete(current.id):saved.add(current.id);syncSaved();
    toast(saved.has(current.id)?"🔖 Saved to your effects.":"Removed from Saved."); if(cat==="Saved")renderGrid();});
+ const offBtn=el("button","fx-circle fx-off on",'<span>⊘</span><small>Off</small>');offBtn.type="button";offBtn.dataset.id="none";
+ offBtn.title="No effect — clean face";offBtn.style.background="rgba(20,20,24,.85)";
+ offBtn.addEventListener("click",()=>{clearFx();offBtn.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
+ carousel.appendChild(offBtn);
  FX.forEach(fx=>{const b=el("button","fx-circle",'<span>'+fx.icon+'</span><small>'+fx.name+'</small>');b.type="button";b.dataset.id=fx.id;
    b.style.backgroundImage='url('+faceImg(fx,200)+')';b.style.backgroundSize='cover';b.style.backgroundPosition='center';
    b.title=fx.name+" · Created by: "+fx.creator;
@@ -8192,11 +8200,11 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  carousel.addEventListener("scroll",()=>{clearTimeout(scrollT);scrollT=setTimeout(()=>{
    const mid=carousel.scrollLeft+carousel.clientWidth/2;let best=null,bd=1e9;
    carousel.querySelectorAll(".fx-circle").forEach(c=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c;}});
-   const fx=FX.find(f=>f.id===best?.dataset.id); if(fx&&fx.id!==current.id)apply(fx,false);
+   if(best?.dataset.id==="none"){if(current)clearFx();return;} const fx=FX.find(f=>f.id===best?.dataset.id); if(fx&&fx.id!==current?.id)apply(fx,false);
  },90);},{passive:true});
  /* v73: tap screen/icon hides ALL side icons + panels, tap again shows; X closes; auto-hide */
  let uiHidden=false, autoT=null;
- function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;if(!on)label.hidden=true;
+ function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on||!current;if(!on)label.hidden=true;
    if(!on){panel.hidden=true;view.classList.remove("fx-panel-open");}}
  function closeTrays(){["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].forEach(id=>{const n=$(id);if(n)n.hidden=true;});
    const more=$("#camMoreTools"); if(more)more.hidden=true; $("#camExpandBtn")?.setAttribute("aria-expanded","false");}
@@ -8236,13 +8244,13 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    let list=cat==="Saved"?FX.filter(f=>saved.has(f.id)):FX.filter(f=>f.cat===cat);
    if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+f.cat).toLowerCase().includes(query));
    if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found."));return;}
-   list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current.id?" on":""));
+   list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current?.id?" on":""));
      t.dataset.id=fx.id;t.style.backgroundImage='linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';
      t.innerHTML='<span class="fx-tile-icon">'+fx.icon+'</span><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
      const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
      bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
      t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));gridEl.appendChild(t);});}
- apply(FX[0],false); setBrowsing(true); armAutoHide();
+ currentFilter="none";effectSticker="";window.setKwikAR(null);label.hidden=true;savedChip.hidden=true;setBrowsing(true);armAutoHide();
 
  /* CREATE screen exact */
  const tray=$("#createTray");
@@ -8355,3 +8363,5 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
 console.info("KwikTok v73 — camera tap screen/icon hides all side icons and panels, tap again shows; effects panel and bar X close for real; auto-hide after 6s idle (never while recording or panel open).");
 
 console.info("KwikTok v74 — Camera tools panel (Filters/Effects/Backgrounds/Voice/Saved) tap-screen + auto-hide closes it too; effect label (Clean Glow) shows then hides after 2s, not permanent.");
+
+console.info("KwikTok v75 — Off/no-effect circle first in carousel + panel ⊘ clears instantly: AR stars/mask, sticker, filter, beauty, Smooth all off, clean face; camera opens with NO effect until you choose one.");

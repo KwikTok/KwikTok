@@ -997,3 +997,10 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .live-person-text small{color:#a8a8b3;font-size:13px}
 .live-person-btn{flex:none;border:0;border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;background:#fe2c55;color:#fff}
 .live-person-btn.remove{background:rgba(255,255,255,.12);color:#fff}
+
+/* v73 camera UI hide: side rail/top/durations/effects disappear, record+modes stay */
+#createView.cam-ui-hidden .camera-side,#createView.cam-ui-hidden .camera-top,#createView.cam-ui-hidden .cam-durations,
+#createView.cam-ui-hidden .fx-carousel,#createView.cam-ui-hidden .fx-allbar,#createView.cam-ui-hidden .fx-panel,
+#createView.cam-ui-hidden .fx-label,#createView.cam-ui-hidden .fx-saved-chip,#createView.cam-ui-hidden .fx-tap-hint{display:none!important}
+.fx-panel-top{display:flex;align-items:center;justify-content:space-between}
+.fx-panel-close{width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#000;font-size:24px;line-height:1;cursor:pointer;flex:none}

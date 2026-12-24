@@ -8162,7 +8162,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  allBar.innerHTML='<button type="button" class="fx-gallery" aria-label="Upload from gallery">🖼</button><button type="button" class="fx-all-main"><span class="fx-bookmark">🔖</span> All effects <span class="fx-expand">⛶</span></button><button type="button" class="fx-close" aria-label="Close effects">×</button>';
  view.appendChild(allBar);
  const panel=el("div","fx-panel"); panel.hidden=true;
- panel.innerHTML='<div class="fx-panel-top"><span class="fx-saved-tag">🔖 Saved</span></div><div class="fx-tabs"></div><input class="fx-search" type="search" placeholder="Search effects" hidden><div class="fx-grid"></div>';
+ panel.innerHTML='<div class="fx-panel-top"><span class="fx-saved-tag">🔖 Saved</span><button type="button" class="fx-panel-close" aria-label="Close effects panel">×</button></div><div class="fx-tabs"></div><input class="fx-search" type="search" placeholder="Search effects" hidden><div class="fx-grid"></div>';
  view.appendChild(panel);
  function syncSaved(){store.set("fxSaved",[...saved]);savedChip.classList.toggle("on",saved.has(current.id));
    savedChip.textContent=saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
@@ -8194,19 +8194,36 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    carousel.querySelectorAll(".fx-circle").forEach(c=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c;}});
    const fx=FX.find(f=>f.id===best?.dataset.id); if(fx&&fx.id!==current.id)apply(fx,false);
  },90);},{passive:true});
- function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;
+ /* v73: tap screen/icon hides ALL side icons + panels, tap again shows; X closes; auto-hide */
+ let uiHidden=false, autoT=null;
+ function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;label.hidden=!on;
    if(!on){panel.hidden=true;view.classList.remove("fx-panel-open");}}
- function openPanel(which){cat=which||cat;setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();}
+ function closeTrays(){["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].forEach(id=>{const n=$(id);if(n)n.hidden=true;});
+   const more=$("#camMoreTools"); if(more)more.hidden=true; $("#camExpandBtn")?.setAttribute("aria-expanded","false");}
+ function hideAllUI(){uiHidden=true;setBrowsing(false);closeTrays();view.classList.add("cam-ui-hidden");}
+ function showUI(browse){uiHidden=false;view.classList.remove("cam-ui-hidden");if(browse!==false)setBrowsing(true);
+   carousel.querySelector(".fx-circle.on")?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});armAutoHide();}
+ function armAutoHide(){clearTimeout(autoT);autoT=setTimeout(()=>{ // auto-hide after 6s idle, never while recording or a panel/tray is open
+   if(view.hidden||uiHidden)return;
+   if(!$("#recordControls")?.hidden||!panel.hidden)return;
+   if(["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].some(id=>!$(id)?.hidden))return;
+   hideAllUI();},6000);}
+ function openPanel(which){cat=which||cat;showUI(false);setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();}
  allBar.querySelector(".fx-all-main").addEventListener("click",()=>openPanel(cat));
  allBar.querySelector(".fx-gallery").addEventListener("click",()=>$("#uploadBtn")?.click());
- allBar.querySelector(".fx-close").addEventListener("click",()=>setBrowsing(false));
- $("#effectsBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();setBrowsing(true);},true);
- $("#effectCycleBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();setBrowsing(true);
+ allBar.querySelector(".fx-close").addEventListener("click",()=>{showUI(false);setBrowsing(false);toast("Effects closed — tap ✨ or the screen to bring them back.");});
+ panel.querySelector(".fx-panel-close").addEventListener("click",()=>{showUI(false);setBrowsing(false);toast("Effects closed — tap ✨ or the screen to bring them back.");});
+ $("#effectsBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation(); // icon toggles
+   if(uiHidden||!view.classList.contains("fx-browsing"))showUI(true);else{setBrowsing(false);armAutoHide();}},true);
+ $("#effectCycleBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();showUI(true);
    const i=(FX.indexOf(current)+1)%FX.length;apply(FX[i],true);
    carousel.children[i]?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},true);
- $("#cameraCanvas")?.addEventListener("click",()=>{ // v71 tap screen: hide effects menu, tap again show (effect stays on face)
-   if(view.classList.contains("fx-browsing")){setBrowsing(false);toast("Effects menu hidden — tap screen to show. Effect stays on.");}
-   else{setBrowsing(true);carousel.querySelector(".fx-circle.on")?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});}});
+ view.addEventListener("pointerdown",()=>{if(!uiHidden)armAutoHide();},true);
+ view.addEventListener("click",e=>{ // tap anywhere on the camera picture toggles everything
+   if(e.target.closest("button,input,select,textarea,a,label,.fx-panel,.fx-carousel,.tray,.create-screen,.post-panel,.camera-fallback"))return;
+   if(uiHidden)showUI(true);
+   else{hideAllUI();toast("Camera icons hidden — tap screen to show. Effect stays on.");}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!view.hidden&&!uiHidden){showUI(false);setBrowsing(false);closeTrays();}});
  const tabsEl=panel.querySelector(".fx-tabs"),gridEl=panel.querySelector(".fx-grid"),searchEl=panel.querySelector(".fx-search");
  function renderTabs(){tabsEl.innerHTML="";
    const mk=(id,txt,title)=>{const b=el("button","fx-tab"+(cat===id?" on":""),txt);b.type="button";b.title=title||id;
@@ -8226,7 +8243,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
      const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
      bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
      t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));gridEl.appendChild(t);});}
- apply(FX[0],false); setBrowsing(true);
+ apply(FX[0],false); setBrowsing(true); armAutoHide();
 
  /* CREATE screen exact */
  const tray=$("#createTray");
@@ -8335,3 +8352,5 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  }
  console.info("KwikTok v71 — REAL FaceMesh tracked AR effects, real face thumbnails; v70 carousel auto-apply face/clean/beauty, Saved bookmark, creator/KwikTok labels, All effects panel, CREATE templates, LIVE Studio/tools.");
 })();
+
+console.info("KwikTok v73 — camera tap screen/icon hides all side icons and panels, tap again shows; effects panel and bar X close for real; auto-hide after 6s idle (never while recording or panel open).");

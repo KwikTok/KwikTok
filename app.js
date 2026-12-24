@@ -896,7 +896,8 @@ let recorder = null, recordedChunks = [], recordedBlob = null, recordTick = null
 let activeVideo = null, activeCanvas = null, processedStream = null, rafId = null, lastFrameAt = 0;
 let bgState = { name: "No bg", css: "", stops: null, image: null };
 let effectSticker = "";
-let duetMode = null, duetSource = null; // {kind:'duet'|'stitch', src, author}
+let duetMode = null, duetSource = null;
+let camLayout = "full", camMode = "video", camDurationLimit = 600, camCaption = ""; // {kind:'duet'|'stitch', src, author}
 const FILTERS = [
   ["None", "none"], ["Vivid", "saturate(1.6) contrast(1.1)"], ["Warm", "sepia(.45) saturate(1.3)"],
   ["Cool", "hue-rotate(18deg) saturate(1.2)"], ["Mono", "grayscale(1) contrast(1.15)"],
@@ -1086,6 +1087,16 @@ function renderFrame() {
     drawBackground(ctx, w, h);
     smoothPass(ctx, video, w, h, { x: w / 2, w: w / 2 });
     ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(w / 2 - 1, 0, 2, h);
+  } else if (camLayout === "split" && canvas.id === "cameraCanvas") {
+    drawCover(ctx, video, 0, 0, w / 2, h, lookFilter());
+    ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1);
+    drawCover(ctx, video, 0, 0, w / 2, h, lookFilter()); ctx.restore();
+    drawBackground(ctx, w, h); smoothPass(ctx, video, w, h, null);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(w / 2 - 1, 0, 2, h);
+  } else if (camLayout === "square" && canvas.id === "cameraCanvas") {
+    const sy = Math.max(0, (h - w) / 2);
+    drawCover(ctx, video, 0, sy, w, w, lookFilter());
+    drawBackground(ctx, w, h); smoothPass(ctx, video, w, h, null);
   } else {
     drawCover(ctx, video, 0, 0, w, h, lookFilter());
     drawBackground(ctx, w, h);
@@ -1120,7 +1131,8 @@ function syncSmoothLabels() {
     b.classList.toggle("on", !!smoothLevel);
   });
   const sb = $("#smoothBtn");
-  if (sb) { sb.querySelector("span").textContent = smoothLevel ? "Smooth " + smoothLevel : "Smooth"; sb.classList.toggle("on", !!smoothLevel); }
+  if (sb) { const sp = sb.querySelector("span"); if (sp) { sp.textContent = smoothLevel || ""; sp.hidden = !smoothLevel; } sb.classList.toggle("on", !!smoothLevel); }
+  const bc = $("#beautyCheck"); if (bc) bc.hidden = !(smoothLevel || beauty > 0);
   document.querySelectorAll("[data-smooth-level]").forEach((b) =>
     b.classList.toggle("on", Number(b.dataset.smoothLevel) === smoothLevel));
 }
@@ -1191,7 +1203,7 @@ $("#flashBtn").addEventListener("click", async (e) => {
 });
 $("#timerBtn").addEventListener("click", () => {
   timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 10 : 0;
-  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer";
+  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer"; $("#timerLabel").hidden = !timerSecs;
   toast(timerSecs ? "⏱ " + timerSecs + "s countdown — song and recording start together." : "Timer off.");
 });
 $("#speedBtn").addEventListener("click", () => {
@@ -1340,8 +1352,8 @@ function updateSoundUI() {
   if (el) el.textContent = selectedSound
     ? "🎵 " + selectedSound.name + " · starts at " + soundTrim.toFixed(1) + "s"
     : "No sound selected — original mic only.";
-  const add = $("#addSoundBtn");
-  if (add) add.textContent = selectedSound ? "🎵 " + selectedSound.name.split(" — ")[0] : "🎵 Add sound";
+  const add = $("#addSoundLabel");
+  if (add) add.textContent = selectedSound ? selectedSound.name.split(" — ")[0] : "Add sound";
   const trim = $("#soundTrim");
   if (trim && selectedSound) { trim.max = Math.max(0, selectedSound.buffer.duration - 1); trim.value = soundTrim; }
   $("#soundTrimLabel").textContent = soundTrim.toFixed(1) + "s";
@@ -1496,6 +1508,8 @@ function setRecordUI(state) {
 function tickRecordTimer() {
   const live = recorder && recorder.state === "recording" ? Date.now() - segmentStart : 0;
   $("#recordTimer").textContent = "● " + fmtTime(recordElapsed + live);
+  if (camDurationLimit && recorder && recorder.state === "recording" &&
+      recordElapsed + live >= camDurationLimit * 1000) { toast("⏱ " + camDurationLimit + "s done."); recorder.stop(); }
 }
 async function finishRecording(blob) {
   let out = blob;
@@ -1509,13 +1523,29 @@ async function finishRecording(blob) {
     }
   } catch { toast("Speed/stitch render failed — keeping your original recording."); out = blob; }
   recordedBlob = out;
+  if (camCaption) $("#overlayText").value = camCaption;
   const preview = $("#recordedPreview");
   preview.src = URL.createObjectURL(out); preview.playbackRate = 1;
   $("#postAllowDownload").checked = allowDownloadDefault;
   $("#postPanel").hidden = false;
   updateOverlayPreview();
 }
+function takeCamPhoto() {
+  const canvas = $("#cameraCanvas");
+  if (!canvas?.width || !camStream) { $("#cameraFallback").hidden = false; toast("Open the camera first 📷"); return; }
+  renderFrame();
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url;
+    a.download = "kwiktok-photo-" + Date.now() + ".jpg";
+    document.body.appendChild(a); a.click(); a.remove();
+    const g = $("#uploadBtn"); if (g) g.innerHTML = "<img alt='' src='" + url + "'>";
+    toast("Photo saved 📸");
+  }, "image/jpeg", .92);
+}
 function beginRecording() {
+  if (camMode === "photo") { takeCamPhoto(); return; }
   if (!camStream) { $("#cameraFallback").hidden = false; return; }
   if (smoothLevel && !(processedStream && processedStream.getVideoTracks()[0]))
     toast("Smooth shows in preview, but this browser cannot bake it into the file.");
@@ -3684,7 +3714,7 @@ let countdownActive = false, countdownCancel = null;
 $("#timerBtn")?.addEventListener("click", (e) => {
   e.stopImmediatePropagation(); e.preventDefault();
   timerSecs = timerSecs === 0 ? 3 : timerSecs === 3 ? 5 : timerSecs === 5 ? 10 : 0;
-  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer";
+  $("#timerLabel").textContent = timerSecs ? timerSecs + "s" : "Timer"; $("#timerLabel").hidden = !timerSecs;
   toast(timerSecs
     ? "⏱ " + timerSecs + "s timer — get ready, song and recording start together on GO. Sing and move then."
     : "Timer off.");
@@ -6511,3 +6541,89 @@ console.info("KwikTok v60 — Profile tabs icon-only TikTok-style, no word label
   };
   console.info("KwikTok v61 — TikTok profile icon row, recent-first grid, regular clean / founder extras separate, other-user message+voice/video call icons.");
 })();
+
+/* ---- v62 camera exact layout controls (every user) ---- */
+$("#camExpandBtn")?.addEventListener("click", (e) => {
+  const p = $("#camMoreTools"); p.hidden = !p.hidden;
+  e.currentTarget.setAttribute("aria-expanded", String(!p.hidden));
+});
+$("#layoutBtn")?.addEventListener("click", () => {
+  camLayout = camLayout === "full" ? "split" : camLayout === "split" ? "square" : "full";
+  $("#layoutBtn").classList.toggle("on", camLayout !== "full");
+  applyCameraLook();
+  toast("Layout: " + (camLayout === "full" ? "Full screen" : camLayout === "split" ? "Split" : "Square"));
+});
+document.querySelectorAll("[data-cam-dur]").forEach((b) => b.addEventListener("click", () => {
+  if (recorder && recorder.state !== "inactive") { toast("Finish this recording first."); return; }
+  document.querySelectorAll("[data-cam-dur]").forEach((x) => {
+    x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  if (b.dataset.camDur === "photo") { camMode = "photo"; }
+  else { camMode = "video"; camDurationLimit = Number(b.dataset.camDur); }
+  $("#recordBtn").classList.toggle("photo-mode", camMode === "photo");
+  $("#recordBtn").setAttribute("aria-label", camMode === "photo" ? "Take photo" : "Record");
+  toast(camMode === "photo" ? "📸 Photo — tap the white button." :
+    "⏱ " + (camDurationLimit === 600 ? "10m" : camDurationLimit + "s") + " recording.");
+}));
+$("#effectCycleBtn")?.addEventListener("click", () => {
+  const fx = ["✨", "🔥", "❤️", "⭐", "🌺", "👑", ""];
+  effectSticker = fx[(fx.indexOf(effectSticker) + 1) % fx.length];
+  $("#effectCycleBtn").textContent = effectSticker || "🚫";
+  applyCameraLook(); toast(effectSticker ? "Effect " + effectSticker + " on." : "Effect off.");
+});
+function setCamCaption(text) {
+  camCaption = (text || "").trim();
+  const p = $("#camCaptionPreview");
+  p.textContent = camCaption; p.hidden = !camCaption;
+  $("#captionsBtn")?.classList.toggle("on", !!camCaption);
+}
+$("#captionsBtn")?.addEventListener("click", () => {
+  const t = $("#captionTray"); t.hidden = !t.hidden;
+  $("#soundTray").hidden = true; $("#filterTray").hidden = true; $("#createTray").hidden = true;
+  if (!t.hidden) $("#camCaptionText").focus();
+});
+$("#captionTrayClose")?.addEventListener("click", () => { $("#captionTray").hidden = true; });
+$("#captionApplyBtn")?.addEventListener("click", () => {
+  setCamCaption($("#camCaptionText").value);
+  toast(camCaption ? "Captions on." : "Type your captions first.");
+  if (camCaption) $("#captionTray").hidden = true;
+});
+$("#captionOffBtn")?.addEventListener("click", () => {
+  $("#camCaptionText").value = ""; setCamCaption(""); $("#captionTray").hidden = true; toast("Captions off.");
+});
+let captionRec = null;
+$("#captionAutoBtn")?.addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Auto captions are not supported on this phone browser — type captions instead."); return; }
+  if (captionRec) { captionRec.stop(); captionRec = null; $("#captionAutoBtn").textContent = "🎙 Auto captions"; return; }
+  captionRec = new SR(); captionRec.continuous = true; captionRec.interimResults = true;
+  captionRec.lang = navigator.language || "en-US";
+  captionRec.onresult = (e) => {
+    let text = "";
+    for (const r of e.results) text += r[0].transcript + " ";
+    $("#camCaptionText").value = text.trim().slice(-90); setCamCaption($("#camCaptionText").value);
+  };
+  captionRec.onerror = () => { toast("Auto captions stopped — check microphone permission."); captionRec = null; $("#captionAutoBtn").textContent = "🎙 Auto captions"; };
+  captionRec.onend = () => { captionRec = null; $("#captionAutoBtn").textContent = "🎙 Auto captions"; };
+  try { captionRec.start(); $("#captionAutoBtn").textContent = "⏹ Stop auto captions"; toast("🎙 Listening — speak for captions."); }
+  catch { toast("Auto captions could not start."); }
+});
+$("#camModeCamera")?.addEventListener("click", () => {
+  $("#createTray").hidden = true;
+  document.querySelectorAll(".cam-modes button").forEach((x) => x.classList.toggle("on", x.id === "camModeCamera"));
+});
+$("#camModeCreate")?.addEventListener("click", () => {
+  const t = $("#createTray"); t.hidden = !t.hidden;
+  $("#soundTray").hidden = true; $("#filterTray").hidden = true; $("#captionTray").hidden = true;
+  document.querySelectorAll(".cam-modes button").forEach((x) => x.classList.toggle("on", x.id === "camModeCreate"));
+});
+$("#createTrayClose")?.addEventListener("click", () => { $("#createTray").hidden = true; $("#camModeCamera")?.click(); });
+$("#createUploadBtn")?.addEventListener("click", () => { $("#createTray").hidden = true; $("#uploadBtn").click(); });
+$("#createPhotoBtn")?.addEventListener("click", () => {
+  $("#createTray").hidden = true;
+  document.querySelector('[data-cam-dur="photo"]')?.click();
+});
+$("#createSoundBtn")?.addEventListener("click", () => { $("#createTray").hidden = true; $("#addSoundBtn").click(); });
+$("#createDraftsBtn")?.addEventListener("click", () => {
+  $("#createTray").hidden = true; showView("profile");
+  setTimeout(() => document.querySelector('[data-ptab="drafts"]')?.click(), 60);
+});

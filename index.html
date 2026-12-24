@@ -6,17 +6,17 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=61">
-<link rel="icon" href="icons/icon.svg?v=61" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=61">
-<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=61">
-<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=61">
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="manifest" href="manifest.json?v=62">
+<link rel="icon" href="icons/icon.svg?v=62" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=62">
+<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=62">
+<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=62">
+<link rel="stylesheet" href="styles.css?v=62">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=61" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=62" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=61" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=62" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab" id="tabLive" type="button">📺 LIVE</button>
     <button class="tab" id="tabCommunity" type="button">Community</button>
@@ -91,7 +91,7 @@
   <video id="duetVideo" playsinline loop muted crossorigin="anonymous" hidden></video>
   <div id="countdownOverlay" hidden></div>
   <div class="bg-overlay" style="position:absolute;inset:0;pointer-events:none;opacity:0"></div>
-  <span id="camQuality" class="record-timer" style="position:absolute;top:64px;left:16px"></span>
+
   <div id="cameraFallback" class="camera-fallback" hidden>
     <p>📷 Camera not available or permission denied.</p>
     <p class="muted">Allow camera access, or upload a video instead.</p>
@@ -99,21 +99,39 @@
     <input type="file" id="uploadInput" accept="video/*">
   </div>
   <div class="camera-top">
-    <button class="cam-btn" id="camClose" aria-label="Close">×</button>
-    <span id="recordTimer" class="record-timer" hidden>● 0:00</span>
-    <button class="cam-btn" id="addSoundBtn">🎵 Add sound</button>
-    <button class="cam-btn" id="goLiveBtn"><span class="live-dot"></span> LIVE</button>
+    <button class="cam-close" id="camClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button class="add-sound-pill" id="addSoundBtn" type="button"><span aria-hidden="true">♪</span><span id="addSoundLabel">Add sound</span></button>
+    <span class="cam-top-spacer" aria-hidden="true"></span>
+    <span id="recordTimer" class="record-timer cam-rec-timer" hidden>● 0:00</span>
   </div>
   <div class="camera-side">
-    <button class="cam-tool" id="flipBtn">🔄<span>Flip</span></button>
-    <button class="cam-tool" id="flashBtn">⚡<span>Flash</span></button>
-    <button class="cam-tool" id="timerBtn">⏱<span id="timerLabel">Timer</span></button>
-    <button class="cam-tool" id="speedBtn">⏩<span id="speedLabel">1x</span></button>
-    <button class="cam-tool" id="filterBtn">🎨<span>Filters</span></button>
-    <button class="cam-tool" id="smoothBtn">🧴<span>Smooth</span></button>
-    <button class="cam-tool" id="beautyBtn">✨<span>Beauty</span></button>
-    <button class="cam-tool" id="voiceBtn">🎙<span>Voice</span></button>
+    <button class="cam-tool" id="flipBtn" type="button" aria-label="Flip camera" title="Flip camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+    <button class="cam-tool" id="flashBtn" type="button" aria-label="Flash" title="Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></button>
+    <span class="cam-rail-divider" aria-hidden="true"></span>
+    <button class="cam-tool" id="timerBtn" type="button" aria-label="Timer" title="Timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span class="cam-tool-badge" id="timerLabel" hidden>Timer</span></button>
+    <button class="cam-tool" id="layoutBtn" type="button" aria-label="Layout" title="Layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M3 12h9"/></svg></button>
+    <button class="cam-tool" id="beautyBtn" type="button" aria-label="Beauty and Smooth" title="Beauty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="9" r="4"/><path d="M3.5 21c.8-3.6 3.4-5.5 6.5-5.5 1.2 0 2.3.3 3.3.9"/><path d="M18.5 3l.7 1.8L21 5.5l-1.8.7-.7 1.8-.7-1.8L16 5.5l1.8-.7L18.5 3z"/></svg><span class="cam-check" id="beautyCheck" hidden>✓</span></button>
+    <button class="cam-tool" id="captionsBtn" type="button" aria-label="Captions" title="Captions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M6 12h4M13 12h5M6 15.5h7"/></svg></button>
+    <button class="cam-tool" id="camExpandBtn" type="button" aria-label="More camera tools" aria-expanded="false" title="More tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+    <div id="camMoreTools" hidden>
+      <button class="cam-tool" id="speedBtn" type="button" aria-label="Speed" title="Speed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M2 19h20"/></svg><span class="cam-tool-badge" id="speedLabel">1x</span></button>
+      <button class="cam-tool" id="filterBtn" type="button" aria-label="Filters" title="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/><path d="M8 16c1.2 1.2 6.8 1.2 8 0"/></svg></button>
+      <button class="cam-tool" id="smoothBtn" type="button" aria-label="Smooth" title="Smooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg><span class="cam-tool-badge" hidden>Smooth</span></button>
+      <button class="cam-tool" id="voiceBtn" type="button" aria-label="Voice effect" title="Voice effect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
+      <span id="camQuality" class="cam-quality"></span>
+    </div>
   </div>
+  <div id="captionTray" class="tray caption-tray" hidden>
+    <div class="drawer-head"><strong>Captions</strong><button id="captionTrayClose" type="button" aria-label="Close">×</button></div>
+    <input type="text" id="camCaptionText" maxlength="90" placeholder="Type captions for this video">
+    <div class="row" style="justify-content:flex-start">
+      <button id="captionApplyBtn" type="button" class="primary">Show captions</button>
+      <button id="captionAutoBtn" type="button">🎙 Auto captions</button>
+      <button id="captionOffBtn" type="button">Off</button>
+    </div>
+    <p class="muted small">Captions show on the camera and are added as text on your finished video. Auto captions use your phone speech recognition when available.</p>
+  </div>
+  <div id="camCaptionPreview" class="cam-caption-preview" hidden></div>
   <div id="filterTray" class="tray" hidden></div>
   <div id="beautyTray" class="tray" hidden>
     <label>Beauty <input type="range" id="beautyRange" min="0" max="100" value="0"></label>
@@ -140,11 +158,37 @@
     <button id="pauseRecordBtn" class="cam-btn" type="button">⏸ Pause</button>
     <button id="doneRecordBtn" class="cam-btn" type="button">✔ Done</button>
   </div>
+  <div class="cam-durations" role="tablist" aria-label="Recording length">
+    <button type="button" data-cam-dur="600" class="on" aria-pressed="true">10m</button>
+    <button type="button" data-cam-dur="60" aria-pressed="false">60s</button>
+    <button type="button" data-cam-dur="15" aria-pressed="false">15s</button>
+    <button type="button" data-cam-dur="photo" aria-pressed="false">PHOTO</button>
+  </div>
   <div class="camera-bottom">
-    <button class="cam-tool" id="photoBtn" type="button">📸<span>Photo</span></button>
-    <button class="cam-tool" id="effectsBtn">😀<span>Effects</span></button>
+    <div class="cam-effects">
+      <button class="effect-circle fx-a" id="effectsBtn" type="button" aria-label="Effects" title="Effects">✨</button>
+      <button class="effect-circle fx-b" id="effectCycleBtn" type="button" aria-label="Change effect" title="Change effect">🔥</button>
+    </div>
     <button id="recordBtn" aria-label="Record"><span></span></button>
-    <button class="cam-tool" id="uploadBtn">🖼<span>Upload</span></button>
+    <span class="cam-bottom-spacer" aria-hidden="true"></span>
+  </div>
+  <nav class="cam-mode-bar" aria-label="Create modes">
+    <button class="cam-gallery" id="uploadBtn" type="button" aria-label="Upload from gallery" title="Upload">🖼</button>
+    <div class="cam-modes">
+      <button type="button" id="camModeCamera" class="on" aria-pressed="true">CAMERA</button>
+      <button type="button" id="camModeCreate" aria-pressed="false">CREATE</button>
+      <button type="button" id="goLiveBtn" aria-pressed="false">LIVE</button>
+    </div>
+    <span class="cam-gallery-spacer" aria-hidden="true"></span>
+  </nav>
+  <div id="createTray" class="tray caption-tray" hidden>
+    <div class="drawer-head"><strong>Create</strong><button id="createTrayClose" type="button" aria-label="Close">×</button></div>
+    <div class="create-options">
+      <button type="button" id="createUploadBtn">🖼 Upload video</button>
+      <button type="button" id="createPhotoBtn">📸 Take photo</button>
+      <button type="button" id="createSoundBtn">🎵 Add sound</button>
+      <button type="button" id="createDraftsBtn">💾 Drafts</button>
+    </div>
   </div>
   <div id="postPanel" class="post-panel" hidden>
     <div class="recorded-wrap"><video id="recordedPreview" controls playsinline loop></video><div id="overlayPreview" hidden></div></div>
@@ -349,7 +393,7 @@
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <div class="founder-card" id="founderCard" hidden>
-    <div class="founder-card-head"><img src="icons/icon.svg?v=61" alt="" width="34" height="34">
+    <div class="founder-card-head"><img src="icons/icon.svg?v=62" alt="" width="34" height="34">
       <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
       <span class="biz-pill">FOUNDER</span></div>
     <ul class="founder-rows">
@@ -600,8 +644,8 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v61 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=61" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v62 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=62" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
 
@@ -847,7 +891,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=61" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=62" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -895,7 +939,7 @@
   </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="supabase-config.js?v=62"></script>
+<script src="app.js?v=62"></script>
 </body>
 </html>

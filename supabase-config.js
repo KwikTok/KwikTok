@@ -7,4 +7,4 @@ window.KWIKTOK_SUPABASE = {
    app IDs (public client IDs, never secrets). Empty = honest "not connected",
    no fake OAuth. PayPal: developer.paypal.com dashboard app Client ID.
    Facebook: developers.facebook.com app App ID. */
-window.KWIKTOK_OAUTH = { paypalClientId: "", facebookAppId: "" };
+window.KWIKTOK_OAUTH = { paypalClientId: "BAANH7H9_ibZsr5pLKijrKIFKqUy02JQGpkowkAH3s4JG_ib0qBJCJgfJMmIcp-0Po10VbeObR0XEQ0jCI", facebookAppId: "" };

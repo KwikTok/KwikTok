@@ -7036,3 +7036,527 @@ console.info("KwikTok v65 — LIVE Settings exact: About me, noise suppression, 
   if (!$("#feed").hidden) renderFeed();
 })();
 console.info("KwikTok v66 — For You exact: LIVE STEM Community Following For You, rail LEFT with live profile + real counts + spinning disc, Home Friends + Inbox Profile.");
+
+/* ===== v67 comments exact screenshot + voice comments backend =====
+   Bottom sheet over video top: Search related · N comments + sort ·
+   ring avatar/name/text/date/Reply/creator-heart · like count + dislike ·
+   View replies · Add comment pill with image/emoji/@/mic. Replies and
+   likes write to Supabase; voice records, uploads, plays. */
+(() => {
+  const drawer = $("#commentDrawer"); if (!drawer) return;
+  let sortMode = store.get("commentSort", "top");
+  let expanded = new Set();
+  let dislikes = new Set(store.get("commentDislikes", []));
+  let likeCounts = {}, dislikeCounts = {};
+  let pendingImage = null; // {file,url}
+  const HEART = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const DISLIKE = '<svg viewBox="0 0 24 24" fill="none"><path d="M7 11v9H4.5A1.5 1.5 0 0 1 3 18.5v-6A1.5 1.5 0 0 1 4.5 11H7zm0 0l4.2-7.2c1.5 0 2.6 1.2 2.4 2.7L13 10h6.1c1 0 1.8.9 1.6 1.9l-1 6.4c-.2 1-1 1.7-2 1.7H7" stroke="currentColor" stroke-width="1.7" transform="scale(1,-1) translate(0,-24)"/></svg>';
+  const SORT = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 11h9M4 16h5M18 9v9m0 0l-3-3m3 3l3-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICO = {
+    image: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4 4 3 3-2 4 3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+    emoji: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="8.8" cy="10" r="1.2" fill="currentColor"/><circle cx="15.2" cy="10" r="1.2" fill="currentColor"/><path d="M8 14.5c1 1.4 2.4 2 4 2s3-.6 4-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    at: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M16 8v5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  };
+
+  /* --- rebuild drawer chrome, keep #commentList + #replyBanner --- */
+  const oldForm = $("#commentForm");
+  const form = document.createElement("form"); form.id = "commentForm"; form.className = "cmt-composer";
+  form.innerHTML = `
+    <button type="button" class="cmt-my-ava" id="cmtMyAva" aria-label="Your profile">K</button>
+    <div class="cmt-pill">
+      <input type="text" id="commentInput" placeholder="Add comment..." maxlength="300" autocomplete="off">
+      <button type="button" class="cmt-ico" id="cmtImageBtn" aria-label="Add photo">${ICO.image}</button>
+      <button type="button" class="cmt-ico" id="cmtEmojiBtn" aria-label="Emoji">${ICO.emoji}</button>
+      <button type="button" class="cmt-ico" id="cmtAtBtn" aria-label="Mention">@</button>
+      <button type="button" class="cmt-ico" id="voiceCommentBtn" aria-label="Voice comment">${ICO.mic}</button>
+    </div>
+    <button type="submit" class="cmt-post" id="cmtPostBtn" aria-label="Post comment" hidden>➤</button>
+    <input type="file" id="cmtImageFile" accept="image/*" hidden>`;
+  form.querySelector("#cmtAtBtn").innerHTML = ICO.at;
+  oldForm.replaceWith(form);
+
+  const searchRow = document.createElement("div"); searchRow.className = "cmt-search-row";
+  searchRow.innerHTML = `<button type="button" class="cmt-search" id="cmtSearch"></button>
+    <button type="button" class="cmt-x" id="cmtCloseX" aria-label="Close comments">✕</button>`;
+  const countRow = document.createElement("div"); countRow.className = "cmt-count-row";
+  countRow.innerHTML = `<span id="cmtCount">0 comments</span>
+    <button type="button" class="cmt-sort" id="cmtSortBtn" aria-label="Sort comments">${SORT}</button>
+    <div class="cmt-sort-menu" id="cmtSortMenu" hidden>
+      <button type="button" data-sort="top">Top</button>
+      <button type="button" data-sort="newest">Newest</button>
+    </div>`;
+  const panel = document.createElement("div"); panel.className = "cmt-panel"; panel.id = "cmtPanel"; panel.hidden = true;
+  const attachBox = document.createElement("div"); attachBox.id = "cmtAttachBox";
+  const recBar = document.createElement("div"); recBar.id = "cmtRecBar"; recBar.hidden = true;
+  drawer.prepend(countRow); drawer.prepend(searchRow);
+  form.before(panel); form.before(attachBox); form.before(recBar);
+
+  const input = () => $("#commentInput");
+  const video = () => allVideos().find((v) => v.id === commentVideoId);
+  function closeComments() {
+    drawer.hidden = true; document.body.classList.remove("comments-open");
+    panel.hidden = true; stopVoice(true);
+  }
+  $("#cmtCloseX").addEventListener("click", closeComments);
+  $("#commentClose")?.addEventListener("click", closeComments);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) closeComments(); });
+  $("#feed")?.addEventListener("click", () => { if (!drawer.hidden) closeComments(); }, true);
+
+  function relatedTerms() {
+    const v = video(); if (!v) return "kwiktok";
+    const tags = (v.caption || "").match(/#[\p{L}\p{N}_]+/gu) || [];
+    const words = (v.caption || "").replace(/#\S+/g, "").split(/\s+/).filter((w) => w.length > 2).slice(0, 3);
+    return (tags.map((x) => x.slice(1)).concat(words).join(" ") || v.author || "kwiktok").toLowerCase();
+  }
+  $("#cmtSearch").addEventListener("click", () => {
+    const q = relatedTerms(); closeComments();
+    const si = $("#searchInput"); if (si) si.value = q;
+    if (typeof showView === "function") showView("discover");
+    if (typeof renderDiscover === "function") renderDiscover();
+  });
+  const sortMenu = $("#cmtSortMenu");
+  $("#cmtSortBtn").addEventListener("click", () => {
+    sortMenu.hidden = !sortMenu.hidden;
+    sortMenu.querySelectorAll("[data-sort]").forEach((b) => b.classList.toggle("active", b.dataset.sort === sortMode));
+  });
+  sortMenu.querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", () => {
+    sortMode = b.dataset.sort; store.set("commentSort", sortMode);
+    sortMenu.hidden = true; renderComments();
+  }));
+
+  function paintMyAvatar() {
+    const el = $("#cmtMyAva"); if (!el) return;
+    if (user?.avatarUrl && /^https:\/\//.test(user.avatarUrl)) {
+      el.style.backgroundImage = `url("${user.avatarUrl.replace(/"/g, "%22")}")`; el.textContent = "";
+    } else { el.style.backgroundImage = ""; el.textContent = user ? (user.name || "K").trim()[0].toUpperCase() : "K"; }
+  }
+  $("#cmtMyAva").addEventListener("click", () => { closeComments(); if (typeof showView === "function") showView("profile"); });
+  function paintPost() { $("#cmtPostBtn").hidden = !(input().value.trim() || pendingImage); }
+  input().addEventListener("input", paintPost);
+
+  /* --- backend load: comments + profiles + like/dislike counts --- */
+  loadRemoteComments = async function (videoId) {
+    if (!kwiktokSupabase || !isUuid(videoId)) return;
+    try {
+      const cols = [
+        "id,user_id,body,voice_url,image_url,creator_liked,parent_id,created_at",
+        "id,user_id,body,voice_url,parent_id,created_at",
+        "id,user_id,body,created_at"
+      ];
+      let data = null;
+      for (const c of cols) {
+        const r = await kwiktokSupabase.from("comments").select(c)
+          .eq("video_id", videoId).order("created_at", { ascending: true }).limit(300);
+        if (!r.error) { data = r.data; break; }
+      }
+      if (!data) return;
+      const ids = [...new Set(data.map((c) => c.user_id).filter(Boolean))];
+      let profs = {};
+      if (ids.length) {
+        let r = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name,avatar_url").in("id", ids);
+        if (r.error) r = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name").in("id", ids);
+        profs = Object.fromEntries((r.data || []).map((p) => [p.id, p]));
+        fetchFollowerCounts(ids);
+      }
+      const cids = data.map((c) => c.id);
+      likeCounts = {}; dislikeCounts = {};
+      if (cids.length) {
+        const { data: lk } = await kwiktokSupabase.from("comment_likes")
+          .select("comment_id,user_id").in("comment_id", cids);
+        (lk || []).forEach((r) => {
+          likeCounts[r.comment_id] = (likeCounts[r.comment_id] || 0) + 1;
+          if (authUser && r.user_id === authUser.id) commentLikes.add(r.comment_id);
+        });
+        try {
+          const { data: dk } = await kwiktokSupabase.from("comment_dislikes")
+            .select("comment_id,user_id").in("comment_id", cids);
+          (dk || []).forEach((r) => {
+            dislikeCounts[r.comment_id] = (dislikeCounts[r.comment_id] || 0) + 1;
+            if (authUser && r.user_id === authUser.id) dislikes.add(r.comment_id);
+          });
+        } catch {}
+      }
+      const remote = data.map((c) => {
+        const p = profs[c.user_id] || {};
+        return { id: c.id, userId: c.user_id, who: "@" + (p.username || "kwiktok"),
+          name: p.display_name || p.username || "KwikTok user", avatarUrl: p.avatar_url || "",
+          text: c.body || "", voice: c.voice_url || null, image: c.image_url || null,
+          creatorLiked: !!c.creator_liked, parentId: c.parent_id || null, when: c.created_at };
+      });
+      const local = (comments[videoId] || []).filter((c) => !c.id || String(c.id).startsWith("local-"));
+      comments[videoId] = [...remote, ...local];
+      store.set("comments", comments);
+      if (commentVideoId === videoId) renderComments();
+      const btn = document.querySelector(`.card[data-id="${CSS.escape(videoId)}"] .comment-btn .count`);
+      if (btn) btn.textContent = formatCount(comments[videoId].length);
+    } catch {}
+  };
+
+  function fmtDate(when) {
+    if (!when) return "";
+    const d = new Date(when), s = (Date.now() - d) / 1000;
+    if (s < 60) return "now";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    if (s < 604800) return Math.floor(s / 86400) + "d";
+    return (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function richText(el, text) {
+    String(text || "").split(/(@[\p{L}\p{N}_.]+|#[\p{L}\p{N}_]+)/gu).forEach((part) => {
+      if (/^[@#]/.test(part)) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = part[0] === "@" ? "mention" : "hashtag"; b.textContent = part;
+        b.addEventListener("click", () => {
+          closeComments();
+          const si = $("#searchInput"); if (si) si.value = part.slice(1);
+          if (typeof showView === "function") showView("discover");
+          if (typeof renderDiscover === "function") renderDiscover();
+        });
+        el.appendChild(b);
+      } else el.appendChild(document.createTextNode(part));
+    });
+  }
+  function avatarEl(c) {
+    const ring = document.createElement("button");
+    ring.type = "button"; ring.className = "cmt-ring"; ring.setAttribute("aria-label", c.who || "profile");
+    const av = document.createElement("span"); av.className = "cmt-ava";
+    if (c.avatarUrl && /^https:\/\//.test(c.avatarUrl)) av.style.backgroundImage = `url("${c.avatarUrl.replace(/"/g, "%22")}")`;
+    else av.textContent = (c.name || c.who || "K").replace(/^@/, "").trim()[0]?.toUpperCase() || "K";
+    ring.appendChild(av);
+    ring.addEventListener("click", () => {
+      const v = video();
+      closeComments();
+      if (typeof openCreatorProfile === "function")
+        openCreatorProfile({ author: (c.who || "").replace(/^@/, ""), name: c.name || c.who,
+          authorId: c.userId || "", avatarUrl: c.avatarUrl || "", id: v?.id });
+    });
+    return ring;
+  }
+  let playingAudio = null;
+  function voicePlayer(c) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "cmt-voice"; btn.setAttribute("aria-label", "Play voice comment");
+    const bars = Array.from({ length: 18 }, (_, i) =>
+      `<i style="height:${6 + Math.abs(Math.sin(i * 1.7 + String(c.id).length)) * 14}px"></i>`).join("");
+    btn.innerHTML = `<span class="vp">▶</span><span class="bars">${bars}</span><span class="vd">Voice</span>`;
+    const audio = new Audio(c.voice); audio.preload = "metadata";
+    audio.addEventListener("loadedmetadata", () => {
+      if (isFinite(audio.duration)) btn.querySelector(".vd").textContent =
+        Math.floor(audio.duration / 60) + ":" + String(Math.floor(audio.duration % 60)).padStart(2, "0");
+    });
+    audio.addEventListener("ended", () => { btn.classList.remove("playing"); btn.querySelector(".vp").textContent = "▶"; });
+    btn.addEventListener("click", () => {
+      if (playingAudio && playingAudio !== audio) playingAudio.pause();
+      if (audio.paused) { audio.play().catch(() => toast("Could not play voice comment.")); playingAudio = audio;
+        btn.classList.add("playing"); btn.querySelector(".vp").textContent = "⏸"; }
+      else { audio.pause(); btn.classList.remove("playing"); btn.querySelector(".vp").textContent = "▶"; }
+    });
+    return btn;
+  }
+
+  renderComments = function () {
+    const list = $("#commentList"); if (!list) return;
+    const all = comments[commentVideoId] || [];
+    $("#cmtCount").textContent = all.length.toLocaleString() + (all.length === 1 ? " comment" : " comments");
+    list.innerHTML = "";
+    if (!all.length) { list.innerHTML = '<li class="cmt-empty">No comments yet. Be first 💬</li>'; return; }
+    const byParent = {};
+    all.forEach((c) => { const k = c.parentId || "root"; (byParent[k] = byParent[k] || []).push(c); });
+    const roots = [...(byParent.root || [])];
+    if (sortMode === "newest") roots.sort((a, b) => new Date(b.when || 0) - new Date(a.when || 0));
+    else roots.sort((a, b) => ((likeCounts[b.id] || 0) - (likeCounts[a.id] || 0)) ||
+      (new Date(b.when || 0) - new Date(a.when || 0)));
+    const v = video();
+    const iAmCreator = !!(authUser && v && (v.authorId === authUser.id ||
+      (user && v.author && v.author.toLowerCase() === (user.username || "").toLowerCase())));
+
+    const draw = (c, isReply) => {
+      const li = document.createElement("li");
+      li.className = "cmt" + (isReply ? " reply" : "");
+      li.appendChild(avatarEl(c));
+      const main = document.createElement("div"); main.className = "cmt-main";
+      const name = document.createElement("div"); name.className = "cmt-name";
+      name.appendChild(document.createTextNode(c.name || (c.who || "").replace(/^@/, "") || "KwikTok user"));
+      const badge = document.createElement("span");
+      badge.innerHTML = badgeHtml({ username: (c.who || "").replace(/^@/, ""), id: c.userId }, followerCounts[c.userId]);
+      if (badge.innerHTML) name.appendChild(badge);
+      main.appendChild(name);
+      const imgInText = !c.image && /(https:\/\/\S+\.(?:jpg|jpeg|png|webp|gif)(?:\?\S*)?)/i.exec(c.text || "");
+      const shownText = (c.text || "").replace(imgInText ? imgInText[1] : "", "").trim();
+      if (shownText && shownText !== "🎤 Voice comment") {
+        const tx = document.createElement("div"); tx.className = "cmt-text"; richText(tx, shownText); main.appendChild(tx);
+      }
+      const imgUrl = c.image || (imgInText && imgInText[1]);
+      if (imgUrl) { const im = document.createElement("img"); im.className = "cmt-img"; im.src = imgUrl; im.alt = "Comment photo"; im.loading = "lazy"; main.appendChild(im); }
+      if (c.voice) main.appendChild(voicePlayer(c));
+      const meta = document.createElement("div"); meta.className = "cmt-meta";
+      const date = document.createElement("span"); date.textContent = fmtDate(c.when); meta.appendChild(date);
+      const reply = document.createElement("button"); reply.type = "button"; reply.textContent = "Reply";
+      reply.addEventListener("click", () => requireSignIn(() => {
+        replyToComment = isReply ? (all.find((x) => x.id === c.parentId) || c) : c;
+        updateReplyBanner();
+        if (isReply && c.who) input().value = c.who + " ";
+        paintPost(); input().focus();
+      }));
+      meta.appendChild(reply);
+      if (c.creatorLiked && v) {
+        const ch = document.createElement("span"); ch.className = "cmt-creator";
+        ch.title = "Liked by creator";
+        const av = document.createElement("span"); av.className = "cmt-ava";
+        if (v.avatarUrl && /^https:\/\//.test(v.avatarUrl)) av.style.backgroundImage = `url("${v.avatarUrl.replace(/"/g, "%22")}")`;
+        else av.textContent = (v.name || v.author || "K")[0].toUpperCase();
+        ch.append(av, Object.assign(document.createElement("i"), { textContent: "❤️" }));
+        meta.appendChild(ch);
+      }
+      if (iAmCreator && isUuid(c.id)) {
+        const cl = document.createElement("button"); cl.type = "button";
+        cl.textContent = c.creatorLiked ? "❤️ Creator" : "🤍 Creator";
+        cl.title = "Creator like";
+        cl.addEventListener("click", async () => {
+          c.creatorLiked = !c.creatorLiked; renderComments();
+          if (kwiktokSupabase) {
+            const { error } = await kwiktokSupabase.from("comments")
+              .update({ creator_liked: c.creatorLiked }).eq("id", c.id);
+            if (error) toast("Creator like saved on this phone only — database update may still be needed.");
+          }
+        });
+        meta.appendChild(cl);
+      }
+      main.appendChild(meta);
+      li.appendChild(main);
+
+      const side = document.createElement("div"); side.className = "cmt-side";
+      const like = document.createElement("button"); like.type = "button";
+      like.className = "cmt-like" + (commentLikes.has(c.id) ? " on" : "");
+      like.setAttribute("aria-label", "Like comment");
+      like.innerHTML = HEART + `<span>${formatCount(likeCounts[c.id] || 0)}</span>`;
+      like.addEventListener("click", () => requireSignIn(async () => {
+        const on = !commentLikes.has(c.id);
+        if (on) { commentLikes.add(c.id); likeCounts[c.id] = (likeCounts[c.id] || 0) + 1;
+          if (dislikes.delete(c.id)) dislikeCounts[c.id] = Math.max(0, (dislikeCounts[c.id] || 1) - 1); }
+        else { commentLikes.delete(c.id); likeCounts[c.id] = Math.max(0, (likeCounts[c.id] || 1) - 1); }
+        store.set("commentLikes", [...commentLikes]); store.set("commentDislikes", [...dislikes]);
+        renderComments();
+        if (kwiktokSupabase && authUser && isUuid(c.id)) {
+          try {
+            if (on) { await kwiktokSupabase.from("comment_likes").insert({ user_id: authUser.id, comment_id: c.id });
+              await kwiktokSupabase.from("comment_dislikes").delete().eq("user_id", authUser.id).eq("comment_id", c.id); }
+            else await kwiktokSupabase.from("comment_likes").delete().eq("user_id", authUser.id).eq("comment_id", c.id);
+          } catch {}
+        }
+      }));
+      const dislike = document.createElement("button"); dislike.type = "button";
+      dislike.className = "cmt-dislike" + (dislikes.has(c.id) ? " on" : "");
+      dislike.setAttribute("aria-label", "Dislike comment");
+      dislike.innerHTML = DISLIKE + (dislikeCounts[c.id] ? `<span>${formatCount(dislikeCounts[c.id])}</span>` : "");
+      dislike.addEventListener("click", () => requireSignIn(async () => {
+        const on = !dislikes.has(c.id);
+        if (on) { dislikes.add(c.id); dislikeCounts[c.id] = (dislikeCounts[c.id] || 0) + 1;
+          if (commentLikes.delete(c.id)) likeCounts[c.id] = Math.max(0, (likeCounts[c.id] || 1) - 1); }
+        else { dislikes.delete(c.id); dislikeCounts[c.id] = Math.max(0, (dislikeCounts[c.id] || 1) - 1); }
+        store.set("commentLikes", [...commentLikes]); store.set("commentDislikes", [...dislikes]);
+        renderComments();
+        if (kwiktokSupabase && authUser && isUuid(c.id)) {
+          try {
+            if (on) { const r = await kwiktokSupabase.from("comment_dislikes").insert({ user_id: authUser.id, comment_id: c.id });
+              if (r.error) toast("Dislike saved on this phone only — database update may still be needed.");
+              await kwiktokSupabase.from("comment_likes").delete().eq("user_id", authUser.id).eq("comment_id", c.id); }
+            else await kwiktokSupabase.from("comment_dislikes").delete().eq("user_id", authUser.id).eq("comment_id", c.id);
+          } catch {}
+        }
+      }));
+      side.append(like, dislike);
+      li.appendChild(side);
+      list.appendChild(li);
+
+      if (!isReply) {
+        const kids = [...(byParent[c.id] || [])].sort((a, b) => new Date(a.when || 0) - new Date(b.when || 0));
+        if (kids.length) {
+          const open = expanded.has(c.id);
+          const vr = document.createElement("button"); vr.type = "button"; vr.className = "cmt-view-replies";
+          vr.textContent = open ? "Hide replies ⌃" : `View ${kids.length} ${kids.length === 1 ? "reply" : "replies"} ⌄`;
+          vr.addEventListener("click", () => { open ? expanded.delete(c.id) : expanded.add(c.id); renderComments(); });
+          list.appendChild(vr);
+          if (open) kids.forEach((k) => draw(k, true));
+        }
+      }
+    };
+    roots.forEach((c) => draw(c, false));
+  };
+
+  openComments = function (id) {
+    commentVideoId = id; replyToComment = null; updateReplyBanner();
+    expanded = new Set();
+    $("#cmtSearch").innerHTML = "Search: <b></b>";
+    $("#cmtSearch b").textContent = relatedTerms() + " 🔍";
+    paintMyAvatar(); paintPost();
+    renderComments();
+    drawer.hidden = false; document.body.classList.add("comments-open");
+    loadRemoteComments(id);
+  };
+
+  /* --- composer: emoji / @mention / image --- */
+  const EMOJIS = ["😂","❤️","🔥","🥰","😍","👏","🙏","💯","😭","🤣","🥳","😎","👑","💎","🎶","🌹","🦁","⭐","😘","🤔","😮","👍","🙌","💪","🎉","😴","🤯","🥹","😅","🫶","👀","💥"];
+  function togglePanel(kind) {
+    if (!panel.hidden && panel.dataset.kind === kind) { panel.hidden = true; return; }
+    panel.dataset.kind = kind; panel.hidden = false; panel.innerHTML = "";
+    if (kind === "emoji") {
+      const grid = document.createElement("div"); grid.className = "cmt-emoji-grid";
+      EMOJIS.forEach((e) => { const b = document.createElement("button"); b.type = "button"; b.textContent = e;
+        b.addEventListener("click", () => { input().value += e; paintPost(); input().focus(); }); grid.appendChild(b); });
+      panel.appendChild(grid);
+    } else {
+      panel.innerHTML = '<div class="muted small" style="padding:6px">Mention someone…</div>';
+      const drawPeople = () => {
+        const seen = new Set(); const rows = [];
+        (comments[commentVideoId] || []).forEach((c) => {
+          const u = (c.who || "").replace(/^@/, ""); if (u && !seen.has(u)) { seen.add(u);
+            rows.push({ username: u, name: c.name || u, avatarUrl: c.avatarUrl || "" }); } });
+        (typeof PEOPLE !== "undefined" ? PEOPLE : []).forEach((p) => {
+          if (p.username && !seen.has(p.username)) { seen.add(p.username); rows.push(p); } });
+        panel.innerHTML = rows.length ? "" : '<div class="muted small" style="padding:6px">No people yet — type @username.</div>';
+        rows.slice(0, 20).forEach((p) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "cmt-mention-row";
+          const av = document.createElement("span"); av.className = "cmt-ava";
+          if (p.avatarUrl && /^https:\/\//.test(p.avatarUrl)) av.style.backgroundImage = `url("${p.avatarUrl.replace(/"/g, "%22")}")`;
+          else av.textContent = (p.name || p.username)[0].toUpperCase();
+          const tx = document.createElement("span");
+          tx.innerHTML = `<strong></strong><small>@${escapeHtml(p.username)}</small>`;
+          tx.querySelector("strong").textContent = p.name || p.username;
+          b.append(av, tx);
+          b.addEventListener("click", () => {
+            input().value = (input().value.replace(/@\S*$/, "") + "@" + p.username + " ");
+            panel.hidden = true; paintPost(); input().focus();
+          });
+          panel.appendChild(b);
+        });
+      };
+      drawPeople();
+      if (typeof loadPeople === "function") loadPeople().then(() => { if (!panel.hidden && panel.dataset.kind === "at") drawPeople(); });
+    }
+  }
+  $("#cmtEmojiBtn").addEventListener("click", () => togglePanel("emoji"));
+  $("#cmtAtBtn").addEventListener("click", () => togglePanel("at"));
+  $("#cmtImageBtn").addEventListener("click", () => requireSignIn(() => $("#cmtImageFile").click()));
+  $("#cmtImageFile").addEventListener("change", (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!f.type.startsWith("image/")) { toast("Pick a photo for your comment."); return; }
+    if (f.size > 10 * 1024 * 1024) { toast("Photo is over 10 MB — pick a smaller one."); return; }
+    pendingImage = { file: f, url: URL.createObjectURL(f) };
+    attachBox.innerHTML = "";
+    const box = document.createElement("div"); box.className = "cmt-attach-preview";
+    box.innerHTML = `<img alt=""><span></span><button type="button">Remove</button>`;
+    box.querySelector("img").src = pendingImage.url;
+    box.querySelector("span").textContent = "Photo ready to post";
+    box.querySelector("button").addEventListener("click", () => {
+      URL.revokeObjectURL(pendingImage.url); pendingImage = null; attachBox.innerHTML = ""; paintPost(); });
+    attachBox.appendChild(box); paintPost(); input().focus();
+  });
+
+  async function uploadCommentFile(file, kind) {
+    const safe = (file.name || kind).replace(/[^\w.]+/g, "_").slice(-60);
+    const path = authUser.id + "/comment-" + kind + "-" + Date.now() + "-" + safe;
+    const up = await kwiktokSupabase.storage.from("videos").upload(path, file,
+      { contentType: file.type || "application/octet-stream" });
+    if (up.error) throw up.error;
+    return kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
+  }
+  async function postComment({ text, imageFile = null, voiceBlob = null }) {
+    const cid = clientUuid();
+    const parentId = replyToComment?.id && isUuid(replyToComment.id) ? replyToComment.id : null;
+    const c = { id: "local-" + cid, userId: authUser?.id || "", who: "@" + (user.username || "kwiktok"),
+      name: user.name || user.username, avatarUrl: user.avatarUrl || "",
+      text: text || (voiceBlob ? "🎤 Voice comment" : "📷 Photo"),
+      image: imageFile ? URL.createObjectURL(imageFile) : null,
+      voice: voiceBlob ? URL.createObjectURL(voiceBlob) : null,
+      parentId, when: new Date().toISOString() };
+    (comments[commentVideoId] = comments[commentVideoId] || []).push(c);
+    if (parentId) expanded.add(parentId);
+    store.set("comments", comments); renderComments();
+    const list = $("#commentList"); list.scrollTop = list.scrollHeight;
+    if (!(authUser && kwiktokSupabase && isUuid(commentVideoId))) {
+      if (!isUuid(commentVideoId)) toast("Comment saved on this phone — online comments open on uploaded videos.");
+      return;
+    }
+    try {
+      let imageUrl = null, voiceUrl = null;
+      if (imageFile) imageUrl = await uploadCommentFile(imageFile, "img");
+      if (voiceBlob) voiceUrl = await uploadCommentFile(
+        new File([voiceBlob], "voice." + ((voiceBlob.type.split("/")[1] || "webm").split(";")[0]),
+          { type: voiceBlob.type }), "voice");
+      const body = text || (voiceUrl ? "🎤 Voice comment" : "📷 Photo");
+      let row = { user_id: authUser.id, video_id: commentVideoId, body,
+        client_id: cid, parent_id: parentId, voice_url: voiceUrl, image_url: imageUrl };
+      let { error } = await kwiktokSupabase.from("comments").insert(row);
+      if (error && imageUrl) // image_url column not run yet: keep photo as link in body
+        ({ error } = await kwiktokSupabase.from("comments").insert(
+          { user_id: authUser.id, video_id: commentVideoId, body: (body + " " + imageUrl).slice(0, 300),
+            client_id: cid, parent_id: parentId, voice_url: voiceUrl }));
+      if (error) ({ error } = await kwiktokSupabase.from("comments").insert(
+        { user_id: authUser.id, video_id: commentVideoId, body }));
+      if (error) toast("Comment saved on this phone only: " + error.message);
+      else loadRemoteComments(commentVideoId);
+    } catch (e) { toast("Comment saved on this phone only: " + (e.message || e)); }
+  }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input().value.trim();
+    if (!text && !pendingImage) return;
+    if (store.get("commentPermission", "everyone") === "none" && video()?.mine) {
+      toast("Comments are off for your videos in Settings."); return; }
+    requireSignIn(async () => {
+      const img = pendingImage?.file || null;
+      input().value = ""; pendingImage = null; attachBox.innerHTML = "";
+      panel.hidden = true; paintPost();
+      await postComment({ text, imageFile: img });
+      replyToComment = null; updateReplyBanner();
+    });
+  });
+
+  /* --- voice comment: mic record -> upload -> play --- */
+  let rec = null, recChunks = [], recStream = null, recTimer = null, recStart = 0;
+  function stopVoice(cancel) {
+    if (rec && rec.state === "recording") { rec.dataset.cancel = cancel ? "1" : ""; rec.stop(); }
+    clearInterval(recTimer); recBar.hidden = true;
+    $("#voiceCommentBtn")?.classList.remove("rec");
+  }
+  $("#voiceCommentBtn").addEventListener("click", () => {
+    if (rec && rec.state === "recording") { stopVoice(false); return; }
+    requireSignIn(async () => {
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch { toast("Allow microphone for voice comment."); return; }
+      recChunks = []; rec = new MediaRecorder(recStream);
+      rec.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
+      rec.onstop = async () => {
+        recStream?.getTracks().forEach((t) => t.stop()); recStream = null;
+        clearInterval(recTimer); recBar.hidden = true;
+        $("#voiceCommentBtn")?.classList.remove("rec");
+        if (rec.dataset.cancel) return;
+        const blob = new Blob(recChunks, { type: rec.mimeType || "audio/webm" });
+        if (blob.size < 800) { toast("Voice comment too short — tap mic and speak."); return; }
+        await postComment({ text: input().value.trim(), voiceBlob: blob });
+        input().value = ""; paintPost();
+        replyToComment = null; updateReplyBanner();
+      };
+      rec.start(); recStart = Date.now();
+      $("#voiceCommentBtn").classList.add("rec");
+      recBar.hidden = false;
+      recBar.innerHTML = `<div class="cmt-recbar"><span class="dot"></span><span id="cmtRecTime">Recording 0:00</span>
+        <button type="button" class="cancel" id="cmtRecCancel">Cancel</button>
+        <button type="button" class="send" id="cmtRecSend">Send ➤</button></div>`;
+      $("#cmtRecCancel").addEventListener("click", () => stopVoice(true));
+      $("#cmtRecSend").addEventListener("click", () => stopVoice(false));
+      recTimer = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart) / 1000);
+        const el = $("#cmtRecTime");
+        if (el) el.textContent = "Recording " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        if (s >= 60) stopVoice(false);
+      }, 250);
+    });
+  });
+})();
+console.info("KwikTok v67 — comments exact sheet: search related, N comments + sort, ring avatars, like/dislike, view replies, image/emoji/@/mic composer, voice comments record/upload/play.");

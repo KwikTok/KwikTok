@@ -1000,3 +1000,30 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.video_save_counts() from public;
 grant execute on function public.video_save_counts() to anon, authenticated;
+
+-- ===== v67 comments photo / creator-like / dislikes (additive, no data deleted) =====
+alter table public.comments add column if not exists image_url text;
+alter table public.comments add column if not exists creator_liked boolean not null default false;
+create table if not exists public.comment_dislikes (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  comment_id uuid not null references public.comments(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, comment_id));
+alter table public.comment_dislikes enable row level security;
+drop policy if exists "comment dislikes read" on public.comment_dislikes;
+create policy "comment dislikes read" on public.comment_dislikes
+  for select to anon, authenticated using (true);
+drop policy if exists "own comment dislikes insert" on public.comment_dislikes;
+create policy "own comment dislikes insert" on public.comment_dislikes
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "own comment dislikes delete" on public.comment_dislikes;
+create policy "own comment dislikes delete" on public.comment_dislikes
+  for delete to authenticated using (auth.uid() = user_id);
+-- Creator may set creator_liked on comments under own videos.
+drop policy if exists "creator marks comment" on public.comments;
+create policy "creator marks comment" on public.comments
+  for update to authenticated
+  using (exists (select 1 from public.videos v
+                 where v.id = comments.video_id and v.author_id = auth.uid()))
+  with check (exists (select 1 from public.videos v
+                 where v.id = comments.video_id and v.author_id = auth.uid()));

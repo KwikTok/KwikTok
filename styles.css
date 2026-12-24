@@ -1049,7 +1049,7 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-circle{justify-content:center;padding-bottom:0;overflow:visible}
 .fx-circle small{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);background:none;padding:0;font-size:10.5px;max-width:76px;text-shadow:0 1px 5px #000;pointer-events:none}
 
-/* v87 live coins/gifts purchase flow, orderly */
+/* v88 live coins/gifts purchase flow, orderly */
 .coin-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
 .coin-pack{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);cursor:pointer;font:inherit}
 .coin-pack:active{transform:scale(.97)}
@@ -1069,3 +1069,39 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .buy-summary .total{font-weight:900;font-size:17px}
 #paypalButtons{min-height:52px}
 .connect-card .connect-dev{text-align:center;text-decoration:none}
+
+/* v88 LIVE multi-guest grid (up to 10) + follow plus + animated gifts */
+#guestGrid.multi{top:104px;right:8px;left:8px;bottom:196px;display:grid;gap:8px;align-content:start;pointer-events:none}
+#guestGrid.multi .guest-box{pointer-events:auto;width:auto;height:auto;min-height:104px}
+#guestGrid.guests-1{grid-template-columns:minmax(0,220px);justify-content:end}
+#guestGrid.guests-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#guestGrid.guests-3,#guestGrid.guests-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+#guestGrid.guests-5,#guestGrid.guests-6,#guestGrid.guests-7,#guestGrid.guests-8,#guestGrid.guests-9,#guestGrid.guests-10{grid-template-columns:repeat(3,minmax(0,1fr))}
+#guestGrid.guests-5 .guest-box,#guestGrid.guests-6 .guest-box,#guestGrid.guests-7 .guest-box,#guestGrid.guests-8 .guest-box,#guestGrid.guests-9 .guest-box,#guestGrid.guests-10 .guest-box{min-height:92px}
+.guest-box{background:linear-gradient(160deg,rgba(42,42,74,.92),rgba(20,20,31,.92));box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.guest-box.speaking{border-color:#25f4ee;animation:speakRing 1.6s ease-in-out infinite}
+@keyframes speakRing{0%,100%{box-shadow:0 0 0 0 rgba(37,244,238,.0)}50%{box-shadow:0 0 0 4px rgba(37,244,238,.35)}}
+.guest-box .ghandle{font-size:10.5px;color:#cfd2dc;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guest-box.guest-main{position:fixed;inset:0;z-index:4}
+.guest-add{cursor:pointer;border-style:dashed;color:#fff;font:inherit}
+.guest-add-plus{font-size:34px;font-weight:900;color:#fe2c55;line-height:1}
+.follow-plus{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#fe2c55;color:#fff;font-weight:900;font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.follow-plus.on{background:#25f4ee;color:#000}
+.guest-follow-plus{position:absolute;top:6px;right:6px;z-index:2}
+#liveHostFollowPlus{margin-left:2px}
+.gift-total-chip{color:#ffd60a;font-weight:900;white-space:nowrap}
+#guestPanel .avatar{flex:none}
+#guestSearch{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#fff;padding:9px 14px;font:inherit}
+.gift-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:8}
+.gift-rays{position:absolute;width:130vmax;height:130vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,10,.16) 0 10deg,transparent 10deg 22deg);animation:giftSpin 7s linear infinite;opacity:0}
+.gift-big .gift-rays{opacity:1}
+@keyframes giftSpin{to{transform:rotate(360deg)}}
+.gift-hero{font-size:96px;filter:drop-shadow(0 14px 34px rgba(0,0,0,.65));animation:giftHero 2.8s cubic-bezier(.2,1.4,.3,1) forwards}
+.gift-mid .gift-hero{font-size:128px}.gift-big .gift-hero{font-size:172px}
+@keyframes giftHero{0%{transform:translateY(46dvh) scale(.3) rotate(-16deg);opacity:0}22%{transform:translateY(0) scale(1.18) rotate(6deg);opacity:1}34%{transform:scale(1) rotate(0)}70%{transform:translateY(-8px) scale(1.05)}100%{transform:translateY(-26px) scale(1);opacity:0}}
+.gift-banner2{margin-top:10px;background:linear-gradient(90deg,#fe2c55,#7209b7);color:#fff;font-weight:900;text-align:center;padding:10px 20px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:giftPop2 2.8s ease-out forwards;max-width:88%}
+.gift-banner2 small{color:#ffe9a8}
+.gift-combo{color:#ffd60a;font-size:20px}
+@keyframes giftPop2{0%{transform:scale(.5);opacity:0}18%{transform:scale(1.07);opacity:1}80%{opacity:1}100%{transform:scale(1);opacity:0}}
+.gift-spark{position:absolute;bottom:14%;animation:giftSpark 3s ease-out forwards;text-shadow:0 4px 16px rgba(0,0,0,.6)}
+@keyframes giftSpark{0%{transform:translateY(0) scale(.4) rotate(-14deg);opacity:0}16%{opacity:1}100%{transform:translateY(-62dvh) scale(1.25) rotate(18deg);opacity:0}}

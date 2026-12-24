@@ -721,8 +721,8 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v87")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v87", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v88")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v88", "1");
     location.reload();
   });
   navigator.serviceWorker.register("sw.js?v=87", { updateViaCache: "none" })
@@ -8556,7 +8556,7 @@ console.info("KwikTok v85 — full effects review: 34 effects, one copy each in 
 
 console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love, Stage Lights, Retro Arcade, Christmas Tree, Snow Glow, Santa Hat, Gift Sparkle, AI Neon: each clean, distinct, matching its name, nothing weird painted on. Removed only Cat Ears, Pixel Quest, Good Vibe (Davincci: dont need). Ocean Vibe kept. 31 effects.");
 
-/* ===== v87 live coins/gifts purchase flow, orderly =====
+/* ===== v88 live coins/gifts purchase flow, orderly =====
    Coin packages in Wallet + LIVE gift tray. Buy = real PayPal Checkout
    (PayPal JS SDK) when KwikTok's public PayPal Client ID is set in
    supabase-config.js; until then an honest setup-needed sheet, no charge.
@@ -8564,7 +8564,7 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
    the backend ledger — a captured PayPal order is recorded as
    paid-pending-verification, never instantly minted on the phone.
    Gift split stays receiver 70% / KwikTok system 30%. */
-(function v87(){
+(function v88(){
   const PACKAGES = [
     { coins: 70,   price: "0.99" },
     { coins: 350,  price: "4.99" },
@@ -8743,5 +8743,326 @@ console.info("KwikTok v86 — fixed Soft Blush, Big Laugh, Clown Pop, Konpa Love
   }, true);
 
   renderWallet();
-  console.info("KwikTok v87 — live coins/gifts purchase flow orderly: 6 coin packages in Wallet, PayPal Checkout when KwikTok Client ID is set (honest setup-needed until then, no fake coins/charges), gift tray with balance + prices + receiver 70/system 30, insufficient balance opens buy-coins.");
+  console.info("KwikTok v88 — live coins/gifts purchase flow orderly: 6 coin packages in Wallet, PayPal Checkout when KwikTok Client ID is set (honest setup-needed until then, no fake coins/charges), gift tray with balance + prices + receiver 70/system 30, insufficient balance opens buy-coins.");
+})();
+
+/* ===== v88 LIVE multi-guest (up to 10) + follow + animated gifts =====
+   Host adds/removes up to 10 guests on the main screen grid, accepts or
+   declines join requests, mutes/unmutes each guest or all guests, pins a
+   guest to the main screen. Every avatar/name carries a pink + follow
+   button (follow / follow back). Gifts animate big and real-looking with
+   a visible live gift total. Honest limit: guest video/audio streaming
+   connects with the LiveKit/WebRTC backend — tiles, requests, mute and
+   follow state work now, no fake guest video is shown. */
+(function v88live(){
+  const MAXG = 10;
+  let giftTotalCoins = 0, giftCount = 0, combo = { name:"", n:0, at:0 };
+
+  /* visible live gift total chip in the LIVE room top bar */
+  const top = document.querySelector(".live-top");
+  let giftChip = document.querySelector("#liveGiftTotal");
+  if (top && !giftChip) {
+    giftChip = document.createElement("span");
+    giftChip.id = "liveGiftTotal"; giftChip.className = "viewer-count gift-total-chip";
+    giftChip.title = "Total gifts received in this LIVE";
+    giftChip.textContent = "🎁 0";
+    const end = document.querySelector("#endLiveBtn");
+    top.insertBefore(giftChip, end || null);
+  }
+  function renderGiftTotal(){
+    if (giftChip) giftChip.textContent = "🎁 " + giftTotalCoins.toLocaleString() +
+      (giftCount ? " · " + giftCount + (giftCount === 1 ? " gift" : " gifts") : "");
+  }
+  renderGiftTotal();
+
+  /* pink + follow button by host avatar/name */
+  const hostBox = document.querySelector(".live-host");
+  if (hostBox && !document.querySelector("#liveHostFollowPlus")) {
+    const plus = document.createElement("button");
+    plus.id = "liveHostFollowPlus"; plus.type = "button"; plus.className = "follow-plus";
+    plus.textContent = "+"; plus.title = "Follow host"; plus.setAttribute("aria-label","Follow host");
+    plus.addEventListener("click", () => toast("This is your LIVE — viewers tap this + by your picture to follow you."));
+    hostBox.appendChild(plus);
+  }
+
+  function personKey(p){ return p.id || p.name; }
+  function isFollowing(p){ return follows.has(personKey(p)) || (p.name && follows.has(p.name)); }
+  function followLabel(p){
+    if (isFollowing(p)) return "✓";
+    if (followersSet.has(p.name) || (p.id && followersSet.has(p.id))) return "↩+";
+    return "+";
+  }
+  function toggleFollow(p){
+    requireSignIn(() => {
+      const key = personKey(p);
+      const now = !isFollowing(p);
+      if (now) follows.add(key); else { follows.delete(key); follows.delete(p.name); }
+      if (authUser && kwiktokSupabase && p.id && typeof sbWrite === "function")
+        sbWrite("Follow", now
+          ? kwiktokSupabase.from("follows").insert({ follower_id: authUser.id, following_id: p.id })
+          : kwiktokSupabase.from("follows").delete().eq("follower_id", authUser.id).eq("following_id", p.id));
+      store.set("follows", [...follows]);
+      toast(now ? ("Following " + p.name + " ✓") : ("Unfollowed " + p.name));
+      renderGuests(); renderRequests();
+    });
+  }
+
+  function avatarHtml(p){
+    if (p.avatarUrl) return '<div class="avatar" style="background-image:url(' + p.avatarUrl + ');background-size:cover"></div>';
+    return '<div class="avatar">' + (p.name || "?")[0].toUpperCase() + "</div>";
+  }
+
+  guestBox = function(g){
+    const box = document.createElement("div");
+    box.className = "guest-box" + (g.muted ? " muted" : " speaking") + (g.main ? " guest-main" : "");
+    box.innerHTML = avatarHtml(g) +
+      '<div class="gname"></div>' +
+      '<div class="ghandle">' + (g.handle || "") + (g.muted ? " 🔇 muted" : " 🎙️ live") + "</div>";
+    box.querySelector(".gname").textContent = g.name;
+    const plus = document.createElement("button");
+    plus.type = "button"; plus.className = "follow-plus guest-follow-plus" + (isFollowing(g) ? " on" : "");
+    plus.textContent = followLabel(g);
+    plus.title = isFollowing(g) ? "Following — tap to unfollow" :
+      (followLabel(g) === "↩+" ? "Follow back " + g.name : "Follow " + g.name);
+    plus.setAttribute("aria-label", plus.title);
+    plus.addEventListener("click", (e) => { e.stopPropagation(); toggleFollow(g); });
+    box.appendChild(plus);
+    const ctl = document.createElement("div"); ctl.className = "gcontrols";
+    const mk = (label, title, fn) => { const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.title = title; b.setAttribute("aria-label", title);
+      b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); ctl.appendChild(b); };
+    mk(g.muted ? "🔊" : "🔇", g.muted ? "Unmute " + g.name : "Mute " + g.name, () => {
+      g.muted = !g.muted; renderGuests(); renderRequests();
+      addLiveComment("Host", (g.muted ? "muted 🔇 " : "unmuted 🔊 ") + g.name);
+      toast(g.muted ? (g.name + " muted 🔇") : (g.name + " unmuted 🔊"));
+    });
+    mk(g.main ? "🗔" : "⛶", g.main ? "Move " + g.name + " back to grid" : "Put " + g.name + " on main screen", () => {
+      const was = g.main; liveGuests.forEach((x) => x.main = false); g.main = !was; renderGuests();
+    });
+    mk("✕", "Remove " + g.name + " from guests", () => {
+      liveGuests = liveGuests.filter((x) => x !== g); renderGuests(); renderRequests();
+      addLiveComment("Host", "removed " + g.name + " from guests");
+      toast(g.name + " removed from the screen");
+    });
+    box.appendChild(ctl);
+    return box;
+  };
+
+  renderGuests = function(){
+    const grid = $("#guestGrid"); if (!grid) return;
+    grid.innerHTML = "";
+    const n = liveGuests.length;
+    grid.className = n ? "multi guests-" + Math.min(n, MAXG) : "";
+    grid.hidden = !n;
+    liveGuests.slice(0, MAXG).forEach((g) => grid.appendChild(guestBox(g)));
+    if (n && n < MAXG) {
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "guest-box guest-add";
+      add.innerHTML = '<div class="guest-add-plus">+</div><div class="gname">Add guest</div>' +
+        '<div class="ghandle">' + n + " / " + MAXG + " on screen</div>";
+      add.addEventListener("click", () => { renderRequests(); $("#guestPanel").hidden = false; });
+      grid.appendChild(add);
+    }
+    $("#liveHostVideo")?.classList.toggle("pip", liveGuests.some((g) => g.main));
+    $("#liveHostCanvas")?.classList.toggle("pip", liveGuests.some((g) => g.main));
+    const cnt = $("#guestCountNote");
+    if (cnt) cnt.textContent = n + " / " + MAXG + " guests on screen";
+  };
+
+  addGuest = function(person){
+    const p = typeof person === "string" ? { name: person } : person;
+    if (!p || !p.name) return false;
+    if (liveGuests.length >= MAXG) {
+      toast("Guest screen full — " + MAXG + " max. Remove someone first.");
+      addLiveComment("KwikTok", "Guest screen full (" + MAXG + " max)");
+      return false;
+    }
+    if (liveGuests.some((g) => personKey(g) === personKey(p) || g.name === p.name)) {
+      toast(p.name + " is already on screen"); return false;
+    }
+    liveGuests.push({ id: p.id || "", name: p.name, username: p.username || "",
+      handle: p.handle || (p.username ? "@" + p.username : ""),
+      avatarUrl: p.avatarUrl || "", muted: false, main: false });
+    renderGuests(); renderRequests();
+    addLiveComment("KwikTok", p.name + " joined the screen 🎙️ (" + liveGuests.length + "/" + MAXG + ")");
+    return true;
+  };
+
+  function ensurePanelSections(){
+    const panel = $("#guestPanel"); if (!panel || $("#guestAddSection")) return;
+    const note = panel.querySelector("p.muted");
+    if (note) note.textContent = "Host: add or remove up to " + MAXG + " guests on the main screen, " +
+      "accept join requests, mute/unmute anyone. Guest video/audio connects with the streaming backend — " +
+      "no fake guest video.";
+    const sec = document.createElement("div"); sec.id = "guestAddSection";
+    sec.innerHTML = '<h4>➕ Add people to the screen <span class="muted small" id="guestCountNote"></span></h4>' +
+      '<div class="row"><input id="guestSearch" type="search" placeholder="Search name or @username…" ' +
+      'style="flex:1;min-width:0" autocomplete="off"></div>' +
+      '<ul id="guestAddList" class="list"></ul>' +
+      '<h4>🎙️ On screen now</h4>' +
+      '<div class="row wrap-row"><button id="muteAllBtn" class="mini ghost" type="button">🔇 Mute all guests</button>' +
+      '<button id="unmuteAllBtn" class="mini ghost" type="button">🔊 Unmute all guests</button></div>' +
+      '<ul id="guestOnScreen" class="list"></ul>';
+    const reqHead = [...panel.querySelectorAll("h4")].find((h) => h.textContent.includes("Requests"));
+    panel.insertBefore(sec, reqHead || null);
+    $("#muteAllBtn").addEventListener("click", () => {
+      if (!liveGuests.length) return toast("No guests on screen yet");
+      liveGuests.forEach((g) => g.muted = true); renderGuests(); renderRequests();
+      addLiveComment("Host", "muted all guests 🔇"); toast("All guests muted 🔇");
+    });
+    $("#unmuteAllBtn").addEventListener("click", () => {
+      if (!liveGuests.length) return toast("No guests on screen yet");
+      liveGuests.forEach((g) => g.muted = false); renderGuests(); renderRequests();
+      addLiveComment("Host", "unmuted all guests 🔊"); toast("All guests unmuted 🔊");
+    });
+    let searchTimer = null;
+    $("#guestSearch").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderAddList(e.target.value.trim()), 250);
+    });
+  }
+
+  async function searchPeople(q){
+    let rows = (typeof PEOPLE !== "undefined" ? PEOPLE : []).filter((p) =>
+      !q || (p.name + " " + (p.handle || "")).toLowerCase().includes(q.toLowerCase().replace(/^@/, "")));
+    if (q && kwiktokSupabase) {
+      try {
+        const term = q.replace(/^@/, "").replace(/[%_,]/g, "");
+        const { data } = await kwiktokSupabase.from("profiles")
+          .select("id,username,display_name,avatar_url")
+          .or("username.ilike.%" + term + "%,display_name.ilike.%" + term + "%").limit(20);
+        const seen = new Set(rows.map((p) => p.id));
+        (data || []).forEach((r) => {
+          if (r.id === authUser?.id || seen.has(r.id)) return;
+          rows.push({ id: r.id, name: r.display_name || r.username, username: r.username,
+            avatarUrl: r.avatar_url || "", handle: "@" + r.username });
+        });
+      } catch {}
+    }
+    return rows.slice(0, 20);
+  }
+
+  async function renderAddList(q){
+    const ul = $("#guestAddList"); if (!ul) return;
+    const rows = await searchPeople(q || "");
+    ul.innerHTML = "";
+    if (!rows.length) {
+      ul.innerHTML = '<li class="muted">' + (q ? "No one found for that search." :
+        "No other KwikTok accounts loaded yet — share your invite link, viewers can request to join below.") + "</li>";
+      return;
+    }
+    rows.forEach((p) => {
+      const li = document.createElement("li");
+      const onScreen = liveGuests.some((g) => personKey(g) === personKey(p) || g.name === p.name);
+      li.innerHTML = avatarHtml(p) + '<span class="grow"><span class="gperson-name"></span><br>' +
+        '<span class="muted small">' + (p.handle || "") + "</span></span>";
+      li.querySelector(".gperson-name").textContent = p.name;
+      const plus = document.createElement("button"); plus.type = "button";
+      plus.className = "follow-plus" + (isFollowing(p) ? " on" : "");
+      plus.textContent = followLabel(p);
+      plus.title = isFollowing(p) ? "Following" : "Follow " + p.name;
+      plus.addEventListener("click", () => toggleFollow(p));
+      const add = document.createElement("button"); add.type = "button"; add.className = "mini";
+      add.textContent = onScreen ? "On screen ✓" : "➕ Add";
+      add.disabled = onScreen;
+      add.addEventListener("click", () => { if (addGuest(p)) renderAddList(q || ""); });
+      li.append(plus, add); ul.appendChild(li);
+    });
+  }
+
+  function renderOnScreen(){
+    const ul = $("#guestOnScreen"); if (!ul) return;
+    ul.innerHTML = liveGuests.length ? "" : '<li class="muted">Nobody on screen yet — add people above or accept a request.</li>';
+    liveGuests.forEach((g) => {
+      const li = document.createElement("li");
+      li.innerHTML = avatarHtml(g) + '<span class="grow"><span class="gperson-name"></span> ' +
+        '<span class="muted small">' + (g.handle || "") + (g.muted ? " 🔇" : " 🎙️") + "</span></span>";
+      li.querySelector(".gperson-name").textContent = g.name;
+      const mute = document.createElement("button"); mute.type = "button"; mute.className = "mini ghost";
+      mute.textContent = g.muted ? "🔊 Unmute" : "🔇 Mute";
+      mute.addEventListener("click", () => { g.muted = !g.muted; renderGuests(); renderRequests(); });
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "mini ghost";
+      rm.textContent = "✕ Remove";
+      rm.addEventListener("click", () => {
+        liveGuests = liveGuests.filter((x) => x !== g); renderGuests(); renderRequests();
+        addLiveComment("Host", "removed " + g.name + " from guests");
+      });
+      li.append(mute, rm); ul.appendChild(li);
+    });
+  }
+
+  renderRequests = function(){
+    ensurePanelSections();
+    const ul = $("#joinRequests"); if (!ul) return;
+    ul.innerHTML = joinRequests.length ? "" : '<li class="muted">No requests yet — viewers tap 🙋 Request to join.</li>';
+    joinRequests.forEach((name) => {
+      const person = (typeof PEOPLE !== "undefined" ? PEOPLE : []).find((p) => p.name === name) || { name };
+      const li = document.createElement("li");
+      li.innerHTML = avatarHtml(person) + '<span class="grow"><span class="gperson-name"></span>' +
+        '<br><span class="muted small">wants to join the screen 🙋</span></span>';
+      li.querySelector(".gperson-name").textContent = name;
+      const ok = document.createElement("button"); ok.type = "button"; ok.className = "mini"; ok.textContent = "Accept";
+      ok.addEventListener("click", () => {
+        if (addGuest(person)) { joinRequests = joinRequests.filter((n) => n !== name); renderRequests(); }
+      });
+      const no = document.createElement("button"); no.type = "button"; no.className = "mini ghost"; no.textContent = "Decline";
+      no.addEventListener("click", () => { joinRequests = joinRequests.filter((n) => n !== name); renderRequests(); });
+      li.append(ok, no); ul.appendChild(li);
+    });
+    const inv = $("#inviteList");
+    if (inv) inv.innerHTML = '<li class="muted">Share your invite link — viewers who join can request a guest box (up to ' + MAXG + ').</li>';
+    renderOnScreen();
+    renderAddList(($("#guestSearch") || {}).value || "");
+    const cnt = $("#guestCountNote");
+    if (cnt) cnt.textContent = "· " + liveGuests.length + " / " + MAXG + " on screen";
+  };
+
+  const prevStart = startGuestDemo, prevStop = stopGuestDemo;
+  startGuestDemo = function(){
+    giftTotalCoins = 0; giftCount = 0; combo = { name:"", n:0, at:0 }; renderGiftTotal();
+    prevStart(); ensurePanelSections(); renderGuests(); renderRequests();
+  };
+  stopGuestDemo = function(){ prevStop(); renderGuests(); };
+
+  /* real-looking animated gifts + visible total + combo */
+  sendGift = function(emoji, name, coins){
+    if (wallet.coins < coins) {
+      addLiveComment("KwikTok", "Not enough coins. Buy coins in Wallet 🎁");
+      showView("wallet"); return;
+    }
+    wallet.coins -= coins; playSound("gift");
+    wallet.history.unshift("Gift " + emoji + " " + name + " −" + coins + " coins");
+    saveWallet(); renderWallet();
+    giftTotalCoins += coins; giftCount++; renderGiftTotal();
+    const now = Date.now();
+    combo = (combo.name === name && now - combo.at < 4000)
+      ? { name, n: combo.n + 1, at: now } : { name, n: 1, at: now };
+    addLiveComment(user.name, "sent " + emoji + " " + name + " · " + coins + " coins 🎁" +
+      (combo.n > 1 ? " ×" + combo.n + " combo!" : ""));
+    const fx = $("#giftFx"); if (!fx) return;
+    const big = coins >= 299, mid = coins >= 30;
+    const stage = document.createElement("div");
+    stage.className = "gift-stage" + (big ? " gift-big" : mid ? " gift-mid" : "");
+    stage.innerHTML = '<div class="gift-rays"></div><div class="gift-hero">' + emoji + "</div>" +
+      '<div class="gift-banner2"><span class="gift-sender"></span> sent ' + emoji + " " + name +
+      (combo.n > 1 ? ' <strong class="gift-combo">×' + combo.n + "</strong>" : "") +
+      '<br><small>🪙 ' + coins.toLocaleString() + " · LIVE total 🎁 " + giftTotalCoins.toLocaleString() + "</small></div>";
+    stage.querySelector(".gift-sender").textContent = user.name;
+    fx.appendChild(stage);
+    const sparks = big ? 26 : mid ? 16 : 9;
+    for (let i = 0; i < sparks; i++) {
+      const s = document.createElement("span"); s.className = "gift-spark";
+      s.textContent = ["✨","⭐","💖","🎉","🪙"][i % 5];
+      s.style.left = (6 + Math.random() * 88) + "%";
+      s.style.animationDelay = (Math.random() * 0.7) + "s";
+      s.style.fontSize = (16 + Math.random() * (big ? 34 : 20)) + "px";
+      fx.appendChild(s); setTimeout(() => s.remove(), 3600);
+    }
+    setTimeout(() => stage.remove(), big ? 4200 : 3000);
+    floatHeart(); floatHeart();
+    $("#giftTray").hidden = true;
+  };
+
+  ensurePanelSections(); renderGuests();
+  console.info("KwikTok v88 — LIVE multi-guest: host add/remove up to 10 guests on main screen grid, join requests accept/decline, mute/unmute each + all, pin to main, pink + follow/follow-back by avatar, animated gifts with visible live gift total. Guest streaming connects with LiveKit/WebRTC backend.");
 })();

@@ -622,3 +622,13 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 /* v52 clickable settings rows */
 .settings-clickable-row{cursor:pointer}
 #settingsView button,#settingsView a,#settingsView select{cursor:pointer}
+
+/* v53 Creator Studio folders only outside, necessary inside */
+.studio-folder-list{display:flex;flex-direction:column;gap:2px;margin:10px 0 16px}
+.studio-folder-row{padding:15px 4px;font-size:17px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.1)}
+.studio-folder-row[aria-expanded="true"]{color:#25f4ee}
+.studio-folder-row:disabled{opacity:.55;cursor:not-allowed}
+.studio-folder-panel{margin:2px 0 8px 18px;padding:4px 0 4px 14px;border-left:2px solid rgba(37,244,238,.35);display:flex;flex-direction:column}
+.studio-folder-panel[hidden]{display:none}
+.studio-tool-row{padding:13px 4px;font-size:16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.studio-tool-row:last-child{border-bottom:0}

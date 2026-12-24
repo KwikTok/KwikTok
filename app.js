@@ -5789,6 +5789,10 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     profileReturn.hidden = !(current === "profile" && stack[stack.length - 1] === "settings");
   };
   function goBack(fallback) {
+    /* v53: open Studio folder closes first, then back to Settings */
+    if (current === "studio" && window.kwiktokStudioFolderOpen?.()) {
+      window.kwiktokCloseStudioFolders(); return;
+    }
     let dest = null;
     while (stack.length) { const d = stack.pop(); if (d !== current) { dest = d; break; } }
     if (!dest) dest = fallback || (current === "settings" || current === "editProfile" ? "profile" : "feed");
@@ -6007,4 +6011,37 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     .map(el => ({ id: el.id || "", text: el.textContent.trim().slice(0, 40),
       disabled: !!el.disabled, href: el.getAttribute("href") || "" }));
   console.info("KwikTok v52 — Settings rows clickable/working audit, content preferences rows tap anywhere.");
+})();
+
+
+/* ===== v53 Creator Studio orderly folders =====
+   Outside folder rows only: Create, Go LIVE, Wallet & gifts, Promote.
+   Record renamed Create; Upload inside Create (Record video + Upload
+   video inside), never outside. Go LIVE folder packed inside: Start
+   Go LIVE + LIVE Center. One folder open at a time. Back arrow closes
+   the open folder first, then returns to Settings (v49 nav stack). */
+(function v53(){
+  const createBtn = $("#studioCreateFolderBtn"), liveBtn = $("#studioLiveFolderBtn");
+  const createPanel = $("#studioCreatePanel"), livePanel = $("#studioLivePanel");
+  if (!createBtn || !liveBtn || !createPanel || !livePanel) return;
+  const folders = [[createBtn, createPanel], [liveBtn, livePanel]];
+  function closeFolders() {
+    folders.forEach(([btn, panel]) => { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); });
+  }
+  function toggle(btn, panel) {
+    const open = panel.hidden;
+    closeFolders();
+    if (open) { panel.hidden = false; btn.setAttribute("aria-expanded", "true"); }
+  }
+  createBtn.addEventListener("click", () => toggle(createBtn, createPanel));
+  liveBtn.addEventListener("click", () => toggle(liveBtn, livePanel));
+  $("#studioLiveCenterBtn")?.addEventListener("click", () => showView("liveCenter"));
+  window.kwiktokStudioFolderOpen = () => !createPanel.hidden || !livePanel.hidden;
+  window.kwiktokCloseStudioFolders = closeFolders;
+  /* Fresh entry from Settings starts at the folder list, orderly */
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest(".settings-shot-row, #toolCreator, #toolStudio, #studioBtn");
+    if (row && (row.id || row.textContent.includes("KwikTok Studio"))) closeFolders();
+  }, true);
+  console.info("KwikTok v53 — Creator Studio folders: Create (Record+Upload inside), Go LIVE packed, back to Settings.");
 })();

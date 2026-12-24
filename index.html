@@ -570,7 +570,7 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v52 · Dah-Master Studios</span></li>
+    <li><span>Version</span><span class="muted">KwikTok v53 · Dah-Master Studios</span></li>
     <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=52" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
@@ -638,13 +638,22 @@
   </div>
   <h3>📊 Likes per video</h3><div id="studioChart"></div>
   <h3>⚡ Creator tools</h3>
-  <div class="row wrap-row">
-    <button id="studioRecordBtn" class="primary" type="button">🎥 Record</button>
-    <button id="studioUploadBtn" class="primary" type="button">⬆️ Upload</button>
-    <button id="studioLiveBtn" class="primary" type="button">🔴 Go LIVE</button>
-    <button id="studioWalletBtn" class="primary" type="button">👛 Wallet &amp; gifts</button>
+  <!-- v53 folders only outside, orderly like TikTok: Create (Record +
+       Upload inside), Go LIVE (Start + LIVE Center inside), Wallet. -->
+  <div id="studioFolderList" class="studio-folder-list">
+    <button id="studioCreateFolderBtn" class="set-row studio-folder-row" type="button" aria-expanded="false" aria-controls="studioCreatePanel"><span>🎥 Create</span><span class="chev">›</span></button>
+    <div id="studioCreatePanel" class="studio-folder-panel" hidden>
+      <button id="studioRecordBtn" class="set-row studio-tool-row" type="button"><span>🎥 Record video</span><span class="chev">›</span></button>
+      <button id="studioUploadBtn" class="set-row studio-tool-row" type="button"><span>⬆️ Upload video</span><span class="chev">›</span></button>
+    </div>
+    <button id="studioLiveFolderBtn" class="set-row studio-folder-row" type="button" aria-expanded="false" aria-controls="studioLivePanel"><span>🔴 Go LIVE</span><span class="chev">›</span></button>
+    <div id="studioLivePanel" class="studio-folder-panel" hidden>
+      <button id="studioLiveBtn" class="set-row studio-tool-row" type="button"><span>🔴 Start Go LIVE</span><span class="chev">›</span></button>
+      <button id="studioLiveCenterBtn" class="set-row studio-tool-row" type="button"><span>🎛️ LIVE Center</span><span class="chev">›</span></button>
+    </div>
+    <button id="studioWalletBtn" class="set-row studio-folder-row" type="button"><span>👛 Wallet &amp; gifts</span><span class="chev">›</span></button>
+    <button id="studioPromoteBtn" class="set-row studio-folder-row" type="button" disabled title="Needs payment provider"><span>🚀 Promote — opens with payment provider</span><span class="chev">›</span></button>
   </div>
-  <button class="primary big" type="button" disabled title="Needs payment provider">🚀 Promote — opens with payment provider</button>
   <p class="muted small" id="studioNote"></p>
 </section>
 

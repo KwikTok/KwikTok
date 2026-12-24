@@ -5904,3 +5904,44 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   }, true);
   console.info("KwikTok v49 — back stack: Settings-opened screens return to Settings; Settings folders only outside.");
 })();
+
+
+/* ===== v50 Account folder: own signed-in email, username, phone, verification ===== */
+(function v50(){
+  const emailLi = $("#settingsEmail")?.closest("li"); if (!emailLi || $("#settingsUsername")) return;
+  const userLi = document.createElement("li");
+  userLi.innerHTML = `<span>Username</span><span class="muted" id="settingsUsername">—</span>`;
+  emailLi.after(userLi);
+  const tiersLi = [...document.querySelectorAll("#settingsView li")]
+    .find(li => li.textContent.includes("Verification tiers"));
+  const verLi = document.createElement("li");
+  verLi.dataset.keywords = "verification status apply verified";
+  verLi.innerHTML = `<span>Verification</span><span class="muted" id="settingsVerificationStatus">—</span>`;
+  tiersLi?.after(verLi);
+  async function refreshAccountInfo() {
+    const em = $("#settingsEmail"), un = $("#settingsUsername"), vs = $("#settingsVerificationStatus");
+    if (em) em.textContent = authUser?.email || user?.email || "Sign in first";
+    if (un) un.textContent = user?.username ? "@" + user.username : "Sign in first";
+    const phone = user?.phone || "";
+    const pr = $("#settingsPhoneRow"); if (pr) pr.hidden = !phone;
+    if ($("#settingsPhone")) $("#settingsPhone").textContent = phone;
+    if (!vs) return;
+    if (!authUser || !kwiktokSupabase) { vs.textContent = "Sign in to apply"; return; }
+    try {
+      const { data, error } = await kwiktokSupabase.from("verification_applications")
+        .select("status").eq("user_id", authUser.id)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      vs.textContent = !data ? "Not applied — tap Apply for verification below"
+        : data.status === "pending" ? "⏳ Pending Founder/Staff review"
+        : data.status === "approved" ? "✅ Approved — Blue-K at 5,000 followers"
+        : "❌ Declined — you can apply again below";
+    } catch { vs.textContent = "Apply below — status loads when backend is ready"; }
+  }
+  window.kwiktokRefreshAccountInfo = refreshAccountInfo;
+  refreshAccountInfo(); setInterval(refreshAccountInfo, 15000);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#settingsBtn, .settings-folder-row")) setTimeout(refreshAccountInfo, 50);
+  }, true);
+  console.info("KwikTok v50 — Account folder: own email, username, phone, verification apply/status.");
+})();

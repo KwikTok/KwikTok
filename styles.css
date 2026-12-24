@@ -1557,3 +1557,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
   #postPanel .recorded-wrap video{max-height:30dvh}
   #postPanel{gap:9px;padding-top:12px}
 }
+
+/* v110 auth: heading matches mode; fields scroll, Create/Sign-in footer always visible.
+   Screenshot bug: "Sign in" heading over create fields, confirm password after
+   DOB/age cut off at bottom, no Create button. Card is now a fixed-height flex
+   column: header + scrolling fields + footer in normal flow (not sticky inside
+   the scroller), safe-area padded, so the primary button can never scroll away. */
+#signInPrompt{align-items:center;overflow:hidden;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#signInPrompt .modal-card{height:min(calc(100dvh - 24px - env(safe-area-inset-bottom)),860px);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));overflow:hidden;display:flex;flex-direction:column;padding:16px 20px 0;gap:0}
+#signInPrompt .auth-head{flex:none;text-align:left}
+#signInPrompt .auth-logo{width:min(58%,190px);margin:0 auto 2px}
+#signInPrompt h2{margin:2px 0;font-size:26px}
+#signInPrompt #authHint{margin:4px 0 8px}
+#signInPrompt .auth-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:2px;padding:2px 2px 12px;scrollbar-width:thin}
+#signInPrompt .auth-scroll input{flex:none}
+#signInPrompt .auth-actions{position:static;flex:none;display:flex;flex-direction:column;gap:2px;background:linear-gradient(180deg,rgba(16,16,27,.92),#10101b 30%);border-top:1px solid rgba(255,255,255,.08);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:0;z-index:2}
+#signInPrompt #signInStatus{margin:0;min-height:0}
+#signInPrompt #signInStatus:empty{display:none}
+#signInConfirm{width:100%;min-height:54px;font-size:17px;font-weight:800;flex:none}
+#signInPrompt .auth-actions button:not(.primary){padding:7px}
+@media (max-height:700px){#signInPrompt .auth-logo{width:140px}#signInPrompt h2{font-size:22px}#signInPrompt .auth-scroll input{padding:10px;margin:3px 0}}
+
+#signInPrompt [hidden]{display:none!important}

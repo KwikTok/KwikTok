@@ -276,7 +276,7 @@ $("#commentClose").addEventListener("click", () => { $("#commentDrawer").hidden 
 /* Sign-in (real KwikTok account, free tier) */
 function setAvatar(el, u) {
   if (!el) return;
-  /* v109: accept https AND on-phone data: photos, and always cover/center.
+  /* v110: accept https AND on-phone data: photos, and always cover/center.
      The v101 .avatar{background:...} shorthand reset background-size to
      auto, so a big photo showed only its top-left corner (often black)
      and looked like it never updated. */
@@ -364,6 +364,9 @@ function setAuthMode(mode) {
   ["#signInFirstName", "#signInLastName", "#signInUsername", "#signInPhone", "#signInPasswordConfirm", "#ageAffirmRow"]
     .forEach((id) => { $(id).hidden = !up; });
   $("#signInConfirm").textContent = up ? "Create account" : "Sign in";
+  const authTitle = $("#authTitle"); if (authTitle) authTitle.textContent = up ? "Create account" : "Sign in";
+  const authHint = $("#authHint"); if (authHint) authHint.textContent = up ? "Create your free KwikTok account to like, comment, follow and upload." : "Sign in to like, comment, follow and upload. Browsing stays free as a guest.";
+  const authScroll = document.querySelector("#signInPrompt .auth-scroll"); if (authScroll) authScroll.scrollTop = 0;
   $("#signInToggle").textContent = up ? "Already have an account? Sign in" : "New here? Create account";
   $("#signInEmail").placeholder = up ? "Email" : "Username or email";
   $("#signInEmail").autocomplete = up ? "email" : "username";
@@ -743,11 +746,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v109")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v109", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v110")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v110", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=109", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=110", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2908,7 +2911,7 @@ async function handleAvatarFile(file) {
   if (!file) return;
   requireSignIn(async () => {
     toast("Uploading picture…");
-    /* v109: show the chosen photo right away on profile + edit screens */
+    /* v110: show the chosen photo right away on profile + edit screens */
     try {
       const preview = URL.createObjectURL(file);
       setAvatar($("#profileAvatar"), { name: user?.name, avatarUrl: preview });
@@ -9793,6 +9796,6 @@ console.info("KwikTok v105 — minimal wallet icon: gold credit card in black wa
 
 console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video camera, mic, gallery/photo, video, document, sticker, emoji, attach and send all one platinum filled family; no basic cartoon emoji icons.");
 
-console.info("KwikTok v109 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");
+console.info("KwikTok v110 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");
 
-console.info("KwikTok v109 — profile photo fix: avatar cover/center (v101 shorthand had reset background-size, big photos showed only a black corner), instant preview on upload, Save waits for upload, data/blob photos display.");
+console.info("KwikTok v110 — profile photo fix: avatar cover/center (v101 shorthand had reset background-size, big photos showed only a black corner), instant preview on upload, Save waits for upload, data/blob photos display.");

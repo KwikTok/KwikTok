@@ -1026,3 +1026,8 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 .fx-circle small{background:rgba(0,0,0,.72);border-radius:999px;padding:1px 6px;max-width:60px}
 .fx-circle .fx-new{top:-4px;left:auto;right:-6px}
 .fx-tile-beauty .fx-tile-icon{font-size:40px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+
+/* v80 clean beauty thumbnails: real face, name pill at bottom, no emoji */
+.fx-tile-beauty{justify-content:flex-end;padding-bottom:12px}
+.fx-circle.fx-beauty{justify-content:flex-end;padding-bottom:7px}
+.fx-circle.fx-beauty small{font-size:9px}

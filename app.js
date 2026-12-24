@@ -1090,6 +1090,284 @@ function smoothPass(ctx, video, w, h, region) {
     });
   }
 }
+/* ===== v71 REAL face-tracking AR (MediaPipe FaceMesh, free on-device) =====
+   Landmarks (468) drive every mask/blush/lips/eyes/glasses/crown/hat so the
+   effect moves, tilts and scales with the real face. No face = nothing drawn
+   (never a fake sticker in the middle). Baked into preview + recording. */
+let arEffect = null, faceLM = null, faceLMAt = 0, meshObj = null, meshLoading = null,
+    meshFailed = false, meshBusy = false, lastMeshAt = 0, meshWarned = false;
+window.setKwikAR = (fx) => { arEffect = fx || null; if (arEffect) loadFaceMesh(); };
+function loadFaceMesh() {
+  if (meshObj || meshFailed) return Promise.resolve(meshObj);
+  if (meshLoading) return meshLoading;
+  meshLoading = new Promise((resolve) => {
+    const done = (v) => { if (!v) { meshFailed = true;
+      if (!meshWarned) { meshWarned = true;
+        toast("Face tracking could not load on this connection — beauty filter still on, AR mask needs internet once."); } }
+      resolve(v); };
+    try {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js";
+      s.onload = () => { try {
+        meshObj = new window.FaceMesh({ locateFile: (f) =>
+          "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/" + f });
+        meshObj.setOptions({ maxNumFaces: 1, refineLandmarks: true,
+          minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+        meshObj.onResults((res) => { meshBusy = false;
+          const lm = res && res.multiFaceLandmarks && res.multiFaceLandmarks[0];
+          if (!lm) return;
+          if (faceLM && faceLM.length === lm.length && Date.now() - faceLMAt < 900) {
+            const k = 0.6; // smooth jitter, still follows real movement
+            faceLM = lm.map((p, i) => ({ x: faceLM[i].x + (p.x - faceLM[i].x) * k,
+              y: faceLM[i].y + (p.y - faceLM[i].y) * k, z: p.z }));
+          } else faceLM = lm;
+          faceLMAt = Date.now();
+          if (activeVideo && activeCanvas && activeVideo.videoWidth) {
+            let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+            lm.forEach((p) => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+              x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+            const vw = activeVideo.videoWidth, vh = activeVideo.videoHeight;
+            setFaceBox(mapBoxToCanvas(x0 * vw, y0 * vh, (x1 - x0) * vw, (y1 - y0) * vh,
+              activeVideo, activeCanvas));
+          } });
+        done(meshObj);
+      } catch { done(null); } };
+      s.onerror = () => done(null);
+      document.head.appendChild(s);
+      setTimeout(() => { if (!meshObj) done(null); }, 15000);
+    } catch { done(null); }
+  });
+  return meshLoading;
+}
+async function trackFaceMesh(video) {
+  const now = Date.now();
+  if ((!arEffect && !smoothLevel) || meshBusy || now - lastMeshAt < 66 || !video.videoWidth) return;
+  lastMeshAt = now;
+  const mesh = await loadFaceMesh(); if (!mesh || meshBusy) return;
+  meshBusy = true;
+  try {
+    detectCanvas.width = 320;
+    detectCanvas.height = Math.max(180, Math.round(320 * video.videoHeight / video.videoWidth));
+    detectCanvas.getContext("2d").drawImage(video, 0, 0, detectCanvas.width, detectCanvas.height);
+    await mesh.send({ image: detectCanvas });
+    setTimeout(() => { meshBusy = false; }, 700);
+  } catch { meshBusy = false; }
+}
+const LM = { forehead: 10, chin: 152, nose: 1, noseBridge: 168, cheekL: 50, cheekR: 280,
+  cheekL2: 205, cheekR2: 425, earL: 234, earR: 454, templeL: 127, templeR: 356,
+  eyeL: 33, eyeLIn: 133, eyeR: 263, eyeRIn: 362, irisL: 468, irisR: 473,
+  lipL: 61, lipR: 291, lipTop: 0, lipBot: 17 };
+const LIPS_OUT = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+const EYE_L = [33,160,158,133,153,144], EYE_R = [362,385,387,263,373,380];
+const BROW_L = [70,63,105,66,107], BROW_R = [336,296,334,293,300];
+const OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,
+  148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+function arType(fx) {
+  const n = ((fx && fx.name) || "") + " " + ((fx && fx.icon) || "");
+  if (/santa/i.test(n)) return "santa";
+  if (/christmas tree/i.test(n)) return "xtree";
+  if (/snow/i.test(n)) return "snow";
+  if (/gift/i.test(n)) return "sparkle";
+  if (/crown|winner|glow up/i.test(n)) return "crown";
+  if (/cat/i.test(n)) return "cat";
+  if (/clown/i.test(n)) return "clown";
+  if (/fire|dancehall/i.test(n)) return "fire";
+  if (/konpa|love|❤️/i.test(n)) return "hearts";
+  if (/island|🌺|flower/i.test(n)) return "flowers";
+  if (/beat|stage|music|🎧|🎤/i.test(n)) return "headphones";
+  if (/cap|🧢/i.test(n)) return "cap";
+  if (/pixel|retro|arcade|quest|level/i.test(n)) return "pixel";
+  if (/ai|neon|chrome|dream/i.test(n)) return "mesh";
+  if (/laugh|meme|🤪|😂/i.test(n)) return "laugh";
+  if (/vibe|side eye|😎|golden|sunset/i.test(n)) return "glasses";
+  if (/blush|🌸|🌷/i.test(n)) return "blush";
+  if (/⭐|✨|sparkle|fresh|sky|ocean/i.test(n)) return "sparkle";
+  return "beauty";
+}
+function drawAREffect(ctx, video, w, h) {
+  if (!arEffect || !faceLM || Date.now() - faceLMAt > 700 || !video.videoWidth) return;
+  const r = coverRect(video.videoWidth, video.videoHeight, w, h);
+  const P = (i) => { const p = faceLM[Math.min(i, faceLM.length - 1)];
+    return { x: (p.x * video.videoWidth - r.x) / r.w * w,
+             y: (p.y * video.videoHeight - r.y) / r.h * h }; };
+  const path = (idx, close = true) => { ctx.beginPath();
+    idx.forEach((i, k) => { const p = P(i); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    if (close) ctx.closePath(); };
+  const fore = P(LM.forehead), chin = P(LM.chin), nose = P(LM.nose);
+  const eL = P(LM.eyeL), eR = P(LM.eyeR), eLi = P(LM.eyeLIn), eRi = P(LM.eyeRIn);
+  const eyeCL = { x: (eL.x + eLi.x) / 2, y: (eL.y + eLi.y) / 2 };
+  const eyeCR = { x: (eR.x + eRi.x) / 2, y: (eR.y + eRi.y) / 2 };
+  const faceW = Math.max(40, Math.hypot(P(LM.earR).x - P(LM.earL).x, P(LM.earR).y - P(LM.earL).y));
+  const faceH = Math.max(50, Math.hypot(chin.x - fore.x, chin.y - fore.y));
+  const ang = Math.atan2(eyeCR.y - eyeCL.y, eyeCR.x - eyeCL.x);
+  const t = performance.now() / 1000;
+  const type = arType(arEffect);
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const radial = (c, rad, color, a) => { const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, rad);
+    g.addColorStop(0, color.replace("A", a)); g.addColorStop(1, color.replace("A", 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, 7); ctx.fill(); };
+  const blush = (a = 0.5, col = "rgba(255,90,130,A)") => {
+    radial(P(LM.cheekL2), faceW * 0.24, col, a); radial(P(LM.cheekR2), faceW * 0.24, col, a); };
+  const lips = (col, a) => { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col;
+    ctx.shadowColor = col; ctx.shadowBlur = faceW * 0.03; path(LIPS_OUT); ctx.fill(); ctx.restore(); };
+  const shadow = (col, a) => { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col;
+    [EYE_L, EYE_R].forEach((e) => { path(e); ctx.fill(); }); ctx.restore(); };
+  const brows = () => { ctx.save(); ctx.strokeStyle = "rgba(40,22,14,.75)";
+    ctx.lineWidth = Math.max(2, faceW * 0.018);
+    [BROW_L, BROW_R].forEach((b) => { path(b, false); ctx.stroke(); }); ctx.restore(); };
+  const highlight = () => { radial({ x: nose.x, y: (fore.y + nose.y) / 2 }, faceW * 0.3,
+      "rgba(255,246,220,A)", 0.28); };
+  const star = (c, s, col, rot) => { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(rot);
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const rad = i % 2 ? s * 0.45 : s, a = i * Math.PI / 5 - Math.PI / 2;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.fill(); ctx.restore(); };
+  const heart = (c, s, col) => { ctx.save(); ctx.translate(c.x, c.y); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, s * 0.9);
+    ctx.bezierCurveTo(-s * 1.4, -s * 0.1, -s * 0.7, -s * 1.2, 0, -s * 0.45);
+    ctx.bezierCurveTo(s * 0.7, -s * 1.2, s * 1.4, -s * 0.1, 0, s * 0.9); ctx.fill(); ctx.restore(); };
+  const flower = (c, s, col) => { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2;
+      radial({ x: c.x + Math.cos(a) * s * 0.7, y: c.y + Math.sin(a) * s * 0.7 }, s * 0.75, col, 0.95); }
+    radial(c, s * 0.45, "rgba(255,210,60,A)", 1); };
+  const glasses = (lens, frame) => { ctx.save();
+    ctx.translate((eyeCL.x + eyeCR.x) / 2, (eyeCL.y + eyeCR.y) / 2); ctx.rotate(ang);
+    const d = Math.hypot(eyeCR.x - eyeCL.x, eyeCR.y - eyeCL.y), lw = d * 0.62, lh = lw * 0.72;
+    [-d / 2, d / 2].forEach((x) => { ctx.fillStyle = lens; ctx.strokeStyle = frame;
+      ctx.lineWidth = Math.max(3, faceW * 0.02); ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - lw / 2, -lh / 2, lw, lh, lh * 0.35);
+      else ctx.rect(x - lw / 2, -lh / 2, lw, lh);
+      ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = "#fff"; ctx.lineWidth = lw * 0.1;
+      ctx.beginPath(); ctx.moveTo(x - lw * 0.3, lh * 0.3); ctx.lineTo(x + lw * 0.05, -lh * 0.32);
+      ctx.stroke(); ctx.restore(); });
+    ctx.strokeStyle = frame; ctx.lineWidth = Math.max(3, faceW * 0.02);
+    ctx.beginPath(); ctx.moveTo(-d / 2 + lw / 2, -lh * 0.1); ctx.lineTo(d / 2 - lw / 2, -lh * 0.1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-d / 2 - lw / 2, -lh * 0.15); ctx.lineTo(-faceW * 0.52, -lh * 0.3);
+    ctx.moveTo(d / 2 + lw / 2, -lh * 0.15); ctx.lineTo(faceW * 0.52, -lh * 0.3); ctx.stroke();
+    ctx.restore(); };
+  const crown = () => { ctx.save(); ctx.translate(fore.x, fore.y - faceH * 0.04); ctx.rotate(ang);
+    const cw = faceW * 0.78, ch = faceH * 0.3;
+    const g = ctx.createLinearGradient(0, -ch, 0, 0);
+    g.addColorStop(0, "#ffe873"); g.addColorStop(1, "#d99a00"); ctx.fillStyle = g;
+    ctx.strokeStyle = "#8a5c00"; ctx.lineWidth = Math.max(2, faceW * 0.012);
+    ctx.beginPath(); ctx.moveTo(-cw / 2, 0);
+    [[-cw / 2, -ch * 0.75], [-cw * 0.25, -ch * 0.35], [0, -ch], [cw * 0.25, -ch * 0.35],
+     [cw / 2, -ch * 0.75], [cw / 2, 0]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    [[-cw * 0.28, "#fe2c55"], [0, "#25f4ee"], [cw * 0.28, "#b26bff"]].forEach(([x, c]) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, -ch * 0.22, faceW * 0.035, 0, 7); ctx.fill(); });
+    ctx.restore(); };
+  const santaHat = () => { ctx.save(); ctx.translate(fore.x, fore.y - faceH * 0.02); ctx.rotate(ang - 0.18);
+    const hw = faceW * 0.95, hh = faceH * 0.55;
+    ctx.fillStyle = "#d90429"; ctx.beginPath();
+    ctx.moveTo(-hw / 2, 0); ctx.quadraticCurveTo(-hw * 0.1, -hh, hw * 0.42, -hh * 0.82);
+    ctx.quadraticCurveTo(hw * 0.2, -hh * 0.35, hw / 2, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath();
+    ctx.ellipse(0, 0, hw / 2, faceH * 0.07, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(hw * 0.45, -hh * 0.8, faceW * 0.09, 0, 7); ctx.fill(); ctx.restore(); };
+  const snow = () => { ctx.save(); ctx.fillStyle = "rgba(255,255,255,.95)";
+    for (let i = 0; i < 42; i++) { const seed = i * 137.5;
+      const x = fore.x + ((seed % 100) / 100 - 0.5) * faceW * 2.4 + Math.sin(t * 1.4 + i) * 8;
+      const y = ((seed * 7 + t * (26 + (i % 5) * 9)) % (faceH * 2.2)) + fore.y - faceH * 0.9;
+      ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 4), 0, 7); ctx.fill(); } ctx.restore(); };
+  const sparkles = (col = "#ffd60a") => { [P(LM.cheekL), P(LM.cheekR), P(LM.templeL), P(LM.templeR),
+      { x: fore.x, y: fore.y - faceH * 0.12 }, { x: chin.x, y: chin.y + faceH * 0.05 }]
+      .forEach((c, i) => star(c, faceW * (0.05 + 0.02 * Math.sin(t * 5 + i * 1.7)), col, t + i)); };
+
+  if (type === "beauty") { blush(0.34); lips("#e75480", 0.32); shadow("#c98bb9", 0.28); brows(); highlight(); }
+  else if (type === "blush") { blush(0.72); lips("#ff4d7e", 0.55); shadow("#ff9ec4", 0.4); brows(); highlight();
+    flower(P(LM.templeL), faceW * 0.07, "rgba(255,150,190,A)"); }
+  else if (type === "glasses") { blush(0.3); lips("#d90429", 0.4); glasses("rgba(10,10,18,.88)", "#111"); }
+  else if (type === "crown") { crown(); blush(0.4); lips("#c9184a", 0.5); shadow("#e0aa3e", 0.4); sparkles(); }
+  else if (type === "santa") { santaHat(); blush(0.55, "rgba(255,70,70,A)"); lips("#d90429", 0.5); snow(); }
+  else if (type === "xtree") { santaHat(); snow(); sparkles("#7bf1a8");
+    OVAL.filter((_, i) => i % 3 === 0).forEach((idx, i) => {
+      radial(P(idx), faceW * 0.045,
+        ["rgba(255,51,85,A)", "rgba(255,214,10,A)", "rgba(37,244,238,A)", "rgba(123,241,168,A)"][i % 4], 0.95); }); }
+  else if (type === "snow") { blush(0.4, "rgba(120,180,255,A)"); lips("#7fb3e8", 0.4);
+    shadow("#a8d8ff", 0.45); snow(); sparkles("#dff4ff"); }
+  else if (type === "cat") { ctx.save(); ctx.translate(fore.x, fore.y); ctx.rotate(ang);
+    [-1, 1].forEach((s) => { const x = s * faceW * 0.34;
+      ctx.fillStyle = "#2b2b33"; ctx.beginPath();
+      ctx.moveTo(x - faceW * 0.16, -faceH * 0.02); ctx.lineTo(x, -faceH * 0.34);
+      ctx.lineTo(x + faceW * 0.16, -faceH * 0.02); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ff9ec4"; ctx.beginPath();
+      ctx.moveTo(x - faceW * 0.08, -faceH * 0.05); ctx.lineTo(x, -faceH * 0.24);
+      ctx.lineTo(x + faceW * 0.08, -faceH * 0.05); ctx.closePath(); ctx.fill(); }); ctx.restore();
+    radial(nose, faceW * 0.07, "rgba(255,90,140,A)", 0.95); blush(0.45); lips("#ff4d7e", 0.45);
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = Math.max(2, faceW * 0.012);
+    [-1, 1].forEach((s) => { for (let i = -1; i <= 1; i++) { ctx.beginPath();
+      ctx.moveTo(nose.x + s * faceW * 0.1, nose.y + i * faceH * 0.03);
+      ctx.lineTo(nose.x + s * faceW * 0.52, nose.y + i * faceH * 0.09); ctx.stroke(); } }); ctx.restore(); }
+  else if (type === "clown") { radial(nose, faceW * 0.13, "rgba(230,0,40,A)", 1);
+    radial(P(LM.cheekL2), faceW * 0.2, "rgba(255,60,90,A)", 0.8);
+    radial(P(LM.cheekR2), faceW * 0.2, "rgba(255,60,90,A)", 0.8);
+    lips("#e60028", 0.85); shadow("#4cc9f0", 0.65); brows(); }
+  else if (type === "fire") { for (let i = 0; i < 16; i++) { const a = Math.PI + i / 15 * Math.PI;
+      const bx = fore.x + Math.cos(a) * faceW * 0.48, by = fore.y + faceH * 0.1 + Math.sin(a) * faceH * 0.16;
+      const fl = faceH * (0.2 + 0.09 * Math.sin(t * 11 + i * 1.9));
+      const g = ctx.createLinearGradient(bx, by, bx, by - fl);
+      g.addColorStop(0, "rgba(255,80,0,.95)"); g.addColorStop(0.6, "rgba(255,170,0,.85)");
+      g.addColorStop(1, "rgba(255,230,120,0)"); ctx.fillStyle = g; ctx.beginPath();
+      ctx.moveTo(bx - faceW * 0.05, by); ctx.quadraticCurveTo(bx, by - fl, bx + faceW * 0.05, by);
+      ctx.closePath(); ctx.fill(); }
+    blush(0.4, "rgba(255,110,40,A)"); lips("#e63b00", 0.55); }
+  else if (type === "hearts") { blush(0.55); lips("#ff2e63", 0.6); shadow("#ff8fab", 0.4);
+    for (let i = 0; i < 7; i++) { const ph = (t * 0.45 + i / 7) % 1;
+      const base = i % 2 ? P(LM.cheekR) : P(LM.cheekL);
+      heart({ x: base.x + Math.sin(t * 2 + i * 2.4) * faceW * 0.12,
+              y: base.y - ph * faceH * 0.85 }, faceW * 0.055 * (1 - ph * 0.4),
+            "rgba(255,46,99," + (0.95 - ph * 0.7) + ")"); } }
+  else if (type === "flowers") { blush(0.45); lips("#ff6b9d", 0.5);
+    for (let i = 0; i < 9; i++) { const a = Math.PI + i / 8 * Math.PI;
+      flower({ x: fore.x + Math.cos(a) * faceW * 0.5,
+               y: fore.y + faceH * 0.06 + Math.sin(a) * faceH * 0.18 }, faceW * 0.075,
+             ["rgba(255,120,170,A)", "rgba(255,190,80,A)", "rgba(190,140,255,A)"][i % 3]); } }
+  else if (type === "headphones") { ctx.save(); ctx.strokeStyle = "#161616";
+    ctx.lineWidth = faceW * 0.07; ctx.beginPath();
+    ctx.ellipse(fore.x, fore.y + faceH * 0.16, faceW * 0.56, faceH * 0.52, ang, Math.PI, Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+    [P(LM.earL), P(LM.earR)].forEach((e) => { ctx.save(); ctx.fillStyle = "#fe2c55";
+      ctx.beginPath(); ctx.ellipse(e.x, e.y, faceW * 0.11, faceH * 0.15, ang, 0, 7); ctx.fill();
+      ctx.fillStyle = "#25f4ee"; ctx.beginPath();
+      ctx.ellipse(e.x, e.y, faceW * 0.055, faceH * 0.085, ang, 0, 7); ctx.fill(); ctx.restore(); });
+    blush(0.35); lips("#c9184a", 0.45);
+    ctx.save(); ctx.fillStyle = "#25f4ee"; ctx.font = "900 " + Math.round(faceW * 0.22) + "px system-ui";
+    ctx.fillText("♪", P(LM.earR).x + faceW * 0.18, P(LM.earR).y - faceH * (0.2 + 0.05 * Math.sin(t * 4)));
+    ctx.fillText("♫", P(LM.earL).x - faceW * 0.42, P(LM.earL).y - faceH * (0.3 + 0.05 * Math.cos(t * 4)));
+    ctx.restore(); }
+  else if (type === "cap") { ctx.save(); ctx.translate(fore.x, fore.y - faceH * 0.02); ctx.rotate(ang);
+    ctx.fillStyle = "#161616"; ctx.beginPath();
+    ctx.ellipse(0, 0, faceW * 0.52, faceH * 0.3, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fe2c55"; ctx.beginPath();
+    ctx.ellipse(faceW * 0.28, faceH * 0.02, faceW * 0.42, faceH * 0.07, 0.06, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(faceW * 0.13) + "px system-ui";
+    ctx.textAlign = "center"; ctx.fillText("KwikTok", 0, -faceH * 0.13); ctx.restore();
+    blush(0.3); glasses("rgba(20,20,30,.55)", "#222"); }
+  else if (type === "pixel") { ctx.save(); ctx.translate((eyeCL.x + eyeCR.x) / 2, (eyeCL.y + eyeCR.y) / 2);
+    ctx.rotate(ang); const d = Math.hypot(eyeCR.x - eyeCL.x, eyeCR.y - eyeCL.y);
+    const px = faceW * 0.055;
+    [-d / 2, d / 2].forEach((x) => { for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) {
+      ctx.fillStyle = (i + j) % 2 ? "#111" : "#2b2b33";
+      ctx.fillRect(x + i * px - px / 2, j * px - px / 2, px, px); } });
+    ctx.fillStyle = "#111"; ctx.fillRect(-d / 2, -px / 2, d, px); ctx.restore();
+    crown(); }
+  else if (type === "mesh") { ctx.save(); ctx.strokeStyle = "rgba(37,244,238,.85)";
+    ctx.lineWidth = Math.max(1.5, faceW * 0.008); ctx.shadowColor = "#25f4ee";
+    ctx.shadowBlur = faceW * 0.03; path(OVAL); ctx.stroke();
+    [EYE_L, EYE_R, BROW_L, BROW_R, LIPS_OUT].forEach((s) => { path(s); ctx.stroke(); });
+    ctx.strokeStyle = "rgba(254,44,85,.8)"; path([LM.forehead, LM.noseBridge, LM.nose, LM.lipTop, LM.chin], false);
+    ctx.stroke(); ctx.restore(); blush(0.25, "rgba(37,244,238,A)"); lips("#25f4ee", 0.35); sparkles("#25f4ee"); }
+  else if (type === "laugh") { blush(0.5); lips("#e63946", 0.6); brows();
+    [eyeCL, eyeCR].forEach((e, k) => { for (let i = 0; i < 3; i++) {
+      const ph = (t * 1.6 + i / 3 + k * 0.5) % 1;
+      radial({ x: e.x + (k ? 1 : -1) * faceW * 0.16, y: e.y + ph * faceH * 0.4 },
+        faceW * 0.045, "rgba(90,200,255,A)", 0.9 - ph * 0.6); } }); }
+  else if (type === "sparkle") { blush(0.4); lips("#ff5d8f", 0.45); shadow("#ffd6e8", 0.35);
+    highlight(); sparkles(); }
+  ctx.restore();
+}
+
 function renderFrame() {
   const video = activeVideo, canvas = activeCanvas;
   if (!video || !canvas || !video.videoWidth) return;
@@ -1117,11 +1395,8 @@ function renderFrame() {
     drawBackground(ctx, w, h);
     smoothPass(ctx, video, w, h, null);
   }
-  if (effectSticker && canvas.id === "cameraCanvas") {
-    ctx.save(); ctx.font = `${Math.round(w * 0.16)}px system-ui`; ctx.textAlign = "center";
-    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 18;
-    ctx.fillText(effectSticker, w / 2, h * 0.24); ctx.restore();
-  }
+  drawAREffect(ctx, video, w, h); // v71: real face-tracked, never center sticker
+  trackFaceMesh(video);
   detectFace(video, canvas);
 }
 function frameLoop(ts) {
@@ -1137,7 +1412,7 @@ function sizeCanvas(video, canvas) {
   canvas.height = Math.max(640, Math.round(vh * scale / 2) * 2);
   if (canvas.height > canvas.width * 1.9) canvas.height = Math.round(canvas.width * 16 / 9 / 2) * 2;
 }
-function applyCameraLook() { if (smoothLevel) loadMediaPipe(); renderFrame(); }
+function applyCameraLook() { if (smoothLevel || arEffect) loadFaceMesh(); renderFrame(); }
 function syncSmoothLabels() {
   document.querySelectorAll("[data-smooth]").forEach((b) => {
     const span = b.querySelector("span");
@@ -1204,7 +1479,7 @@ function stopCamera(keepRecording = false) {
   if (processedStream) { processedStream.getVideoTracks().forEach((tr) => tr.stop()); processedStream = null; }
   if (camStream) { camStream.getTracks().forEach((tr) => tr.stop()); camStream = null; }
   if (activeVideo) activeVideo.srcObject = null;
-  faceBox = null;
+  faceBox = null; faceLM = null;
 }
 $("#camRetry")?.addEventListener("click", () => startCamera());
 $("#camClose").addEventListener("click", () => showView("feed"));
@@ -1265,7 +1540,7 @@ function buildToolTray(tray, section) {
   tray.appendChild(toolRow("🎨 Filters", FILTERS.map(([name, css]) =>
     toolBtn(name, currentFilter === css, () => { currentFilter = css; applyCameraLook(); buildToolTray(tray, section); }))));
   tray.appendChild(toolRow("😀 Effects", ["✨", "🔥", "❤️", "⭐", "🌺", "👑", ""].map((e) =>
-    toolBtn(e || "Off", effectSticker === e, () => { effectSticker = e; applyCameraLook(); buildToolTray(tray, section); }))));
+    toolBtn(e || "Off", effectSticker === e, () => { effectSticker = e; window.setKwikAR(e ? { name: e, icon: e } : null); applyCameraLook(); buildToolTray(tray, section); }))));
   tray.appendChild(toolRow("🌆 Backgrounds", BACKGROUNDS.map(([name, css, stops]) =>
     toolBtn(name, bgState.name === name, () => {
       bgState = { name, css, stops, image: null }; applyCameraLook(); buildToolTray(tray, section);
@@ -6581,7 +6856,7 @@ document.querySelectorAll("[data-cam-dur]").forEach((b) => b.addEventListener("c
 }));
 $("#effectCycleBtn")?.addEventListener("click", () => {
   const fx = ["✨", "🔥", "❤️", "⭐", "🌺", "👑", ""];
-  effectSticker = fx[(fx.indexOf(effectSticker) + 1) % fx.length];
+  effectSticker = fx[(fx.indexOf(effectSticker) + 1) % fx.length]; window.setKwikAR(effectSticker ? {name:effectSticker,icon:effectSticker} : null);
   $("#effectCycleBtn").textContent = effectSticker || "🚫";
   applyCameraLook(); toast(effectSticker ? "Effect " + effectSticker + " on." : "Effect off.");
 });
@@ -7755,6 +8030,8 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
   Meme:[["Meme Face","🤪","contrast(1.3) saturate(1.7)","🤪",0,0],["Side Eye","👀","brightness(1.08) contrast(1.18)","👀",1,15],["No Cap","🧢","saturate(1.5) contrast(1.12)","🧢",2,30]]};
  const FX=[]; CATS.forEach((cat,ci)=>SEED[cat].forEach((s,i)=>FX.push({id:cat+"-"+i,cat,name:s[0],icon:s[1],css:s[2],sticker:s[3],smooth:s[4],beauty:s[5],
    creator:(ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length],hue:(ci*47+i*61)%360})));
+ const FACES=["1494790108377-be9c29b29330", "1507003211169-0a1dd7228f2d", "1534528741775-53994a69daeb", "1506794778202-cad84cf45f1d", "1517841905240-472988babdf9", "1539571696357-5a69c17a67c6", "1524504388940-b1c1722653e1", "1488426862026-3ee34a7d66df", "1463453091185-61582044d556", "1544005313-94ddf0286df2", "1529626455594-4ff0802cfb7e", "1500648767791-00dcc994a43e"];
+ const faceImg=(fx,sz)=>"https://images.unsplash.com/photo-"+FACES[(fx.hue+fx.name.length)%FACES.length]+"?w="+sz+"&q=60&auto=format&fit=crop";
  let saved=new Set(store.get("fxSaved",[])), current=FX[0], cat="Trending", query="";
  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
  const label=el("div","fx-label"); label.innerHTML='<div class="fx-label-icon"></div><strong></strong><button type="button"></button>'; view.appendChild(label);
@@ -7770,7 +8047,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  function syncSaved(){store.set("fxSaved",[...saved]);savedChip.classList.toggle("on",saved.has(current.id));
    savedChip.textContent=saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
  function apply(fx,announce){
-   current=fx; currentFilter=fx.css; effectSticker=fx.sticker; beauty=fx.beauty;
+   current=fx; currentFilter=fx.css; effectSticker=fx.sticker; beauty=fx.beauty; window.setKwikAR(fx);
    const br=$("#beautyRange"); if(br)br.value=beauty;
    if(fx.smooth) setSmooth(fx.smooth,false); else applyCameraLook();
    label.querySelector(".fx-label-icon").textContent=fx.icon;
@@ -7781,13 +8058,13 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    if(announce)toast(fx.icon+" "+fx.name+" · Created by: "+fx.creator);
  }
- function clearFx(){currentFilter="none";effectSticker="";beauty=0;setSmooth(0,false);label.hidden=true;savedChip.textContent="🔖 Save";
+ function clearFx(){currentFilter="none";effectSticker="";window.setKwikAR(null);beauty=0;setSmooth(0,false);label.hidden=true;savedChip.textContent="🔖 Save";
    carousel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("Effect off — clean camera.");}
  label.querySelector("button").addEventListener("click",()=>toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator));
  savedChip.addEventListener("click",()=>{saved.has(current.id)?saved.delete(current.id):saved.add(current.id);syncSaved();
    toast(saved.has(current.id)?"🔖 Saved to your effects.":"Removed from Saved."); if(cat==="Saved")renderGrid();});
  FX.forEach(fx=>{const b=el("button","fx-circle",'<span>'+fx.icon+'</span><small>'+fx.name+'</small>');b.type="button";b.dataset.id=fx.id;
-   b.style.background='linear-gradient(145deg,hsl('+fx.hue+' 85% 62%),hsl('+((fx.hue+70)%360)+' 85% 42%))';
+   b.style.backgroundImage='url('+faceImg(fx,200)+')';b.style.backgroundSize='cover';b.style.backgroundPosition='center';
    b.title=fx.name+" · Created by: "+fx.creator;
    b.addEventListener("click",()=>{apply(fx,true);b.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
    carousel.appendChild(b);});
@@ -7807,9 +8084,9 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  $("#effectCycleBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();setBrowsing(true);
    const i=(FX.indexOf(current)+1)%FX.length;apply(FX[i],true);
    carousel.children[i]?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},true);
- $("#cameraCanvas")?.addEventListener("click",()=>{if(!view.classList.contains("fx-browsing")||!panel.hidden)return;
-   const i=(FX.indexOf(current)+1)%FX.length;apply(FX[i],false);
-   carousel.children[i]?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
+ $("#cameraCanvas")?.addEventListener("click",()=>{ // v71 tap screen: hide effects menu, tap again show (effect stays on face)
+   if(view.classList.contains("fx-browsing")){setBrowsing(false);toast("Effects menu hidden — tap screen to show. Effect stays on.");}
+   else{setBrowsing(true);carousel.querySelector(".fx-circle.on")?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});}});
  const tabsEl=panel.querySelector(".fx-tabs"),gridEl=panel.querySelector(".fx-grid"),searchEl=panel.querySelector(".fx-search");
  function renderTabs(){tabsEl.innerHTML="";
    const mk=(id,txt,title)=>{const b=el("button","fx-tab"+(cat===id?" on":""),txt);b.type="button";b.title=title||id;
@@ -7824,7 +8101,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+f.cat).toLowerCase().includes(query));
    if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found."));return;}
    list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current.id?" on":""));
-     t.dataset.id=fx.id;t.style.background='linear-gradient(150deg,hsl('+fx.hue+' 85% 60%),hsl('+((fx.hue+80)%360)+' 85% 38%))';
+     t.dataset.id=fx.id;t.style.backgroundImage='linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';
      t.innerHTML='<span class="fx-tile-icon">'+fx.icon+'</span><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
      const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
      bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
@@ -7936,5 +8213,5 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
      relabel(keep.livePromoteBtn,"🔥","Promote"),
      relabel(keep.liveEffectsBtn,"✨","Effects"));
  }
- console.info("KwikTok v70 — effects carousel auto-apply face/clean/beauty, Saved bookmark, creator/KwikTok labels, All effects panel, CREATE templates, LIVE Studio/tools.");
+ console.info("KwikTok v71 — REAL FaceMesh tracked AR effects, real face thumbnails; v70 carousel auto-apply face/clean/beauty, Saved bookmark, creator/KwikTok labels, All effects panel, CREATE templates, LIVE Studio/tools.");
 })();

@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v102")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v102", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v103")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v103", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=102", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=103", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -4854,7 +4854,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     const grid = document.createElement("div"); grid.id = "settingsMenuGrid"; grid.className = "settings-top";
     const go = (view) => () => requireSignIn(() => showView(view));
     const items = [
-      ["👛 Balance", go("wallet")], ["📊 Activity Center", go("studio")],
+      ["Balance", go("wallet")], ["📊 Activity Center", go("studio")],
       ["⬇ Offline videos", () => { showView("profile"); document.querySelector('[data-ptab="saved"]')?.click(); }],
       ["▦ Your QR code", () => openShareProfile()],
       ["💼 Business Suite", go("shop")], ["🎬 KwikTok Studio", go("studio")],
@@ -9481,7 +9481,7 @@ console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");
 
 console.info("KwikTok v98 — Profile Share button icon only ↗, no word.");
 
-console.info("KwikTok v102 — Compact share card: logo, name, QR, link, premium brand icons only.");
+console.info("KwikTok v103 — Compact share card: logo, name, QR, link, premium brand icons only.");
 
 /* ===== v100 premium realistic icons everywhere =====
    Davincci: everything premium/real, nothing basic cartoon. UI emoji icons
@@ -9584,7 +9584,7 @@ console.info("KwikTok v102 — Compact share card: logo, name, QR, link, premium
     "🛡️":"shield","🛡":"shield","🔒":"lock","🔐":"lock","🔑":"key","👥":"people","👤":"user",
     "📞":"phone","🔍":"search","🔥":"fire","✨":"sparkles","⭐":"star","🌟":"star",
     "✅":"checkCircle","✔️":"check","✔":"check","✓":"check","❌":"x","✕":"x","➕":"plus",
-    "⬇️":"download","⬇":"download","⬆️":"upload","⬆":"upload","🔗":"link","👛":"wallet",
+    "⬇️":"download","⬇":"download","⬆️":"upload","⬆":"upload","🔗":"link",
     "💳":"card","🏦":"bank","🛍️":"shop","🛍":"shop","🏪":"shop","🛒":"cart","📦":"box","🏷️":"tag","🏷":"tag",
     "📊":"chart","📈":"chart","🚀":"rocket","🏆":"trophy","📣":"megaphone","🌍":"globe","🌐":"globe",
     "🕐":"clock","⏰":"clock","🗑️":"trash","🗑":"trash","✏️":"edit","✏":"edit","✂️":"scissors","✂":"scissors",
@@ -9646,9 +9646,9 @@ console.info("KwikTok v102 — Compact share card: logo, name, QR, link, premium
     }
   }).observe(document.body, { childList:true, subtree:true, characterData:true });
   window.kwiktokPremiumIcon = svgFor;
-  console.info("KwikTok v102 — premium realistic SVG icons everywhere: platinum settings gear, real envelope, no basic cartoon UI icons; user emoji/gifts untouched.");
+  console.info("KwikTok v103 — premium realistic SVG icons everywhere: platinum settings gear, real envelope, no basic cartoon UI icons; user emoji/gifts untouched.");
 })();
 
-console.info("KwikTok v102 — premium interface: midnight, electric violet, neon cyan, hot pink/blue/orange, gold wallet, one identity everywhere.");
+console.info("KwikTok v103 — premium interface: midnight, electric violet, neon cyan, hot pink/blue/orange, gold wallet, one identity everywhere.");
 
-console.info("KwikTok v102 — wallet gold hero redesign, floating premium bottom dock, profile identity card, inbox gradient tabs, premium gift tray, LIVE upgrade.");
+console.info("KwikTok v103 — wallet gold hero redesign, floating premium bottom dock, profile identity card, inbox gradient tabs, premium gift tray, LIVE upgrade.");

@@ -1460,3 +1460,30 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .join-chip{background:linear-gradient(120deg,rgba(124,58,237,.55),rgba(0,229,255,.28));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);font-weight:700}
 .live-setup-tool,.live-room-tray button{background:linear-gradient(160deg,rgba(124,58,237,.26),rgba(13,13,28,.92));border:1px solid var(--border);border-radius:18px}
 .go-live-btn{border-radius:999px;padding:17px 34px;font-size:18px}
+
+/* ===== v103 wallet: strong masculine black / gold / burgundy =====
+   No pink, no violet, no soft feminine gradients in the wallet.
+   Black leather, brushed gold trim, deep burgundy, sharp edges. */
+#walletView{--w-gold:#d4af37;--w-gold2:#f5d76e;--w-burg:#800020;--w-burg2:#4a0013;--w-leather:#0a0a0a;--w-panel:#141210}
+#walletView h2{background:linear-gradient(92deg,#fff 20%,var(--w-gold2) 62%,var(--w-gold));-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:uppercase;letter-spacing:.04em;font-weight:900}
+#walletView h3{color:#f5eeda;text-transform:uppercase;letter-spacing:.06em;font-size:16px;border-left:4px solid var(--w-burg);padding-left:10px}
+#walletPreviewNote{background:linear-gradient(120deg,#1a1512,#0a0a0a 60%,#2a000c);border:1px solid rgba(212,175,55,.45);border-radius:10px;color:#e8ddc4}
+#walletView .wallet-card{background:linear-gradient(155deg,#1c1917,#0a0a0a 52%,#20000a);border:1px solid rgba(212,175,55,.4);border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.18),inset 0 0 0 1px #000,0 16px 36px rgba(0,0,0,.65)}
+#walletView .wallet-card::before{background:radial-gradient(circle,rgba(212,175,55,.22),transparent 68%)}
+#walletView .wallet-card:first-child{background:linear-gradient(140deg,#241c08,#0a0a0a 46%,#33000e 108%);border:1px solid var(--w-gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.35),inset 0 -3px 0 var(--w-burg),0 22px 50px rgba(0,0,0,.7),0 0 26px rgba(212,175,55,.14)}
+#walletView .wallet-card strong{background:linear-gradient(135deg,#fff3b0,var(--w-gold2) 42%,var(--w-gold) 70%,#9a7b1e);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+#walletView .wallet-card span{color:#f5eeda;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+#walletView .wallet-card small{color:#b8a888}
+#walletView .gift-split-box,#walletView #payoutGate{background:linear-gradient(160deg,#171412,#0a0a0a 58%,#1d0008);border:1px solid rgba(212,175,55,.34);border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.12),0 14px 32px rgba(0,0,0,.55)}
+#walletView .coin-pack{background:linear-gradient(165deg,#1f1a10,#0a0a0a 56%,#26000b);border:1px solid rgba(212,175,55,.45);border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.2),0 14px 30px rgba(0,0,0,.55)}
+#walletView .coin-pack:hover,#walletView .coin-pack:focus-visible{border-color:var(--w-gold2);box-shadow:0 18px 38px rgba(0,0,0,.6),0 0 22px rgba(212,175,55,.25)}
+#walletView .coin-pack .coin-price{background:linear-gradient(135deg,#fff3b0,var(--w-gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+#walletView .coin-pack-tag{background:linear-gradient(135deg,var(--w-burg),var(--w-burg2));border:1px solid rgba(245,215,110,.5);color:#ffe9a8;box-shadow:0 6px 18px rgba(128,0,32,.5);text-transform:uppercase;letter-spacing:.06em}
+#walletView .pay-method{background:linear-gradient(160deg,#171412,#0a0a0a);border:1px solid rgba(212,175,55,.32);border-radius:10px;color:#f5eeda}
+#walletView input,#walletView select{background:#0a0a0a!important;border:1px solid rgba(212,175,55,.45)!important;border-radius:10px;color:#fff!important}
+#walletView input:focus{border-color:var(--w-gold)!important;box-shadow:0 0 0 3px rgba(212,175,55,.22)!important}
+#walletView button.primary,#walletView #withdrawBtn{background:linear-gradient(135deg,var(--w-burg) 0%,var(--w-burg2) 58%,#1a0007);border:1px solid rgba(212,175,55,.6);border-radius:12px;color:#ffe9a8;box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(245,215,110,.3);text-transform:uppercase;letter-spacing:.04em}
+#walletView #connectPayoutBtn{background:linear-gradient(160deg,#241c08,#0a0a0a);border:1px solid var(--w-gold);color:#ffe9a8;border-radius:10px;font-weight:800}
+#walletHistory li{background:linear-gradient(160deg,#151210,#0a0a0a);border:1px solid rgba(212,175,55,.26);border-radius:10px;color:#e8ddc4}
+#walletBtn{background:linear-gradient(160deg,#241c08,#0a0a0a 60%,#2a000c);border:1px solid var(--w-gold,#d4af37);color:#ffe9a8;font-weight:900;text-transform:uppercase;letter-spacing:.05em;border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.3),0 12px 28px rgba(0,0,0,.55)}
+#walletView .pk-ico{color:var(--w-gold2)}

@@ -809,3 +809,40 @@ revoke execute on function public.apply_verification(text,text,text,text,text) f
 revoke execute on function public.review_verification(uuid,text,text) from anon;
 grant execute on function public.apply_verification(text,text,text,text,text) to authenticated;
 grant execute on function public.review_verification(uuid,text,text) to authenticated;
+
+
+-- ===== v46 payout gate (run in SQL editor; additive, no data deleted) =====
+-- Earn/withdraw requires: (1) verification application APPROVED by
+-- Founder/Staff, (2) PayPal/bank connected through the payment provider's
+-- secure page, (3) payment provider live. Bank details are NEVER collected
+-- or stored in KwikTok — only an opaque provider reference.
+create table if not exists public.payout_connections (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  provider text, method text check (method in ('paypal','bank')),
+  status text not null default 'pending' check (status in ('pending','connected','disconnected')),
+  provider_ref text, connected_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+alter table public.payout_connections enable row level security;
+drop policy if exists "own payout connection read" on public.payout_connections;
+create policy "own payout connection read" on public.payout_connections
+  for select to authenticated using (auth.uid()=user_id);
+-- No direct writes: only the provider webhook (service role) records a
+-- connection after the user finishes on the provider's secure page.
+revoke insert,update,delete on public.payout_connections from anon,authenticated;
+create or replace function public.payout_eligibility()
+returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare v_uid uuid := auth.uid(); v_verified boolean; v_payout boolean;
+begin
+  if v_uid is null then raise exception 'sign in required'; end if;
+  select exists(select 1 from public.verification_applications
+    where user_id=v_uid and status='approved') into v_verified;
+  select exists(select 1 from public.payout_connections
+    where user_id=v_uid and status='connected') into v_payout;
+  -- provider_live stays false until Dah-Master Studios connects a real
+  -- payment provider + webhook; flip only then. Withdraw stays disabled.
+  return jsonb_build_object('verified_approved', v_verified,
+    'payout_connected', v_payout, 'provider_live', false,
+    'can_withdraw', v_verified and v_payout and false);
+end $$;
+revoke execute on function public.payout_eligibility() from anon;
+grant execute on function public.payout_eligibility() to authenticated;

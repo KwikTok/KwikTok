@@ -5632,3 +5632,51 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   syncRows(); setInterval(syncRows, 2000);
   console.info("KwikTok v45 — Founder/Staff Controls, Verification Review approve/decline, private ID documents.");
 })();
+
+/* ===== v46 Payout gate: verified + provider-connected payout + provider =====
+   Withdraw disabled until ALL: verification approved, PayPal/bank connected
+   on the provider's secure page, payment provider live. Bank details are
+   never collected in the app or chat. */
+(function v46(){
+  const gate = $("#payoutGate"); if (!gate || gate.dataset.v46) return;
+  gate.dataset.v46 = "1";
+  async function refreshGate() {
+    const v = $("#gateVerified"), p = $("#gatePayout"), pr = $("#gateProvider");
+    const btn = $("#withdrawBtn"), amt = $("#withdrawAmount");
+    let verified = false, payout = false, provider = false;
+    if (authUser && kwiktokSupabase) {
+      try {
+        const { data, error } = await kwiktokSupabase.rpc("payout_eligibility");
+        if (!error && data) { verified = !!data.verified_approved;
+          payout = !!data.payout_connected; provider = !!data.provider_live; }
+        else throw error || new Error("no data");
+      } catch {
+        try { // pre-SQL fallback: read own application status only
+          const { data } = await kwiktokSupabase.from("verification_applications")
+            .select("status").eq("user_id", authUser.id)
+            .order("created_at", { ascending: false }).limit(1).maybeSingle();
+          verified = data?.status === "approved";
+        } catch {}
+      }
+    }
+    if (v) v.textContent = !authUser ? "Sign in first" : verified ? "✅ Approved" : "Not approved yet — apply in Settings";
+    if (p) p.textContent = payout ? "✅ Connected" : "Not connected";
+    if (pr) pr.textContent = provider ? "✅ Live" : "Not live yet";
+    const can = verified && payout && provider;
+    if (btn) { btn.disabled = !can;
+      btn.textContent = can ? "Withdraw" : "Withdrawals open after verification + payout + provider"; }
+    if (amt) amt.disabled = !can;
+  }
+  $("#connectPayoutBtn")?.addEventListener("click", () =>
+    toast("Payout connects on the payment provider's secure page once the provider is live. Never enter bank details in KwikTok or chat."));
+  $("#withdrawBtn")?.addEventListener("click", () =>
+    toast("Withdraw opens only after verification approval + payout connection + provider live."));
+  $("#payoutsBtn")?.addEventListener("click", (e) => {
+    e.stopImmediatePropagation(); requireSignIn(() => { showView("wallet"); refreshGate();
+      setTimeout(() => $("#payoutGate")?.scrollIntoView({ behavior: "smooth" }), 150); });
+  }, true);
+  const walletBtns = document.querySelectorAll("[data-view='wallet'], #settingsWallet, #profileWalletBtn");
+  walletBtns.forEach(b => b.addEventListener("click", () => setTimeout(refreshGate, 300)));
+  refreshGate(); setInterval(refreshGate, 30000);
+  console.info("KwikTok v46 — payout gate: verification approved + provider payout + provider live, no bank details in app.");
+})();

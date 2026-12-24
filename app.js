@@ -5746,3 +5746,12 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   });
   console.info("KwikTok v47 — Settings trimmed: screenshot top + essentials, duplicates/clutter removed.");
 })();
+
+/* ===== v48 Settings short list: no test-call demo, no App sounds row ===== */
+(function v48(){
+  const view = $("#settingsView"); if (!view || view.dataset.v48) return;
+  view.dataset.v48 = "1";
+  ["settingsSoundBtn", "testVoiceCallBtn", "testVideoCallBtn"].forEach(id =>
+    document.getElementById(id)?.closest("li")?.remove());
+  console.info("KwikTok v48 — Settings short list, test-call/App sounds clutter removed.");
+})();

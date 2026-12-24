@@ -7735,3 +7735,206 @@ console.info("KwikTok v68 — report flag on For You rail (report video) + repor
   };
 })();
 console.info("KwikTok v69 — report dialog: flag Report video/comment, child-danger warning, Child Safety/CSAE Sexual Harassment Violence Hate Spam Illegal Other, details, Submit, confidential moderators.");
+
+/* ===== v70 camera effects carousel/panel, CREATE screen, LIVE modes/tools ===== */
+(function v70(){
+ const view=$("#createView"); if(!view) return;
+ const CATS=["Trending","Games","Christmas","Funny","Create","Appearance","Music","New","Vibe","AI","Meme"];
+ const CREATORS=["KwikTok","Billie House","Davincci","Maya Glow","Island Vibe","Kwik Creator","Dah-Master"];
+ const SEED={
+  Trending:[["Clean Glow","✨","brightness(1.14) saturate(1.22)","",3,55],["Binky Blush","🌸","brightness(1.1) saturate(1.35) hue-rotate(-8deg)","🌸",2,60],["Golden Hour","🌅","sepia(.4) saturate(1.45) brightness(1.08)","",2,35],["Island Vibe","🌺","saturate(1.65) contrast(1.08)","🌺",2,40],["Soft Skin","🧴","brightness(1.12) contrast(.94) saturate(1.12)","",3,70],["Neon Night","💜","hue-rotate(35deg) saturate(1.7) contrast(1.12)","⭐",1,25]],
+  Games:[["Pixel Quest","🎮","contrast(1.35) saturate(1.5)","🎮",0,0],["Retro Arcade","🕹️","sepia(.3) saturate(1.8) contrast(1.2)","👾",0,0],["Winner Crown","👑","brightness(1.12) saturate(1.4)","👑",2,40],["Level Up","⬆️","hue-rotate(70deg) saturate(1.5)","⭐",1,20]],
+  Christmas:[["Christmas Tree","🎄","saturate(1.5) hue-rotate(-12deg) brightness(1.06)","🎄",2,35],["Snow Glow","❄️","brightness(1.22) saturate(.85) hue-rotate(15deg)","❄️",3,60],["Santa Hat","🎅","saturate(1.45) contrast(1.08)","🎅",2,45],["Gift Sparkle","🎁","brightness(1.15) saturate(1.6)","✨",2,50]],
+  Funny:[["Big Laugh","😂","saturate(1.6) contrast(1.15)","😂",1,20],["Clown Pop","🤡","hue-rotate(-25deg) saturate(1.9)","🤡",0,0],["Cat Ears","🐱","brightness(1.12) saturate(1.3)","🐱",2,55],["Fire Head","🔥","sepia(.35) saturate(1.8) hue-rotate(-15deg)","🔥",1,15]],
+  Create:[["Studio Light","💡","brightness(1.18) contrast(1.05) saturate(1.15)","",3,50],["Film Grain","🎞️","sepia(.55) contrast(1.12) brightness(.98)","",1,10],["Duo Split","🪞","saturate(1.4) contrast(1.1)","✨",2,35],["Poster Pop","🎨","contrast(1.4) saturate(1.9)","🎨",0,0]],
+  Appearance:[["Beauty Clean","💄","brightness(1.13) contrast(.95) saturate(1.18)","",3,80],["Blush Pink","🌷","brightness(1.1) hue-rotate(-10deg) saturate(1.4)","🌸",3,75],["Clear Skin","🧼","brightness(1.16) contrast(.92) saturate(1.08)","",3,90],["Glow Up","⭐","brightness(1.2) saturate(1.3)","⭐",3,85],["Natural Face","🌿","brightness(1.07) saturate(1.12)","",2,45]],
+  Music:[["Dancehall Fire","🔥","saturate(1.75) contrast(1.15) hue-rotate(-10deg)","🔥",2,40],["Konpa Love","❤️","brightness(1.1) saturate(1.45) hue-rotate(-8deg)","❤️",2,55],["Beat Drop","🎧","hue-rotate(45deg) saturate(1.8)","🎵",1,25],["Stage Lights","🎤","contrast(1.25) saturate(1.6) brightness(1.08)","⭐",2,40]],
+  New:[["Fresh Face","🌱","brightness(1.14) saturate(1.2)","✨",3,65],["Sky Dream","☁️","brightness(1.18) hue-rotate(18deg) saturate(1.1)","☁️",2,50],["Chrome","🪩","contrast(1.3) saturate(.7) brightness(1.12)","🪩",2,35]],
+  Vibe:[["Good Vibe","😎","saturate(1.55) brightness(1.1)","😎",2,40],["Sunset Vibe","🌇","sepia(.45) saturate(1.6) hue-rotate(-12deg)","🌅",2,35],["Ocean Vibe","🌊","hue-rotate(28deg) saturate(1.45) brightness(1.06)","🌊",2,40]],
+  AI:[["AI Self","🤖","brightness(1.16) contrast(1.06) saturate(1.28)","✨",3,85],["AI Dream","🔮","hue-rotate(55deg) saturate(1.65) brightness(1.1)","🔮",2,55],["AI Neon","⚡","hue-rotate(90deg) saturate(1.9) contrast(1.2)","⚡",1,20]],
+  Meme:[["Meme Face","🤪","contrast(1.3) saturate(1.7)","🤪",0,0],["Side Eye","👀","brightness(1.08) contrast(1.18)","👀",1,15],["No Cap","🧢","saturate(1.5) contrast(1.12)","🧢",2,30]]};
+ const FX=[]; CATS.forEach((cat,ci)=>SEED[cat].forEach((s,i)=>FX.push({id:cat+"-"+i,cat,name:s[0],icon:s[1],css:s[2],sticker:s[3],smooth:s[4],beauty:s[5],
+   creator:(ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length],hue:(ci*47+i*61)%360})));
+ let saved=new Set(store.get("fxSaved",[])), current=FX[0], cat="Trending", query="";
+ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+ const label=el("div","fx-label"); label.innerHTML='<div class="fx-label-icon"></div><strong></strong><button type="button"></button>'; view.appendChild(label);
+ const savedChip=el("button","fx-saved-chip","🔖 Saved"); savedChip.type="button"; view.appendChild(savedChip);
+ const hint=el("div","fx-tap-hint",'<span class="fx-hand">☝️</span>Tap screen'); view.appendChild(hint);
+ const carousel=el("div","fx-carousel"); carousel.setAttribute("aria-label","Effects carousel"); view.appendChild(carousel);
+ const allBar=el("div","fx-allbar");
+ allBar.innerHTML='<button type="button" class="fx-gallery" aria-label="Upload from gallery">🖼</button><button type="button" class="fx-all-main"><span class="fx-bookmark">🔖</span> All effects <span class="fx-expand">⛶</span></button><button type="button" class="fx-close" aria-label="Close effects">×</button>';
+ view.appendChild(allBar);
+ const panel=el("div","fx-panel"); panel.hidden=true;
+ panel.innerHTML='<div class="fx-panel-top"><span class="fx-saved-tag">🔖 Saved</span></div><div class="fx-tabs"></div><input class="fx-search" type="search" placeholder="Search effects" hidden><div class="fx-grid"></div>';
+ view.appendChild(panel);
+ function syncSaved(){store.set("fxSaved",[...saved]);savedChip.classList.toggle("on",saved.has(current.id));
+   savedChip.textContent=saved.has(current.id)?"🔖 Saved ✓":"🔖 Save";}
+ function apply(fx,announce){
+   current=fx; currentFilter=fx.css; effectSticker=fx.sticker; beauty=fx.beauty;
+   const br=$("#beautyRange"); if(br)br.value=beauty;
+   if(fx.smooth) setSmooth(fx.smooth,false); else applyCameraLook();
+   label.querySelector(".fx-label-icon").textContent=fx.icon;
+   label.querySelector("strong").textContent=fx.name;
+   label.querySelector("button").textContent="Created by: "+fx.creator+" ›";
+   label.hidden=false; syncSaved();
+   carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
+   panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
+   if(announce)toast(fx.icon+" "+fx.name+" · Created by: "+fx.creator);
+ }
+ function clearFx(){currentFilter="none";effectSticker="";beauty=0;setSmooth(0,false);label.hidden=true;savedChip.textContent="🔖 Save";
+   carousel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));panel.querySelectorAll(".on").forEach(c=>c.classList.remove("on"));toast("Effect off — clean camera.");}
+ label.querySelector("button").addEventListener("click",()=>toast(current.creator==="KwikTok"?"✨ KwikTok effect":"Effect creator: "+current.creator));
+ savedChip.addEventListener("click",()=>{saved.has(current.id)?saved.delete(current.id):saved.add(current.id);syncSaved();
+   toast(saved.has(current.id)?"🔖 Saved to your effects.":"Removed from Saved."); if(cat==="Saved")renderGrid();});
+ FX.forEach(fx=>{const b=el("button","fx-circle",'<span>'+fx.icon+'</span><small>'+fx.name+'</small>');b.type="button";b.dataset.id=fx.id;
+   b.style.background='linear-gradient(145deg,hsl('+fx.hue+' 85% 62%),hsl('+((fx.hue+70)%360)+' 85% 42%))';
+   b.title=fx.name+" · Created by: "+fx.creator;
+   b.addEventListener("click",()=>{apply(fx,true);b.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
+   carousel.appendChild(b);});
+ let scrollT=null;
+ carousel.addEventListener("scroll",()=>{clearTimeout(scrollT);scrollT=setTimeout(()=>{
+   const mid=carousel.scrollLeft+carousel.clientWidth/2;let best=null,bd=1e9;
+   carousel.querySelectorAll(".fx-circle").forEach(c=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c;}});
+   const fx=FX.find(f=>f.id===best?.dataset.id); if(fx&&fx.id!==current.id)apply(fx,false);
+ },90);},{passive:true});
+ function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;
+   if(!on){panel.hidden=true;view.classList.remove("fx-panel-open");}}
+ function openPanel(which){cat=which||cat;setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();}
+ allBar.querySelector(".fx-all-main").addEventListener("click",()=>openPanel(cat));
+ allBar.querySelector(".fx-gallery").addEventListener("click",()=>$("#uploadBtn")?.click());
+ allBar.querySelector(".fx-close").addEventListener("click",()=>setBrowsing(false));
+ $("#effectsBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();setBrowsing(true);},true);
+ $("#effectCycleBtn")?.addEventListener("click",e=>{e.stopImmediatePropagation();setBrowsing(true);
+   const i=(FX.indexOf(current)+1)%FX.length;apply(FX[i],true);
+   carousel.children[i]?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},true);
+ $("#cameraCanvas")?.addEventListener("click",()=>{if(!view.classList.contains("fx-browsing")||!panel.hidden)return;
+   const i=(FX.indexOf(current)+1)%FX.length;apply(FX[i],false);
+   carousel.children[i]?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
+ const tabsEl=panel.querySelector(".fx-tabs"),gridEl=panel.querySelector(".fx-grid"),searchEl=panel.querySelector(".fx-search");
+ function renderTabs(){tabsEl.innerHTML="";
+   const mk=(id,txt,title)=>{const b=el("button","fx-tab"+(cat===id?" on":""),txt);b.type="button";b.title=title||id;
+     b.addEventListener("click",()=>{if(id==="none"){clearFx();return;}
+       if(id==="search"){searchEl.hidden=!searchEl.hidden;if(!searchEl.hidden)searchEl.focus();return;}
+       cat=id;renderTabs();renderGrid();});tabsEl.appendChild(b);};
+   mk("none","⊘","No effect");mk("search","🔍","Search effects");mk("Saved","🔖","Saved effects");
+   CATS.forEach(c=>mk(c,(c==="Christmas"?"🎄 ":"")+c));}
+ searchEl.addEventListener("input",()=>{query=searchEl.value.trim().toLowerCase();renderGrid();});
+ function renderGrid(){gridEl.innerHTML="";
+   let list=cat==="Saved"?FX.filter(f=>saved.has(f.id)):FX.filter(f=>f.cat===cat);
+   if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+f.cat).toLowerCase().includes(query));
+   if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found."));return;}
+   list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current.id?" on":""));
+     t.dataset.id=fx.id;t.style.background='linear-gradient(150deg,hsl('+fx.hue+' 85% 60%),hsl('+((fx.hue+80)%360)+' 85% 38%))';
+     t.innerHTML='<span class="fx-tile-icon">'+fx.icon+'</span><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
+     const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
+     bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
+     t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));gridEl.appendChild(t);});}
+ apply(FX[0],false); setBrowsing(true);
+
+ /* CREATE screen exact */
+ const tray=$("#createTray");
+ const TPL={ "For You":[["Island Glow","🌺",3,"Clean Glow"],["Dancehall Fire","🔥",4,"Dancehall Fire"],["Clean Face","✨",2,"Beauty Clean"],["Golden Story","🌅",5,"Golden Hour"]],
+  "Viral Song":[["Beat Drop","🎧",4,"Beat Drop"],["Konpa Love","❤️",3,"Konpa Love"],["Stage Star","🎤",6,"Stage Lights"]],
+  "Trendy":[["Neon Night","💜",3,"Neon Night"],["Meme Face","🤪",2,"Meme Face"],["Good Vibe","😎",4,"Good Vibe"]],
+  "AI":[["AI Self","🤖",3,"AI Self"],["AI Dream","🔮",5,"AI Dream"],["AI Neon","⚡",4,"AI Neon"]],
+  "Monthly Recap":[["My Month","📅",12,"Clean Glow"],["Best Moments","⭐",10,"Glow Up"],["Photo Recap","🖼",15,"Soft Skin"]]};
+ let tplCat="For You"; const tplUses=store.get("tplUses",{});
+ function buildCreate(){ if(!tray)return; tray.className="create-screen"; tray.innerHTML="";
+   const top=el("div","create-tools");
+   [["🖼","Photo editor"],["✂️","AutoCut"],["🎨","AI Image"],["💬","Captions"],["🤖","AI Self"]].forEach(([ic,nm])=>{
+     const b=el("button","create-tool",'<span>'+ic+'</span>'+nm);b.type="button";
+     b.addEventListener("click",()=>{
+       if(nm==="Photo editor"||nm==="AutoCut"){tray.hidden=true;$("#uploadBtn")?.click();
+         toast(nm==="AutoCut"?"✂️ Pick a video — it opens ready to trim and post.":"🖼 Pick a photo or video to edit.");}
+       else if(nm==="Captions"){tray.hidden=true;$("#captionsBtn")?.click();}
+       else if(nm==="AI Self"){tray.hidden=true;setBrowsing(true);apply(FX.find(f=>f.name==="AI Self"),true);}
+       else{const promptText=prompt("Describe your AI Image:","Island sunset, neon KwikTok vibe");if(!promptText)return;
+         const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
+         const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,"#fe2c55");g.addColorStop(.55,"#7209b7");g.addColorStop(1,"#25f4ee");
+         x.fillStyle=g;x.fillRect(0,0,1080,1920);x.fillStyle="#fff";x.textAlign="center";
+         x.font="900 92px system-ui";x.fillText("KwikTok",540,760);x.font="600 54px system-ui";
+         promptText.slice(0,60).split(" ").reduce((a,w)=>{if((a[a.length-1]+" "+w).length>18)a.push(w);else a[a.length-1]+=" "+w;return a;},[""])
+           .forEach((line,i)=>x.fillText(line.trim(),540,900+i*76));
+         const a=document.createElement("a");a.download="kwiktok-ai-image.png";a.href=c.toDataURL("image/png");a.click();
+         toast("🎨 AI Image made on your phone and downloaded.");}});
+     top.appendChild(b);});
+   tray.appendChild(top);
+   const row=el("div","create-main-row");
+   const nv=el("button","create-main-card","<span>＋</span><strong>New video</strong>");nv.type="button";
+   nv.addEventListener("click",()=>{tray.hidden=true;setBrowsing(true);});
+   const dr=el("button","create-main-card","<span>🗂</span><strong>Drafts</strong>");dr.type="button";
+   dr.addEventListener("click",()=>{tray.hidden=true;showView("profile");
+     setTimeout(()=>document.querySelector('[data-ptab="drafts"]')?.click(),60);});
+   row.append(nv,dr);tray.appendChild(row);
+   tray.appendChild(el("h3","create-templates-title","Templates"));
+   const tabs=el("div","create-template-tabs");
+   Object.keys(TPL).forEach(c=>{const b=el("button","create-template-tab"+(c===tplCat?" on":""),c);b.type="button";
+     b.addEventListener("click",()=>{tplCat=c;buildCreate();});tabs.appendChild(b);});
+   tray.appendChild(tabs);
+   const grid=el("div","create-template-grid");
+   TPL[tplCat].forEach(([nm,ic,clips,fxName],i)=>{const uses=tplUses[nm]||0;
+     const card=el("button","create-template-card",'<span class="tpl-icon">'+ic+'</span><strong>'+nm+'</strong><small>▶ '+uses.toLocaleString()+' uses · '+clips+' clips</small>');
+     card.type="button";card.style.background='linear-gradient(150deg,hsl('+((i*83+tplCat.length*31)%360)+' 85% 55%),#161616)';
+     card.addEventListener("click",()=>{tplUses[nm]=uses+1;store.set("tplUses",tplUses);tray.hidden=true;setBrowsing(true);
+       const fx=FX.find(f=>f.name===fxName);if(fx)apply(fx,false);
+       setCamCaption(nm+" ✨");toast("🎬 Template ready: "+nm+" — record your "+clips+" clips.");});
+     grid.appendChild(card);});
+   tray.appendChild(grid);
+   const close=el("button","create-screen-close","×");close.type="button";close.setAttribute("aria-label","Close Create");
+   close.addEventListener("click",()=>{tray.hidden=true;$("#camModeCamera")?.click();});tray.appendChild(close);
+ }
+ buildCreate();
+ $("#camModeCreate")?.addEventListener("click",()=>setTimeout(buildCreate,0));
+
+ /* LIVE modes + tools exact */
+ const liveTitle=$("#liveTitle"); if(liveTitle)liveTitle.placeholder="Add a title #Home";
+ const modeRow=document.querySelector(".live-mode-row");
+ if(modeRow){modeRow.querySelector('[data-live-mode="voice"]')?.remove();
+   const studio=el("button","","🖥 LIVE Studio");studio.type="button";studio.dataset.liveMode="studio";
+   modeRow.appendChild(studio);
+   studio.addEventListener("click",()=>{document.querySelectorAll("[data-live-mode]").forEach(x=>{
+      x.classList.toggle("on",x===studio);x.setAttribute("aria-pressed",String(x===studio));});
+     toast("🖥 LIVE Studio connects with the streaming backend — Device camera and Mobile gaming work now, no fake stream.");});}
+ const grid=document.querySelector(".live-setup-grid");
+ if(grid){
+   const keep={};["liveEffectsBtn","liveFanClubBtn","liveShareSetupBtn","liveSettingsBtn","livePromoteBtn","liveFlipBtn"].forEach(id=>{const n=document.getElementById(id);if(n)keep[id]=n;});
+   const panelEl=$("#liveSetupPanel");
+   const openLivePanel=(title,build)=>{panelEl.innerHTML="";const head=el("div","drawer-head");
+     head.innerHTML="<strong>"+title+"</strong>";const x=el("button","","×");x.type="button";
+     x.addEventListener("click",()=>panelEl.hidden=true);head.appendChild(x);panelEl.appendChild(head);build(panelEl);
+     $("#liveTray").hidden=true;panelEl.hidden=false;};
+   const note=(p,t)=>p.appendChild(el("p","muted small",t));
+   const act=(p,label,fn)=>{const b=el("button","primary",label);b.type="button";b.addEventListener("click",fn);p.appendChild(b);return b;};
+   const copyInvite=async()=>{const url=location.href.split("#")[0]+"#live";
+     try{await navigator.clipboard.writeText("Join my KwikTok LIVE 🔴 "+url);toast("🔗 LIVE invite copied.");}catch{toast(url);}};
+   const tool=(icon,name,fn)=>{const b=el("button","live-setup-tool",'<span class="live-tool-emoji">'+icon+'</span><span>'+name+'</span>');
+     b.type="button";b.addEventListener("click",fn);return b;};
+   const relabel=(node,icon,name)=>{if(!node)return null;node.innerHTML='<span class="live-tool-emoji">'+icon+'</span><span>'+name+'</span>';return node;};
+   grid.innerHTML="";
+   grid.append(
+     tool("🎮","Play Together",()=>openLivePanel("Play Together",p=>{note(p,"Invite friends to join your LIVE. Guest video connects with the streaming backend — send the invite now.");act(p,"Copy invite link",copyInvite);})),
+     tool("📊","Poll",()=>openLivePanel("Poll",p=>{note(p,"Ask viewers a question during your LIVE.");
+       const q=el("input","panel-input");q.placeholder="Poll question";q.value=store.get("livePollQ","");
+       const a=el("input","panel-input");a.placeholder="Option 1";a.value=store.get("livePollA","");
+       const b2=el("input","panel-input");b2.placeholder="Option 2";b2.value=store.get("livePollB","");
+       p.append(q,a,b2);act(p,"Save Poll",()=>{store.set("livePollQ",q.value.trim());store.set("livePollA",a.value.trim());
+         store.set("livePollB",b2.value.trim());panelEl.hidden=true;toast("📊 Poll saved for your LIVE.");});})),
+     relabel(keep.liveFanClubBtn,"❤️","Fan Club"),
+     tool("↔️","Landscape",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();
+       else await $("#liveSetupView").requestFullscreen();
+       if(screen.orientation?.lock)await screen.orientation.lock("landscape").catch(()=>{});
+       toast("↔️ Landscape LIVE preview.");}catch{toast("Landscape is not supported in this phone browser — turn your phone sideways.");}}),
+     tool("📺","Camera Cast",async()=>{if(!navigator.mediaDevices?.getDisplayMedia){toast("Camera Cast screen share is not supported on this phone browser.");return;}
+       try{const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+         stopCamera(true);camStream=stream;activeVideo=$("#liveSetupPreview");activeCanvas=$("#liveSetupCanvas");
+         activeVideo.srcObject=stream;await activeVideo.play().catch(()=>{});
+         sizeCanvas(activeVideo,activeCanvas);cancelAnimationFrame(rafId);rafId=requestAnimationFrame(frameLoop);
+         toast("📺 Camera Cast — your screen is the LIVE preview.");}catch{toast("Camera Cast cancelled.");}}),
+     relabel(keep.liveFlipBtn,"🔄","Share camera"),
+     relabel(keep.liveShareSetupBtn,"↗️","Share"),
+     relabel(keep.liveSettingsBtn,"⚙️","Settings"),
+     relabel(keep.livePromoteBtn,"🔥","Promote"),
+     relabel(keep.liveEffectsBtn,"✨","Effects"));
+ }
+ console.info("KwikTok v70 — effects carousel auto-apply face/clean/beauty, Saved bookmark, creator/KwikTok labels, All effects panel, CREATE templates, LIVE Studio/tools.");
+})();

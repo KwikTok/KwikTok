@@ -1272,3 +1272,100 @@ h2 .pk-ico,h3 .pk-ico{margin-right:.18em}
 .diamond-chip .pk-ico{width:14px;height:14px;vertical-align:-.18em}
 #liveRoseBtn .pk-ico,#giftBtn .pk-ico,#guestsBtn .pk-ico,#liveEmojiBtn .pk-ico,#liveShareBtn .pk-ico{width:26px;height:26px}
 .heart-pop .pk-ico,.tap-heart .pk-ico{width:1em;height:1em}
+
+/* ===== v101 premium interface concept (Davincci approved) =====
+   Midnight black, electric violet primary, neon cyan secondary,
+   hot pink / electric blue / sunset orange accents, gold wallet.
+   One identity: feed, discover, profile, inbox, wallet, settings,
+   LIVE, camera, shop, studio. Features/accounts untouched. */
+:root{
+  --bg:#05050c;--midnight:#080816;--surface:#10101f;--surface2:#17172c;--surface3:#1f1f38;
+  --text:#f8f7ff;--muted:#aaa8c8;--border:rgba(167,139,250,.22);
+  --violet:#7c3aed;--violet2:#a855f7;--cyan:#00e5ff;--pink:#ff2e7e;--blue:#2f7bff;--orange:#ff8a00;--gold:#ffd60a;
+  --accent:var(--violet2);--accent2:var(--pink);
+  --grad-main:linear-gradient(135deg,var(--violet) 0%,var(--pink) 55%,var(--orange) 115%);
+  --grad-cool:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--violet));
+  --grad-gold:linear-gradient(135deg,#fff3b0,#ffd60a 45%,#ff8a00);
+  --card-grad:linear-gradient(160deg,rgba(124,58,237,.16),rgba(16,16,31,.92) 42%,rgba(0,229,255,.07));
+  --glow:0 0 22px rgba(124,58,237,.45),0 0 44px rgba(255,46,126,.20);
+  --radius:18px;
+}
+html{background:var(--bg)}
+body{background:
+  radial-gradient(900px 520px at 85% -10%,rgba(124,58,237,.28),transparent 60%),
+  radial-gradient(760px 480px at -10% 18%,rgba(0,229,255,.14),transparent 60%),
+  radial-gradient(700px 520px at 110% 78%,rgba(255,46,126,.13),transparent 62%),
+  linear-gradient(180deg,#070714,var(--bg) 42%,#04040a);
+  background-attachment:fixed;color:var(--text)}
+h1,h2,h3{letter-spacing:-.02em}
+.view h2{background:linear-gradient(92deg,#fff 30%,#c4b5fd 62%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+a{color:var(--cyan)}
+/* chrome */
+#topbar,#bottomNav{background:linear-gradient(180deg,rgba(14,12,34,.92),rgba(6,6,16,.94));backdrop-filter:blur(20px) saturate(1.5);border-color:var(--border);box-shadow:0 10px 34px rgba(0,0,0,.45)}
+#bottomNav{box-shadow:0 -12px 36px rgba(0,0,0,.5),0 -1px 0 rgba(124,58,237,.35)}
+.brand-word{background:linear-gradient(92deg,var(--cyan),#fff 38%,var(--pink) 78%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;letter-spacing:.01em}
+.brand-slogan{color:var(--muted)}
+.tab.active{color:#fff;text-shadow:0 0 16px rgba(168,85,247,.95)}
+.tab.active::after{background:var(--grad-main);box-shadow:var(--glow)}
+#bottomNav button{color:#9d9ac0;transition:color .22s,transform .22s}
+#bottomNav button.active{color:#fff;text-shadow:0 0 14px rgba(0,229,255,.9)}
+#bottomNav button.active .nav-ico svg{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(0,229,255,.85))}
+.create-plus{background:var(--grad-main);box-shadow:var(--glow);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:13px}
+/* buttons + inputs */
+button.primary,.follow-btn,.follow-back,.go-live-btn,.save-gradient{background:var(--grad-main);color:#fff;border:0;border-radius:14px;box-shadow:0 10px 30px rgba(124,58,237,.42),inset 0 1px 0 rgba(255,255,255,.35);font-weight:800}
+button.primary.big{background:var(--grad-main)}
+.chip,.cam-btn,.tray button,.inbox-chips button,.account-pills button{background:linear-gradient(160deg,rgba(124,58,237,.20),rgba(16,16,31,.9));border:1px solid var(--border);color:var(--text);border-radius:999px;backdrop-filter:blur(10px)}
+.chip.on,.chip.active,.tray button.on,.inbox-chips button.active{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,229,255,.45),0 0 18px rgba(0,229,255,.25);color:#fff}
+input,select,textarea{background:linear-gradient(180deg,rgba(31,31,56,.9),rgba(13,13,26,.95))!important;border:1px solid var(--border)!important;color:var(--text)!important;border-radius:14px}
+input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;box-shadow:0 0 0 3px rgba(124,58,237,.30),0 0 18px rgba(0,229,255,.18)!important}
+::placeholder{color:#7f7da3}
+/* cards, sheets, lists everywhere */
+.drawer,.modal-card,.post-panel,.live-setup-panel,.studio-folder-panel,.dm-panel{background:linear-gradient(180deg,#1a1733,#0c0c1c 58%,#090916);border:1px solid var(--border);box-shadow:0 -20px 64px rgba(0,0,0,.65),0 0 34px rgba(124,58,237,.16);border-radius:26px 26px 0 0}
+.modal-card{border-radius:26px}
+.wallet-card,.founder-card,.live-battles-card,.live-title-card,.inbox-cards>*,.product-grid>*,
+.studio-folder-row,.studio-tool-row,.set-row,.convo-row,.notif-row,.people-row,.sound-row,.gift-item{
+  background:var(--card-grad);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.35)}
+.list li{border-color:rgba(167,139,250,.16)}
+.settings-list,.profile-sections{gap:10px}
+.set-row{margin:8px 0;padding:14px}
+.set-row .chev,.chev{color:var(--cyan)}
+/* profile: glowing gradient ring identity */
+.avatar{background:var(--grad-cool);box-shadow:0 0 0 2px rgba(255,255,255,.14),var(--glow)}
+.profile-avatar-wrap,.edit-avatar-wrap{border-radius:50%;padding:3px;background:conic-gradient(from 210deg,var(--cyan),var(--violet),var(--pink),var(--orange),var(--cyan));box-shadow:var(--glow)}
+.profile-avatar-wrap .avatar,.edit-avatar-wrap .avatar{box-shadow:none}
+.profile-plus{background:var(--grad-main);box-shadow:var(--glow)}
+.profile-stats strong,.stats strong{color:#fff}
+.ptab.active{color:#fff;border-color:transparent;position:relative}
+.ptab.active::after{content:"";position:absolute;left:22%;right:22%;bottom:-1px;height:3px;border-radius:99px;background:var(--grad-main);box-shadow:var(--glow)}
+.grid{gap:6px}.grid .tile{border-radius:14px;border:1px solid rgba(167,139,250,.18)}
+/* inbox */
+.unread-dot,.badge{background:var(--grad-main);box-shadow:0 0 14px rgba(255,46,126,.55)}
+.notif-row.unread{background:linear-gradient(120deg,rgba(124,58,237,.26),rgba(0,229,255,.10));border-color:rgba(0,229,255,.35)}
+.dm-send-btn,.call-accept{background:var(--grad-cool)!important;color:#fff;border:0;box-shadow:0 8px 24px rgba(0,229,255,.30)}
+/* wallet: gold financial premium */
+#walletView .wallet-card{background:linear-gradient(155deg,rgba(255,214,10,.20),rgba(23,18,6,.94) 46%,rgba(124,58,237,.20));border-color:rgba(255,214,10,.42);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 26px rgba(255,180,0,.16)}
+#walletView .wallet-card strong{background:var(--grad-gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+.coin-packs button,.pay-method{background:linear-gradient(160deg,rgba(255,214,10,.14),rgba(16,16,31,.94));border:1px solid rgba(255,214,10,.35);border-radius:16px;color:var(--text)}
+.gift-banner{background:var(--grad-main);box-shadow:var(--glow)}
+/* LIVE + camera */
+.live-badge{background:var(--grad-main);box-shadow:var(--glow)}
+.live-host,.viewer-count,.live-rewards-pill,.live-board-chip{background:rgba(10,8,28,.68);border:1px solid var(--border);backdrop-filter:blur(12px)}
+#liveComments li{background:rgba(12,10,32,.58);border:1px solid rgba(167,139,250,.20);backdrop-filter:blur(8px)}
+#liveComments .who{color:var(--cyan)}
+.guest-box{background:linear-gradient(160deg,#2b1b52,#0d0d20);border-color:rgba(168,85,247,.55);box-shadow:0 0 20px rgba(124,58,237,.28)}
+.cam-tool.on,.live-setup-tool.on{color:var(--cyan);text-shadow:0 0 14px rgba(0,229,255,.9)}
+#recordBtn{border-color:rgba(255,255,255,.92);box-shadow:0 0 26px rgba(255,46,126,.5)}
+#recordBtn span{background:var(--grad-main)}
+.effect-circle{border:2px solid rgba(168,85,247,.55);box-shadow:0 0 16px rgba(124,58,237,.35)}
+/* feed rail + discover */
+.action .icon{background:rgba(14,12,34,.66);border:1px solid var(--border);backdrop-filter:blur(12px);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.action.liked .icon,.like-btn.liked .pk-heart{color:var(--pink);filter:drop-shadow(0 0 10px rgba(255,46,126,.95))}
+.search-row input{border-radius:999px}
+#toast{background:linear-gradient(135deg,#1d1740,#2b1140);border:1px solid rgba(168,85,247,.5);box-shadow:var(--glow)}
+/* premium icon family tint alignment */
+.pk-music,.pk-diamond,.pk-globe,.pk-download,.pk-upload,.pk-link{color:var(--cyan)}
+.pk-people,.pk-user,.pk-headphones{color:#c4b5fd}
+.pk-heart,.pk-live,.pk-gift{color:var(--pink)}
+.pk-fire{color:var(--orange)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

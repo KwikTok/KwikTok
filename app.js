@@ -8152,7 +8152,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    creator:(ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length],hue:(ci*47+i*61)%360})));
  const FACES=["1494790108377-be9c29b29330", "1507003211169-0a1dd7228f2d", "1534528741775-53994a69daeb", "1506794778202-cad84cf45f1d", "1517841905240-472988babdf9", "1539571696357-5a69c17a67c6", "1524504388940-b1c1722653e1", "1488426862026-3ee34a7d66df", "1463453091185-61582044d556", "1544005313-94ddf0286df2", "1529626455594-4ff0802cfb7e", "1500648767791-00dcc994a43e"];
  const faceImg=(fx,sz)=>"https://images.unsplash.com/photo-"+FACES[(fx.hue+fx.name.length)%FACES.length]+"?w="+sz+"&q=60&auto=format&fit=crop";
- let saved=new Set(store.get("fxSaved",[])), current=FX[0], cat="Trending", query="";
+ let saved=new Set(store.get("fxSaved",[])), current=FX[0], cat="Trending", query="", labelT=null;
  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
  const label=el("div","fx-label"); label.innerHTML='<div class="fx-label-icon"></div><strong></strong><button type="button"></button>'; view.appendChild(label);
  const savedChip=el("button","fx-saved-chip","🔖 Saved"); savedChip.type="button"; view.appendChild(savedChip);
@@ -8173,7 +8173,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    label.querySelector(".fx-label-icon").textContent=fx.icon;
    label.querySelector("strong").textContent=fx.name;
    label.querySelector("button").textContent="Created by: "+fx.creator+" ›";
-   label.hidden=false; syncSaved();
+   label.hidden=false; clearTimeout(labelT); labelT=setTimeout(()=>{label.hidden=true;},2000); syncSaved();
    carousel.querySelectorAll(".fx-circle").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    panel.querySelectorAll(".fx-tile").forEach(c=>c.classList.toggle("on",c.dataset.id===fx.id));
    if(announce)toast(fx.icon+" "+fx.name+" · Created by: "+fx.creator);
@@ -8196,7 +8196,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  },90);},{passive:true});
  /* v73: tap screen/icon hides ALL side icons + panels, tap again shows; X closes; auto-hide */
  let uiHidden=false, autoT=null;
- function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;label.hidden=!on;
+ function setBrowsing(on){view.classList.toggle("fx-browsing",on);carousel.hidden=!on;allBar.hidden=!on;hint.hidden=!on;savedChip.hidden=!on;if(!on)label.hidden=true;
    if(!on){panel.hidden=true;view.classList.remove("fx-panel-open");}}
  function closeTrays(){["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].forEach(id=>{const n=$(id);if(n)n.hidden=true;});
    const more=$("#camMoreTools"); if(more)more.hidden=true; $("#camExpandBtn")?.setAttribute("aria-expanded","false");}
@@ -8205,8 +8205,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    carousel.querySelector(".fx-circle.on")?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});armAutoHide();}
  function armAutoHide(){clearTimeout(autoT);autoT=setTimeout(()=>{ // auto-hide after 6s idle, never while recording or a panel/tray is open
    if(view.hidden||uiHidden)return;
-   if(!$("#recordControls")?.hidden||!panel.hidden)return;
-   if(["#captionTray","#filterTray","#beautyTray","#soundTray","#createTray"].some(id=>!$(id)?.hidden))return;
+   if(!$("#recordControls")?.hidden)return;
    hideAllUI();},6000);}
  function openPanel(which){cat=which||cat;showUI(false);setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();}
  allBar.querySelector(".fx-all-main").addEventListener("click",()=>openPanel(cat));
@@ -8354,3 +8353,5 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
 })();
 
 console.info("KwikTok v73 — camera tap screen/icon hides all side icons and panels, tap again shows; effects panel and bar X close for real; auto-hide after 6s idle (never while recording or panel open).");
+
+console.info("KwikTok v74 — Camera tools panel (Filters/Effects/Backgrounds/Voice/Saved) tap-screen + auto-hide closes it too; effect label (Clean Glow) shows then hides after 2s, not permanent.");

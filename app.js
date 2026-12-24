@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v103")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v103", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v104")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v104", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=103", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=104", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -5663,7 +5663,7 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   const go = (v) => () => requireSignIn(() => showView(v));
   const icon = (p) => `<svg class="set-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const I = {
-    wallet: icon('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 14.5h.01"/>'),
+    wallet: '<svg class="set-ico wallet-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="wlBal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a332a"/><stop offset=".45" stop-color="#141210"/><stop offset="1" stop-color="#050505"/></linearGradient><linearGradient id="wgBal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6d1c"/></linearGradient><linearGradient id="wbBal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3002b"/><stop offset="1" stop-color="#4a0013"/></linearGradient></defs><rect x="12" y="5.5" width="25" height="11" rx="2" fill="url(#wgBal)" stroke="#6e5512" stroke-width="1" transform="rotate(-4 24 11)"/><rect x="15" y="8.6" width="10" height="2.2" rx="1" fill="#4a0013" opacity=".75" transform="rotate(-4 24 11)"/><rect x="4.5" y="14" width="39" height="27" rx="4" fill="url(#wlBal)" stroke="url(#wgBal)" stroke-width="1.8"/><rect x="8" y="17.5" width="32" height="20" rx="2.5" fill="none" stroke="#d4af37" stroke-width="1.1" stroke-dasharray="3 2.4" opacity=".85"/><path d="M11 23.5 H24 M11 28.5 H24 M11 33.5 H21" stroke="#f5d76e" stroke-width="1.7" stroke-linecap="round" opacity=".9"/><path d="M29 21.5 H43.5 V33.5 H29 a3 3 0 0 1 -3 -3 V24.5 a3 3 0 0 1 3 -3 Z" fill="url(#wbBal)" stroke="url(#wgBal)" stroke-width="1.4"/><circle cx="35.5" cy="27.5" r="2.7" fill="url(#wgBal)" stroke="#6e5512" stroke-width=".8"/><circle cx="34.7" cy="26.7" r=".8" fill="#ffffff" opacity=".85"/><ellipse cx="17" cy="17.5" rx="11" ry="2.6" fill="#ffffff" opacity=".14" transform="rotate(-8 17 17.5)"/></svg>',
     clock: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     offline: icon('<path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 6.83"/><path d="M12 12v7M8.5 15.5 12 19l3.5-3.5"/>'),
     qr: icon('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M18 18h2v2h-2z"/>'),
@@ -9585,7 +9585,7 @@ console.info("KwikTok v103 — Compact share card: logo, name, QR, link, premium
     "📞":"phone","🔍":"search","🔥":"fire","✨":"sparkles","⭐":"star","🌟":"star",
     "✅":"checkCircle","✔️":"check","✔":"check","✓":"check","❌":"x","✕":"x","➕":"plus",
     "⬇️":"download","⬇":"download","⬆️":"upload","⬆":"upload","🔗":"link",
-    "💳":"card","🏦":"bank","🛍️":"shop","🛍":"shop","🏪":"shop","🛒":"cart","📦":"box","🏷️":"tag","🏷":"tag",
+    "👛":"wallet","💳":"card","🏦":"bank","🛍️":"shop","🛍":"shop","🏪":"shop","🛒":"cart","📦":"box","🏷️":"tag","🏷":"tag",
     "📊":"chart","📈":"chart","🚀":"rocket","🏆":"trophy","📣":"megaphone","🌍":"globe","🌐":"globe",
     "🕐":"clock","⏰":"clock","🗑️":"trash","🗑":"trash","✏️":"edit","✏":"edit","✂️":"scissors","✂":"scissors",
     "🔄":"refresh","↻":"refresh","▶️":"play","▶":"play","⏸️":"pause","⏸":"pause","🔴":"live","🟢":"live",
@@ -9652,3 +9652,4 @@ console.info("KwikTok v103 — Compact share card: logo, name, QR, link, premium
 console.info("KwikTok v103 — premium interface: midnight, electric violet, neon cyan, hot pink/blue/orange, gold wallet, one identity everywhere.");
 
 console.info("KwikTok v103 — wallet gold hero redesign, floating premium bottom dock, profile identity card, inbox gradient tabs, premium gift tray, LIVE upgrade.");
+console.info("KwikTok v104 — premium masculine black-leather/gold/burgundy bifold wallet icon on profile Wallet button, wallet heading, Settings, Studio and Balance; no purse.");

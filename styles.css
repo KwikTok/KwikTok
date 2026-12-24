@@ -1487,3 +1487,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 #walletHistory li{background:linear-gradient(160deg,#151210,#0a0a0a);border:1px solid rgba(212,175,55,.26);border-radius:10px;color:#e8ddc4}
 #walletBtn{background:linear-gradient(160deg,#241c08,#0a0a0a 60%,#2a000c);border:1px solid var(--w-gold,#d4af37);color:#ffe9a8;font-weight:900;text-transform:uppercase;letter-spacing:.05em;border-radius:12px;box-shadow:inset 0 1px 0 rgba(245,215,110,.3),0 12px 28px rgba(0,0,0,.55)}
 #walletView .pk-ico{color:var(--w-gold2)}
+
+
+/* ===== v104 premium masculine wallet icon (bifold, not a purse) ===== */
+.wallet-ico{width:24px;height:24px;flex:0 0 auto;display:inline-block;vertical-align:-.32em;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65)) drop-shadow(0 0 5px rgba(212,175,55,.35))}
+.wallet-ico-lg{width:40px;height:40px;vertical-align:-.22em}
+#walletBtn{display:inline-flex;align-items:center;gap:8px}
+#walletView .wallet-heading{display:flex;align-items:center;gap:10px}
+.wallet-label{display:inline-flex;align-items:center;gap:10px}
+.wallet-settings-head{display:flex;align-items:center;gap:8px}
+.wallet-settings-head .wallet-ico{width:22px;height:22px}
+.settings-shot-row .wallet-ico{width:29px;height:29px}

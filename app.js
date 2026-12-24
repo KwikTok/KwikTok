@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v107")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v107", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v108")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v108", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=107", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=108", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2603,10 +2603,10 @@ async function loadNotifications() {
   try {
     let { data, error } = await kwiktokSupabase.from("notifications")
       .select("id,kind,body,created_at,is_read,actor_id,entity_type,entity_id").eq("user_id", authUser.id)
-      .order("created_at", { ascending: false }).limit(50);
+      .order("created_at", { ascending: false }).limit(200);
     if (error) ({ data, error } = await kwiktokSupabase.from("notifications")
       .select("id,kind,body,created_at,is_read").eq("user_id", authUser.id)
-      .order("created_at", { ascending: false }).limit(50));
+      .order("created_at", { ascending: false }).limit(200));
     if (error) throw error;
     remoteNotifs = (data || []).map((n) => ({ id: n.id, icon: "🔔", kind: n.kind || "system",
       text: n.body || n.kind || "Notification", when: n.created_at, read: !!n.is_read, remote: true,
@@ -4984,9 +4984,15 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
     message:"sent you a message" };
   function kindOf(n){
     const k = String(n.kind || "").toLowerCase(), t = String(n.text || "").toLowerCase();
-    if (k === "announcement" || t.startsWith("announcement:")) return "announcement";
-    if (k === "live" || /\bis live\b|went live|live now/.test(t)) return "live";
-    if (k === "message" || k === "dm") return "message";
+    /* v108: an explicit kind always wins — a message/comment whose body
+       mentions "live", "share" etc. must not be reclassified. */
+    const KNOWN = { like:"like", liked:"like", comment:"comment", reply:"reply",
+      follow:"follow", follower:"follow", friend:"friend", mention:"mention",
+      repost:"repost", share:"share", call:"call", live:"live",
+      message:"message", dm:"message", announcement:"announcement", system:"system" };
+    if (KNOWN[k]) return KNOWN[k];
+    if (t.startsWith("announcement:")) return "announcement";
+    if (/\bis live\b|went live|live now/.test(t)) return "live";
     if (/reply|replied/.test(k + " " + t)) return "reply";
     if (/mention/.test(k + " " + t)) return "mention";
     if (/repost/.test(k + " " + t)) return "repost";
@@ -5085,26 +5091,108 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   async function renderCards(seq){
     const list = $("#inboxList"); if (!list) return;
     let items = allNotifs().filter(inMain).filter(inChip);
-    if (main === "activity" && chip === "all" && kwiktokSupabase && authUser) {
-      try {
+    /* v108: Activity is aggregated from the SOURCE tables, not only the
+       notifications table — so All truly shows everything even when no
+       notification row was created: conversations both ways (including
+       people YOU just messaged, latest per person with profile picture),
+       followers, likes, comments/replies, mentions, reposts, shares and
+       people LIVE now. Specific chips then narrow to only that type.
+       Deduped against notification cards by kind+actor+entity. */
+    if (main === "activity" && kwiktokSupabase && authUser) {
+      const extra = [];
+      const push = (kind, actorId, entityId, when, preview) => {
+        if (!actorId || actorId === authUser.id) return;
+        extra.push({ id: "src-" + kind + "-" + actorId + "-" + (entityId || when),
+          kind, actorId, entityId: entityId || null, text: "", preview: preview || "",
+          when: when || "", read: true });
+      };
+      const jobs = [];
+      jobs.push((async () => { /* conversations: sent AND received */
         const { data } = await kwiktokSupabase.from("messages")
-          .select("id,sender_id,body,voice_url,created_at")
-          .eq("receiver_id", authUser.id)
-          .order("created_at", { ascending: false }).limit(50);
-        const have = new Set(items.filter((n) => kindOf(n) === "message")
-          .map((n) => String(n.entityId || "")));
-        const haveActorTime = items.filter((n) => kindOf(n) === "message")
-          .map((n) => n.actorId + "|" + Math.floor(Date.parse(n.when || 0) / 120000));
+          .select("id,sender_id,receiver_id,body,voice_url,created_at")
+          .or(`sender_id.eq.${authUser.id},receiver_id.eq.${authUser.id}`)
+          .order("created_at", { ascending: false }).limit(200);
+        const seenPeer = new Set();
         for (const m of (data || [])) {
-          if (have.has(String(m.id))) continue;
-          if (haveActorTime.includes(m.sender_id + "|" + Math.floor(Date.parse(m.created_at || 0) / 120000))) continue;
-          items.push({ id: "dm-" + m.id, kind: "message", actorId: m.sender_id,
-            text: m.voice_url ? "Voice message" : (m.body || "Image"),
-            preview: m.voice_url ? "Voice message" : (m.body || "Image"),
-            when: m.created_at, read: true });
+          const peer = m.sender_id === authUser.id ? m.receiver_id : m.sender_id;
+          if (seenPeer.has(peer)) continue; seenPeer.add(peer);
+          const body = m.voice_url ? "Voice message" : (m.body || "Image");
+          push("message", peer, m.id, m.created_at,
+            (m.sender_id === authUser.id ? "You: " : "") + body);
         }
-        items.sort((a, b) => String(b.when || "").localeCompare(String(a.when || "")));
-      } catch {}
+      })());
+      jobs.push((async () => { /* followers */
+        const { data } = await kwiktokSupabase.from("follows")
+          .select("follower_id,created_at").eq("following_id", authUser.id)
+          .order("created_at", { ascending: false }).limit(100);
+        (data || []).forEach((r) => push("follow", r.follower_id, r.follower_id, r.created_at));
+      })());
+      jobs.push((async () => { /* people LIVE now */
+        const since = new Date(Date.now() - 120000).toISOString();
+        const { data } = await kwiktokSupabase.from("live_sessions")
+          .select("host_id,title,started_at,last_seen").is("ended_at", null)
+          .gte("last_seen", since).order("started_at", { ascending: false }).limit(50);
+        (data || []).forEach((r) => push("live", r.host_id, r.host_id, r.started_at, r.title || ""));
+      })());
+      jobs.push((async () => { /* likes/comments/reposts/shares on my videos */
+        const { data: vids } = await kwiktokSupabase.from("videos")
+          .select("id").eq("author_id", authUser.id).limit(200);
+        const ids = (vids || []).map((v) => v.id);
+        if (!ids.length) return;
+        const sub = [];
+        sub.push((async () => {
+          const { data } = await kwiktokSupabase.from("likes")
+            .select("user_id,video_id,created_at").in("video_id", ids)
+            .order("created_at", { ascending: false }).limit(100);
+          (data || []).forEach((r) => push("like", r.user_id, r.video_id, r.created_at));
+        })());
+        sub.push((async () => {
+          let { data, error } = await kwiktokSupabase.from("comments")
+            .select("id,user_id,video_id,body,parent_id,created_at").in("video_id", ids)
+            .order("created_at", { ascending: false }).limit(100);
+          if (error) ({ data } = await kwiktokSupabase.from("comments")
+            .select("id,user_id,video_id,body,created_at").in("video_id", ids)
+            .order("created_at", { ascending: false }).limit(100));
+          (data || []).forEach((r) => push(r.parent_id ? "reply" : "comment",
+            r.user_id, r.id, r.created_at, String(r.body || "").slice(0, 80)));
+        })());
+        sub.push((async () => {
+          const { data } = await kwiktokSupabase.from("reposts")
+            .select("user_id,video_id,created_at").in("video_id", ids)
+            .order("created_at", { ascending: false }).limit(100);
+          (data || []).forEach((r) => push("repost", r.user_id, r.video_id, r.created_at));
+        })());
+        sub.push((async () => {
+          const { data } = await kwiktokSupabase.from("video_shares")
+            .select("user_id,video_id,created_at").in("video_id", ids)
+            .order("created_at", { ascending: false }).limit(100);
+          (data || []).forEach((r) => push("share", r.user_id, r.video_id, r.created_at));
+        })());
+        await Promise.allSettled(sub);
+      })());
+      jobs.push((async () => { /* mentions of @me in comments */
+        const uname = String(user?.username || "").trim();
+        if (!uname) return;
+        const { data } = await kwiktokSupabase.from("comments")
+          .select("id,user_id,body,created_at").ilike("body", "%@" + uname + "%")
+          .order("created_at", { ascending: false }).limit(50);
+        (data || []).forEach((r) => push("mention", r.user_id, r.id, r.created_at,
+          String(r.body || "").slice(0, 80)));
+      })());
+      await Promise.allSettled(jobs);
+      /* Source cards replace same-kind notification cards for messages
+         (one card per person) and dedupe the rest by kind+actor+entity. */
+      const msgPeers = new Set(extra.filter((n) => n.kind === "message").map((n) => n.actorId));
+      if (msgPeers.size) items = items.filter((n) =>
+        !(kindOf(n) === "message" && msgPeers.has(n.actorId)));
+      const have = new Set(items.map((n) =>
+        kindOf(n) + "|" + (n.actorId || "") + "|" + (n.entityId || "")));
+      for (const n of extra) {
+        const key = n.kind + "|" + n.actorId + "|" + (n.entityId || "");
+        if (have.has(key)) continue; have.add(key);
+        if (inMain(n) && inChip(n)) items.push(n);
+      }
+      items.sort((a, b) => String(b.when || "").localeCompare(String(a.when || "")));
     }
     if (seq !== renderSeq) return;
     list.innerHTML = "";
@@ -5179,7 +5267,8 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       } else if (actor) {
         strong.textContent = actor.name;
         action.textContent = " " + (ACTION[k] || n.text || "") +
-          (k === "message" && n.preview ? ": " + String(n.preview).slice(0, 80) : "");
+          (n.preview && ["message","comment","reply","mention","live"].includes(k)
+            ? (k === "live" ? " · " : ": ") + String(n.preview).slice(0, 80) : "");
       } else {
         strong.textContent = String(n.text || "Notification").replace(/\s*[❤️💬👥✉️📣🔔]\s*$/, "");
       }
@@ -9684,4 +9773,4 @@ console.info("KwikTok v105 — minimal wallet icon: gold credit card in black wa
 
 console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video camera, mic, gallery/photo, video, document, sticker, emoji, attach and send all one platinum filled family; no basic cartoon emoji icons.");
 
-console.info("KwikTok v107 — Inbox Activity All shows everything: messages with sender profile pictures, likes, comments, replies, followers, friends, mentions, reposts, shares, calls, LIVE, system and announcements.");
+console.info("KwikTok v108 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");

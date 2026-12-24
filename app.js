@@ -6444,3 +6444,5 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   setInterval(pollLiveAgent, 20000); setTimeout(pollLiveAgent, 4000);
   console.info("KwikTok v59 — folders audited clickable, Support/Help working, live agent notifies Founder/Staff, join live chat.");
 })();
+
+console.info("KwikTok v60 — Profile tabs icon-only TikTok-style, no word labels, all sections by icon tap.");

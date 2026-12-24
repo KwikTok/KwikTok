@@ -653,3 +653,10 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 .bubble .dm-sticker{font-size:56px;line-height:1.1;display:block}
 .bubble .dm-doc{display:flex;gap:10px;align-items:center;color:inherit;font-weight:700;text-decoration:none;word-break:break-all}
 .bubble video.chat-image{max-height:320px}
+
+/* v60 profile tabs icon-only, TikTok-style, no word labels taking space */
+.profile-tabs.icon-tabs{display:flex;gap:0;margin:14px 0 10px;border-bottom:1px solid var(--border);overflow:hidden}
+.profile-tabs.icon-tabs .ptab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;padding:10px 0 9px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.profile-tabs.icon-tabs .ptab svg{display:block}
+.profile-tabs.icon-tabs .ptab.active{color:var(--text);border-bottom-color:var(--text)}
+.profile-tabs.icon-tabs .ptab:active{opacity:.65}

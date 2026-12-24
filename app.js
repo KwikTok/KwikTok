@@ -721,11 +721,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v38")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v38", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v79")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v79", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=43", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=79", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -8250,6 +8250,9 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    const ex=FX.find(f=>f.name===s[0]); if(ex){ex.cats.push(cat);return;}
    FX.push({id:cat+"-"+i,cat,cats:[cat],name:s[0],icon:s[1],css:s[2],sticker:s[3],smooth:s[4],beauty:s[5],
    creator:["Beauty ♡","Blue Gloss","Pretty","Dramatic","Cutest","Soft Aura","Beauty Boost","Soft Drop","Soft Lyrics","Star Gloss"].includes(s[0])?"KwikTok":((ci+i)%3===0?"KwikTok":CREATORS[(ci+i)%CREATORS.length]),hue:(ci*47+i*61)%360});}));
+ const BEAUTY10=["Beauty ♡","Blue Gloss","Pretty","Dramatic","Cutest","Soft Aura","Beauty Boost","Soft Drop","Soft Lyrics","Star Gloss"];
+ const FX_ALIAS={"Beauty ♡":"beauty heart glam makeup clean glow glasses","Blue Gloss":"blue gloss glossy lips makeup glam","Pretty":"pretty pink cute makeup glam","Dramatic":"dramatic dark bold makeup glam","Cutest":"cutest cute pink blush makeup","Soft Aura":"soft aura glow halo clean","Beauty Boost":"beauty boost glow clean skin makeup","Soft Drop":"soft drop dewy glow glossy","Soft Lyrics":"soft lyrics music notes song","Star Gloss":"star gloss gold glossy sparkle"};
+ const fxNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
  const FACES=["1494790108377-be9c29b29330", "1507003211169-0a1dd7228f2d", "1534528741775-53994a69daeb", "1506794778202-cad84cf45f1d", "1517841905240-472988babdf9", "1539571696357-5a69c17a67c6", "1524504388940-b1c1722653e1", "1488426862026-3ee34a7d66df", "1463453091185-61582044d556", "1544005313-94ddf0286df2", "1529626455594-4ff0802cfb7e", "1500648767791-00dcc994a43e"];
  const faceImg=(fx,sz)=>"https://images.unsplash.com/photo-"+FACES[(fx.hue+fx.name.length)%FACES.length]+"?w="+sz+"&q=60&auto=format&fit=crop";
  let saved=new Set(store.get("fxSaved",[])), current=null, cat="Trending", query="", labelT=null;
@@ -8270,7 +8273,7 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  allBar.innerHTML='<button type="button" class="fx-gallery" aria-label="Upload from gallery">🖼</button><button type="button" class="fx-all-main"><span class="fx-bookmark">🔖</span> All effects <span class="fx-expand">⛶</span></button><button type="button" class="fx-close" aria-label="Close effects">×</button>';
  view.appendChild(allBar);
  const panel=el("div","fx-panel"); panel.hidden=true;
- panel.innerHTML='<div class="fx-panel-top"><span class="fx-saved-tag">🔖 Saved</span><button type="button" class="fx-panel-close" aria-label="Close effects panel">×</button></div><div class="fx-tabs"></div><input class="fx-search" type="search" placeholder="Search effects" hidden><div class="fx-grid"></div>';
+ panel.innerHTML='<div class="fx-panel-top"><span class="fx-panel-title">✨ New Beauty Collection</span><button type="button" class="fx-panel-close" aria-label="Close effects panel">×</button></div><input class="fx-search" type="search" placeholder="🔍 Search: beauty, blue gloss, pretty, star…" aria-label="Search effects"><div class="fx-tabs"></div><div class="fx-grid"></div>';
  view.appendChild(panel);
  function syncSaved(){store.set("fxSaved",[...saved]);savedChip.hidden=!current||!view.classList.contains("fx-browsing");
    savedChip.classList.toggle("on",!!current&&saved.has(current.id));
@@ -8299,8 +8302,9 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  offBtn.title="No effect — clean face";offBtn.style.background="rgba(20,20,24,.85)";
  offBtn.addEventListener("click",()=>{clearFx();offBtn.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
  carousel.appendChild(offBtn);
- FX.forEach(fx=>{const b=el("button","fx-circle",'<span>'+fx.icon+'</span><small>'+fx.name+'</small>');b.type="button";b.dataset.id=fx.id;
-   b.style.backgroundImage='url('+faceImg(fx,200)+')';b.style.backgroundSize='cover';b.style.backgroundPosition='center';
+ FX.forEach(fx=>{const isB=BEAUTY10.includes(fx.name);const b=el("button","fx-circle"+(isB?" fx-beauty":""),'<span>'+fx.icon+'</span><small>'+fx.name+'</small>'+(isB?'<em class="fx-new">NEW</em>':''));b.type="button";b.dataset.id=fx.id;
+   if(isB){b.style.background='linear-gradient(145deg,hsl('+fx.hue+' 85% 55%),hsl('+((fx.hue+70)%360)+' 85% 38%))';}
+   else{b.style.backgroundImage='url('+faceImg(fx,200)+')';b.style.backgroundSize='cover';b.style.backgroundPosition='center';}
    b.title=fx.name+" · Created by: "+fx.creator;
    b.addEventListener("click",()=>{apply(fx,true);b.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});});
    carousel.appendChild(b);});
@@ -8323,8 +8327,8 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
    if(view.hidden||uiHidden)return;
    if(!$("#recordControls")?.hidden)return;
    hideAllUI();},6000);}
- function openPanel(which){cat=which||cat;showUI(false);setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();}
- allBar.querySelector(".fx-all-main").addEventListener("click",()=>openPanel(cat));
+ function openPanel(which){cat=which||"Trending";query="";const se=panel.querySelector(".fx-search");if(se)se.value="";showUI(false);setBrowsing(true);panel.hidden=false;view.classList.add("fx-panel-open");renderTabs();renderGrid();panel.querySelector(".fx-grid").scrollTop=0;}
+ allBar.querySelector(".fx-all-main").addEventListener("click",()=>openPanel("Trending"));
  allBar.querySelector(".fx-gallery").addEventListener("click",()=>$("#uploadBtn")?.click());
  allBar.querySelector(".fx-close").addEventListener("click",()=>{showUI(false);setBrowsing(false);toast("Effects closed — tap ✨ or the screen to bring them back.");});
  panel.querySelector(".fx-panel-close").addEventListener("click",()=>{showUI(false);setBrowsing(false);toast("Effects closed — tap ✨ or the screen to bring them back.");});
@@ -8343,21 +8347,33 @@ console.info("KwikTok v69 — report dialog: flag Report video/comment, child-da
  function renderTabs(){tabsEl.innerHTML="";
    const mk=(id,txt,title)=>{const b=el("button","fx-tab"+(cat===id?" on":""),txt);b.type="button";b.title=title||id;
      b.addEventListener("click",()=>{if(id==="none"){clearFx();return;}
-       if(id==="search"){searchEl.hidden=!searchEl.hidden;if(!searchEl.hidden)searchEl.focus();return;}
+       if(id==="search"){searchEl.focus();searchEl.scrollIntoView({block:"nearest"});return;}
        cat=id;renderTabs();renderGrid();});tabsEl.appendChild(b);};
    mk("none","⊘","No effect");mk("search","🔍","Search effects");mk("Saved","🔖","Saved effects");
    CATS.forEach(c=>mk(c,(c==="Christmas"?"🎄 ":"")+c));}
  searchEl.addEventListener("input",()=>{query=searchEl.value.trim().toLowerCase();renderGrid();});
  function renderGrid(){gridEl.innerHTML="";
    let list=cat==="Saved"?FX.filter(f=>saved.has(f.id)):FX.filter(f=>(f.cats||[f.cat]).includes(cat));
-   if(query)list=FX.filter(f=>(f.name+" "+f.creator+" "+(f.cats||[f.cat]).join(" ")).toLowerCase().includes(query));
-   if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found."));return;}
-   list.forEach(fx=>{const t=el("div","fx-tile"+(fx.id===current?.id?" on":""));
-     t.dataset.id=fx.id;t.style.backgroundImage='linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';
-     t.innerHTML='<span class="fx-tile-icon">'+fx.icon+'</span><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
+   if(query){const words=fxNorm(query).split(" ").filter(Boolean);
+     list=FX.filter(f=>{const hay=fxNorm(f.name+" "+f.creator+" "+(f.cats||[f.cat]).join(" ")+" "+(FX_ALIAS[f.name]||""));
+       return words.every(w=>hay.includes(w));});
+     list.sort((x,y)=>((BEAUTY10.indexOf(x.name)+1)||99)-((BEAUTY10.indexOf(y.name)+1)||99));}
+   if(!list.length){gridEl.appendChild(el("p","fx-empty",cat==="Saved"?"No saved effects yet — tap 🔖 Save on an effect.":"No effects found — try: beauty, gloss, pretty, star."));return;}
+   const tile=fx=>{const isB=BEAUTY10.includes(fx.name);
+     const t=el("div","fx-tile"+(isB?" fx-tile-beauty":"")+(fx.id===current?.id?" on":""));
+     t.dataset.id=fx.id;
+     if(isB)t.style.background='linear-gradient(160deg,hsl('+fx.hue+' 85% 52%),hsl('+((fx.hue+70)%360)+' 80% 32%))';
+     else{t.style.backgroundImage='linear-gradient(180deg,transparent 30%,rgba(0,0,0,.78)),url('+faceImg(fx,400)+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';}
+     t.innerHTML=(isB?'<em class="fx-new">NEW</em>':'')+'<span class="fx-tile-icon">'+fx.icon+'</span><strong>'+fx.name+'</strong><small>'+(fx.creator==="KwikTok"?"KwikTok":"by "+fx.creator)+'</small>';
      const bm=el("button","fx-tile-bookmark",saved.has(fx.id)?"🔖":"🤍");bm.type="button";bm.title="Save effect";
      bm.addEventListener("click",e=>{e.stopPropagation();saved.has(fx.id)?saved.delete(fx.id):saved.add(fx.id);syncSaved();renderGrid();});
-     t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));gridEl.appendChild(t);});}
+     t.appendChild(bm);t.addEventListener("click",()=>apply(fx,true));return t;};
+   if(!query&&(cat==="Trending"||cat==="Appearance")){
+     gridEl.appendChild(el("div","fx-section","✨ New Beauty Collection — tap one, it applies on your face"));
+     BEAUTY10.forEach(n=>{const fx=FX.find(f=>f.name===n);if(fx)gridEl.appendChild(tile(fx));});
+     const rest=list.filter(f=>!BEAUTY10.includes(f.name));
+     if(rest.length){gridEl.appendChild(el("div","fx-section","More effects"));rest.forEach(fx=>gridEl.appendChild(tile(fx)));}}
+   else list.forEach(fx=>gridEl.appendChild(tile(fx)));}
  currentFilter="none";effectSticker="";window.setKwikAR(null);label.hidden=true;savedChip.hidden=true;setBrowsing(true);armAutoHide();
 
  /* CREATE screen exact */
@@ -8534,3 +8550,5 @@ console.info("KwikTok v75 — Off/no-effect circle first in carousel + panel ⊘
 console.info("KwikTok v77 — Beauty ♡ glam effect first in carousel + Trending + Appearance: defined brows, glossy lips, blush, glow on real FaceMesh landmarks, optional black glasses toggle chip; original KwikTok effect, no copied assets.");
 
 console.info("KwikTok v78 — beauty effects Blue Gloss, Pretty, Dramatic, Cutest, Soft Aura, Beauty Boost, Soft Drop, Soft Lyrics, Star Gloss after Beauty ♡ in carousel + Trending + Appearance: original KwikTok looks, instant apply while browsing, clean no-makeup glow on real FaceMesh landmarks, no copied assets.");
+
+console.info("KwikTok v79 — All effects opens on labeled New Beauty Collection first row (Beauty ♡, Blue Gloss, Pretty, Dramatic, Cutest, Soft Aura, Beauty Boost, Soft Drop, Soft Lyrics, Star Gloss) with NEW badges + clear names, always-visible search with aliases, gradient tiles instead of confusing faces, forced SW update.");

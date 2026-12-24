@@ -279,9 +279,23 @@ function setAvatar(el, u) {
   if (u?.avatarUrl && /^https:\/\//.test(u.avatarUrl)) { el.style.backgroundImage = `url("${u.avatarUrl.replace(/"/g, "%22")}")`; el.textContent = ""; }
   else { el.style.backgroundImage = ""; el.textContent = u ? (u.name || "K").trim()[0].toUpperCase() : "K"; }
 }
+/* v96: version follows the running build, never a stale hard-coded ?v= */
+function kwiktokVersion() {
+  try {
+    const fromUrl = new URLSearchParams(location.search).get("v");
+    if (fromUrl && /^\d+$/.test(fromUrl)) return fromUrl;
+    const script = document.querySelector('script[src*="app.js"]');
+    const m = script && script.getAttribute("src").match(/[?&]v=(\d+)/);
+    if (m) return m[1];
+  } catch {}
+  return "96";
+}
+function kwiktokBaseUrl() {
+  return "https://kwiktok.github.io/KwikTok/?v=" + kwiktokVersion();
+}
 function profileUrl() {
   const handle = (user?.username || "kwiktok").toLowerCase();
-  return "https://kwiktok.github.io/KwikTok/?v=43#@" + handle;
+  return kwiktokBaseUrl() + "#@" + handle;
 }
 function refreshUser() {
   $("#signInBtn").hidden = !!user;
@@ -721,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v91")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v91", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v96")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v96", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=95", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=96", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -3756,7 +3770,7 @@ pushNotification = function(icon, text, kind = "system") {
   if (allNotifs().some((n) => n.text === text && Date.now() - Date.parse(n.when || 0) < 60000)) return;
   pushNotificationBase(icon, text, kind);
   if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=43" }); } catch {}
+    try { new Notification("KwikTok", { body: text, icon: "icons/icon.svg?v=" + kwiktokVersion() }); } catch {}
   }
 };
 
@@ -3799,7 +3813,7 @@ $("#passwordResetBtn")?.addEventListener("click", async () => {
   const email = authUser?.email || user?.email;
   if (!email || !kwiktokSupabase) { toast("Sign in first, then reset your password."); return; }
   const { error } = await kwiktokSupabase.auth.resetPasswordForEmail(email,
-    { redirectTo: "https://kwiktok.github.io/KwikTok/?v=43" });
+    { redirectTo: kwiktokBaseUrl() });
   toast(error ? "Reset failed: " + error.message : "Password reset email sent to " + email + " ✓");
 });
 $("#changeEmailBtn")?.addEventListener("click", async () => {
@@ -4716,24 +4730,24 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   function openShareProfile() {
     let sheet = $("#shareProfileSheet");
     if (!sheet) { sheet = document.createElement("div"); sheet.id = "shareProfileSheet";
-      sheet.className = "drawer"; sheet.setAttribute("role", "dialog"); document.body.appendChild(sheet); }
+      sheet.className = "drawer share-profile-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Share profile"); document.body.appendChild(sheet); }
     const url = profileUrl(), handle = "@" + (user?.username || "kwiktok");
-    sheet.hidden = false;
+    sheet.hidden = false; sheet.scrollTop = 0;
     sheet.innerHTML = `<div class="drawer-head"><strong>Share profile</strong>
       <span class="share-slogan">Snap it, Kwik it, Chat it.</span>
       <button type="button" aria-label="Close">×</button></div>
       <div class="qr-card">
-        <img src="icons/logo-wordmark.svg?v=43" alt="KwikTok" style="width:170px;border-radius:14px">
+        <img class="share-logo" src="icons/logo-wordmark.svg?v=${kwiktokVersion()}" alt="KwikTok">
         <div class="avatar big" id="qrAvatar" style="margin:12px auto"></div>
         <h3 style="margin:4px"></h3><p class="muted" style="margin:2px"></p>
         <img class="qr" alt="QR code for ${handle}">
         <p class="muted small"></p>
       </div>
       <div class="share-grid" style="margin-top:14px">
-        <button type="button" data-sp="inside">✉️<span>Send in KwikTok</span></button>
-        <button type="button" data-sp="copy">🔗<span>Copy link</span></button>
-        <button type="button" data-sp="outside">↗<span>Share outside</span></button>
-        <button type="button" data-sp="whatsapp">💬<span>WhatsApp</span></button>
+        <button type="button" data-sp="inside" aria-label="Send in KwikTok" title="Send in KwikTok">✉️</button>
+        <button type="button" data-sp="copy" aria-label="Copy link" title="Copy link">🔗</button>
+        <button type="button" data-sp="outside" aria-label="Share outside" title="Share outside">↗</button>
+        <button type="button" data-sp="whatsapp" aria-label="WhatsApp" title="WhatsApp">💬</button>
       </div><p role="status"></p>`;
     setAvatar(sheet.querySelector("#qrAvatar"), user || { name: "KwikTok" });
     sheet.querySelector("h3").textContent = user?.name || "KwikTok";
@@ -5118,7 +5132,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       const avWrap = document.createElement("span"); avWrap.className = "inbox-avatar-wrap";
       const av = document.createElement("span"); av.className = "avatar inbox-avatar";
       if (k === "announcement" || k === "system") {
-        const img = document.createElement("img"); img.src = "icons/icon.svg?v=43"; img.alt = "";
+        const img = document.createElement("img"); img.src = "icons/icon.svg?v=" + kwiktokVersion(); img.alt = "";
         av.appendChild(img);
       } else setAvatar(av, actor || { name: n.text || "KwikTok" });
       const badge = document.createElement("span"); badge.className = "inbox-kind-badge " + k;
@@ -7600,7 +7614,7 @@ console.info("KwikTok v72 — LIVE Settings About me bio editor, orderly section
   if (sheet && !sheet.querySelector('[data-share="repost"]')) {
     const rb = document.createElement("button");
     rb.type = "button"; rb.dataset.share = "repost";
-    rb.innerHTML = "🔁<span>Repost</span>";
+    rb.textContent = "🔁"; rb.setAttribute("aria-label", "Repost"); rb.title = "Repost";
     (sheet.querySelector(".share-grid") || sheet).appendChild(rb);
     rb.addEventListener("click", () => { sheet.hidden = true;
       if (shareVideo) requireSignIn(() => toggleRepost(shareVideo, null)); });
@@ -9455,3 +9469,5 @@ console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift sp
    if(target){target.diamonds=(target.diamonds||0)+coins;renderGuests();}}};
  console.info("KwikTok v94 — LIVE screenshot layout: host/Follow/likes, viewers, Popular LIVE, Gallery, centered title, pinned guest left, guest grid with diamond totals/timers/name/follow/mute, joined chat, Type/emoji/guests/rose/gift/share count.");
 })();
+
+console.info("KwikTok v96 — Share profile sheet fits/scrolls: whole QR, name, link and buttons visible on phone and desktop; profile link version follows the running build.");

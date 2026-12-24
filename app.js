@@ -368,8 +368,8 @@ function refreshUser() {
   link.hidden = !user?.link; link.href = user?.link || "#"; link.textContent = user?.link || "";
   $("#profilePrivateNote").hidden = !user?.isPrivate;
   const phone = user?.phone || "";
-  $("#profilePhone").hidden = !phone;
-  $("#profilePhone").textContent = phone ? "📱 " + phone : "";
+  /* v116 privacy: phone/email never render on the profile card — own
+     Account information in Settings only. */
   $("#settingsPhoneRow").hidden = !phone;
   $("#settingsPhone").textContent = phone;
   syncPrivateToggles(); updateStats();
@@ -436,10 +436,11 @@ async function saveProfile(auth, details = {}) {
   const username = wanted || ((name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "kwiktok") + "-" + auth.id.slice(0, 6));
   const base = { id: auth.id, username, display_name: name };
   const phone = details.phone || meta.phone || "";
+  /* v116 privacy: never write phone/first/last name to public-read profiles;
+     they go to own-row profile_private below. Email remains only until
+     username login moves to a server Edge Function. */
   const attempts = [
-    { ...base, email: auth.email || details.email || null, ...(phone ? { phone } : {}),
-      first_name: details.firstName || meta.first_name || null, last_name: details.lastName || meta.last_name || null },
-    { ...base, email: auth.email || details.email || null, ...(phone ? { phone } : {}) },
+    { ...base, email: auth.email || details.email || null },
     base
   ];
   let error = null;
@@ -470,12 +471,13 @@ async function applySession(session, details = {}) {
   var extraProfile = {};
   try {
     let { data, error } = await kwiktokSupabase.from("profiles")
-      .select("display_name,phone,username,email,avatar_url,bio,status,link,is_private").eq("id", authUser.id).maybeSingle();
+      .select("display_name,username,avatar_url,bio,status,link,is_private").eq("id", authUser.id).maybeSingle();
     if (error) ({ data, error } = await kwiktokSupabase.from("profiles")
-      .select("display_name,phone,username,email,avatar_url").eq("id", authUser.id).maybeSingle());
+      .select("display_name,username,avatar_url").eq("id", authUser.id).maybeSingle());
     if (error) ({ data } = await kwiktokSupabase.from("profiles").select("display_name,username").eq("id", authUser.id).maybeSingle());
     if (data?.display_name) name = data.display_name;
-    if (!phone && data?.phone) phone = data.phone;
+    if (!phone) { try { const { data: priv } = await kwiktokSupabase.from("profile_private")
+      .select("phone").eq("id", authUser.id).maybeSingle(); if (priv?.phone) phone = priv.phone; } catch {} }
     if (!username && data?.username) username = data.username;
     extraProfile = data || {};
     if (!data?.display_name || details.username || details.phone) {
@@ -765,7 +767,7 @@ async function loadRemoteVideos() {
       id: v.id, authorId: v.author_id,
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
-      email: byId[v.author_id]?.email || "", avatarUrl: byId[v.author_id]?.avatar_url || "",
+      avatarUrl: byId[v.author_id]?.avatar_url || "",
       caption: v.title || "KwikTok video", src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||""
     }));
     if (remoteVideos.length) renderFeed();
@@ -9961,3 +9963,7 @@ console.info("KwikTok v112 — video Share sheet cleaned: WhatsApp and Messenger
   if (btn) btn.addEventListener("click", () => { if (shareVideo) window.deleteOwnVideo(shareVideo); });
   console.info("KwikTok v115 — delete own video: premium trash icon on profile/private tiles and in video options (own videos only), confirm dialog, backend delete enforced by RLS own-videos-delete + storage file removal.");
 })();
+
+/* v116 profile privacy/layout: phone/email hidden on profile, handle+pill
+   never break mid-word, name full width, Edit burgundy (styles.css). */
+console.info("KwikTok v116 — profile privacy: phone/email never shown on profile card; phone kept in own Settings + profile_private; handle/Personal pill no mid-word wrap; Edit burgundy.");

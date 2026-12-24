@@ -1631,3 +1631,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .del-confirm-actions button{flex:1;min-height:50px;border:0;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer}
 .del-cancel{background:rgba(255,255,255,.1);color:#fff}
 .del-go{background:linear-gradient(160deg,#ff3b5c,#c4002e);color:#fff}
+
+/* ===== v116 profile screenshot fix =====
+   Phone was showing on the profile card; @handle and Personal pill broke
+   mid-word ("@stev/e.o", "Perso/nal") because avatar + name + top actions
+   squeezed the identity column; Edit rendered bright red/pink.
+   Layout: avatar left, message/settings right, identity full width below. */
+#profilePhone{display:none!important}
+#profileView .profile-head{display:grid;grid-template-columns:auto 1fr auto;
+  grid-template-areas:"avatar . actions" "id id id";align-items:start;
+  column-gap:12px;row-gap:12px;padding:18px 16px}
+#profileView .profile-avatar-wrap{grid-area:avatar}
+#profileView .profile-top-actions{grid-area:actions;margin-left:0;justify-self:end}
+#profileView .profile-id{grid-area:id;min-width:0;width:100%}
+#profileView .profile-head h2{font-size:clamp(22px,6vw,27px);line-height:1.15;
+  margin:0;overflow-wrap:break-word;word-break:normal}
+#profileView .profile-handle-row{display:flex;flex-wrap:wrap;gap:6px 8px;
+  align-items:center;margin:4px 0 2px;min-width:0}
+#profileHandle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%;min-width:0}
+#profileView .biz-pill{white-space:nowrap;flex:none;word-break:normal;
+  overflow-wrap:normal;padding:3px 11px}
+#profileView #editProfileBtn.primary{background:linear-gradient(135deg,#800020,#5c0017)!important;
+  color:#fff!important;box-shadow:0 8px 24px rgba(128,0,32,.45)!important}
+#profileView #editProfileBtn.primary:active{background:linear-gradient(135deg,#6d001b,#4a0012)!important}

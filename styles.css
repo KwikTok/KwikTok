@@ -1205,3 +1205,7 @@ li.cmt.reply .cmt-ring{width:30px;height:30px}
 #shareProfileSheet .share-grid button{font-size:30px;min-height:56px;justify-content:center}
 #shareSheet .share-grid button{font-size:30px;min-height:56px;justify-content:center}
 #shareSheet{max-height:min(94dvh,760px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+
+/* v97 Edit button: burgundy, not blue */
+#editProfileBtn{background:linear-gradient(135deg,#800020,#5c0017);color:#fff;box-shadow:0 8px 24px rgba(128,0,32,.45)}
+#editProfileBtn:active{background:linear-gradient(135deg,#6d001b,#4a0012)}

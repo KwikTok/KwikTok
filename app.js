@@ -288,7 +288,7 @@ function kwiktokVersion() {
     const m = script && script.getAttribute("src").match(/[?&]v=(\d+)/);
     if (m) return m[1];
   } catch {}
-  return "96";
+  return "97";
 }
 function kwiktokBaseUrl() {
   return "https://kwiktok.github.io/KwikTok/?v=" + kwiktokVersion();
@@ -735,11 +735,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v96")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v96", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v97")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v97", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=96", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=97", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -9471,3 +9471,5 @@ console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift sp
 })();
 
 console.info("KwikTok v96 — Share profile sheet fits/scrolls: whole QR, name, link and buttons visible on phone and desktop; profile link version follows the running build.");
+
+console.info("KwikTok v97 — Edit button burgundy, labelled Edit only.");

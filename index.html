@@ -6,17 +6,17 @@
 <title>KwikTok — Dah-Master Studios</title>
 <meta name="description" content="KwikTok — Snap it, Kwik it, Chat it. Multilingual short-video and live app by Dah-Master Studios.">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json?v=60">
-<link rel="icon" href="icons/icon.svg?v=60" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=60">
-<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=60">
-<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=60">
-<link rel="stylesheet" href="styles.css?v=60">
+<link rel="manifest" href="manifest.json?v=61">
+<link rel="icon" href="icons/icon.svg?v=61" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.svg?v=61">
+<link rel="icon" type="image/svg+xml" sizes="192x192" href="icons/icon-192.svg?v=61">
+<link rel="icon" type="image/svg+xml" sizes="512x512" href="icons/icon-512.svg?v=61">
+<link rel="stylesheet" href="styles.css?v=61">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=60" alt=""></div>
+<div id="splash" aria-hidden="true"><img src="icons/logo-wordmark.svg?v=61" alt=""></div>
 <header id="topbar">
-  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=60" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
+  <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=61" alt="" aria-hidden="true"><span class="brand-text"><span class="brand-word">KwikTok</span><span class="brand-slogan">Snap it, Kwik it, Chat it.</span></span></div>
   <nav class="tabs" role="tablist" aria-label="Feed">
     <button class="tab" id="tabLive" type="button">📺 LIVE</button>
     <button class="tab" id="tabCommunity" type="button">Community</button>
@@ -349,7 +349,7 @@
   </div>
   <button id="signInBtn" class="primary" data-i18n="signIn">Sign in</button>
   <div class="founder-card" id="founderCard" hidden>
-    <div class="founder-card-head"><img src="icons/icon.svg?v=60" alt="" width="34" height="34">
+    <div class="founder-card-head"><img src="icons/icon.svg?v=61" alt="" width="34" height="34">
       <div class="grow"><strong>👑 Founder</strong><p class="muted small">Official account</p></div>
       <span class="biz-pill">FOUNDER</span></div>
     <ul class="founder-rows">
@@ -364,17 +364,22 @@
     <h3>⭐ Featured</h3><div class="showcase-row" id="featuredRow"></div>
     <h3>📣 Announcements</h3><div class="showcase-row" id="announcementsRow"></div>
   </div>
+  <div class="highlights-row" id="highlightsRow"></div>
   <div class="profile-tabs icon-tabs" role="tablist" aria-label="Profile sections">
-    <button class="ptab active" data-ptab="videos" type="button" aria-label="Videos" title="Videos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
-    <button class="ptab" data-ptab="liked" type="button" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.9 5c1.7 0 3.2.9 4.1 2.3C12.9 5.9 14.4 5 16.1 5c2.5 0 4.4 2 4.4 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></button>
-    <button class="ptab" data-ptab="saved" type="button" aria-label="Saved" title="Saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button>
-    <button class="ptab" data-ptab="reposts" type="button" aria-label="Reposts" title="Reposts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg></button>
-    <button class="ptab" data-ptab="live" type="button" aria-label="LIVE" title="LIVE"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/></svg></button>
-    <button class="ptab" data-ptab="private" type="button" aria-label="Private" title="Private"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
-    <button class="ptab" data-ptab="drafts" type="button" aria-label="Drafts" title="Drafts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15h6M9 18h4"/></svg></button>
-    <button class="ptab" data-ptab="playlists" type="button" aria-label="Playlists" title="Playlists"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 10h11M4 14h7"/><path d="m15 13 6 3.5-6 3.5z"/></svg></button>
-    <button class="ptab" data-ptab="sounds" type="button" aria-label="Sounds" title="Sounds"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
-    <button class="ptab" data-ptab="filters" type="button" aria-label="Filters" title="Filters"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></button>
+    <button class="ptab active" data-ptab="videos" type="button" aria-label="Videos" title="Videos"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M10 4v16M15 4v16"/><path d="m18 10 3 2-3 2" fill="currentColor" stroke="none"/></svg></button>
+    <button class="ptab" data-ptab="filters" type="button" aria-label="Effects" title="Effects"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+    <button class="ptab" data-ptab="sounds" type="button" aria-label="Sounds" title="Sounds"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/><path d="M8.5 15c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8"/></svg></button>
+    <button class="ptab" data-ptab="private" type="button" aria-label="Private" title="Private"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+    <button class="ptab" data-ptab="reposts" type="button" aria-label="Reposts" title="Reposts"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg></button>
+    <button class="ptab" data-ptab="saved" type="button" aria-label="Saved" title="Saved"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button>
+    <button class="ptab" data-ptab="liked" type="button" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.9 5c1.7 0 3.2.9 4.1 2.3C12.9 5.9 14.4 5 16.1 5c2.5 0 4.4 2 4.4 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></button>
+  </div>
+  <div id="profileSortMenu" class="profile-sort-menu" hidden>
+    <button type="button" id="sortRecentBtn">Recent first</button>
+    <button type="button" id="sortOldestBtn">Oldest first</button>
+    <button type="button" data-ptab="drafts">💾 Drafts</button>
+    <button type="button" data-ptab="playlists">🎞️ Playlists</button>
+    <button type="button" data-ptab="live">🔴 LIVE</button>
   </div>
   <div id="playlistTools" hidden>
     <div class="row wrap-row"><input type="text" id="playlistName" placeholder="New playlist name" maxlength="60">
@@ -595,8 +600,8 @@
 
   <h3 class="settings-head">ℹ️ About</h3>
   <ul class="list settings-list">
-    <li><span>Version</span><span class="muted">KwikTok v60 · Dah-Master Studios</span></li>
-    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=60" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
+    <li><span>Version</span><span class="muted">KwikTok v61 · Dah-Master Studios</span></li>
+    <li class="about-logo-row"><img class="about-logo" src="icons/logo-wordmark.svg?v=61" alt="KwikTok — Snap it, Kwik it, Chat it."></li>
     <li><span>About</span><span class="muted">Snap it, Kwik it, Chat it. Multilingual short-video &amp; LIVE app by Dah-Master Studios.</span></li>
   </ul>
 
@@ -842,7 +847,7 @@
 
 <div id="signInPrompt" class="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <img class="auth-logo" src="icons/logo-wordmark.svg?v=60" alt="KwikTok">
+    <img class="auth-logo" src="icons/logo-wordmark.svg?v=61" alt="KwikTok">
     <h2 data-i18n="signIn">Sign in</h2>
     <p data-i18n="signInHint">Sign in to like, comment, follow and upload. Browsing stays free as a guest.</p>
     <input type="text" id="signInFirstName" placeholder="First name" maxlength="40" autocomplete="given-name" hidden>
@@ -890,7 +895,7 @@
   </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=60"></script>
-<script src="app.js?v=60"></script>
+<script src="supabase-config.js?v=61"></script>
+<script src="app.js?v=61"></script>
 </body>
 </html>

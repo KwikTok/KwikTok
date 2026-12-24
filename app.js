@@ -638,7 +638,7 @@ async function loadRemoteVideos() {
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
       email: byId[v.author_id]?.email || "", avatarUrl: byId[v.author_id]?.avatar_url || "",
-      caption: v.title || "KwikTok video", src: v.video_url, likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||""
+      caption: v.title || "KwikTok video", src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||""
     }));
     if (remoteVideos.length) renderFeed();
   } catch (e) { toast("Could not load online videos — showing seed videos."); }
@@ -807,8 +807,10 @@ async function renderProfileGrid() {
     note.textContent = "Saved with 🔖 on any video. Saved on this phone" + (authUser ? " and your account when the saved table is ready." : "."); }
   else if (profileTab === "private") { mine = myVideos().filter((v) => v.private);
     note.textContent = "Private videos are only for you — they are not published to the feed."; }
-  else { mine = myVideos().filter((v) => !v.private);
-    mine.sort((a, b) => (pinnedVideo === b.id) - (pinnedVideo === a.id)); }
+  else { mine = myVideos().filter((v) => !v.private); }
+  { const dir = window.__profileSortOldest ? 1 : -1;
+    const when = (v) => Date.parse(v.createdAt || v.created_at || "") || 0;
+    mine.sort((a, b) => ((pinnedVideo === b.id) - (pinnedVideo === a.id)) || dir * (when(a) - when(b))); }
   if (!mine.length) grid.innerHTML = '<p class="muted">Nothing here yet.</p>';
   mine.forEach((v) => grid.appendChild(tile(v, { pin: profileTab === "videos" })));
 }
@@ -1684,7 +1686,7 @@ $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
   const caption = $("#postCaption").value.trim() || "New KwikTok video 🔥";
   const btn = $("#postBtn"); btn.disabled = true;
   const finishLocal = (msg) => {
-    const v = { id: "local-" + Date.now(), author: (user.username || "kwiktok").toLowerCase(),
+    const v = { id: "local-" + Date.now(), createdAt: new Date().toISOString(), author: (user.username || "kwiktok").toLowerCase(),
       name: user.name, email: user.email || "", mine: true, caption,
       private: $("#postVisibility").value === "private", allowDownload: $("#postAllowDownload").checked,
       src: URL.createObjectURL(recordedBlob), likes: 0, soundName: selectedSound?.name||'', soundId: selectedSound?.id||'', filterName: (FILTERS.find(f=>f[1]===currentFilter)||[])[0]||'', filterCss: currentFilter };
@@ -4335,10 +4337,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
   };
 
   /* ---- Profile tabs: Videos / Music-Artist / Reposts / Saved / Private / Liked ---- */
-  const ptabLabels = { videos: "▦ Videos", sounds: "🎵 Music", reposts: "🔁 Reposts",
-    saved: "🔖 Saved", private: "🔒 Private", liked: "❤️ Liked" };
-  document.querySelectorAll("[data-ptab]").forEach((b) => {
-    if (ptabLabels[b.dataset.ptab]) b.textContent = ptabLabels[b.dataset.ptab]; });
+  /* v61: profile tabs stay icon-only; never overwrite with word labels */
 
   /* ---- Settings menu + submenus (all wired, honest) ---- */
   const settingsView = $("#settingsView");
@@ -6446,3 +6445,69 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
 })();
 
 console.info("KwikTok v60 — Profile tabs icon-only TikTok-style, no word labels, all sections by icon tap.");
+
+/* ===== v61 TikTok profile: screenshot icon row, recent-first grid,
+   regular profile clean, founder extras separate, other-user call/message ===== */
+(function v61(){
+  const founderNow = () => isFounder(user) || (authUser?.email || "").toLowerCase() === FOUNDER_EMAIL;
+  function tidyProfile(){
+    const f = founderNow();
+    const sec = document.querySelector(".profile-sections"); if (sec) sec.hidden = !f;
+    const lb = $("#liveBattlesCard"); if (lb) lb.hidden = !f;
+    const hl = $("#highlightsRow");
+    if (hl && !hl.dataset.done) {
+      hl.dataset.done = "1";
+      const mk = (label, inner, fn) => { const b = document.createElement("button");
+        b.type = "button"; b.className = "highlight-item";
+        b.innerHTML = `<span class="highlight-circle">${inner}</span><span>${label}</span>`;
+        b.addEventListener("click", fn); return b; };
+      hl.appendChild(mk("New", "+", () => requireSignIn(() => { showView("create"); startCamera(); })));
+      myVideos().filter((v) => !v.private).slice(0, 4).forEach((v) =>
+        hl.appendChild(mk("Highlight", `<video src="${v.src}" muted playsinline preload="metadata"></video>`,
+          () => { showView("feed"); renderFeed();
+            document.querySelector(`.card[data-id="${v.id}"]`)?.scrollIntoView(); })));
+    }
+  }
+  const refresh61 = refreshUser; refreshUser = function(){ refresh61(); tidyProfile(); };
+  const show61 = showView; showView = function(n){ show61(n); if (n === "profile") tidyProfile(); };
+  // videos caret menu: sort + Drafts/Playlists/LIVE stay reachable
+  const menu = $("#profileSortMenu"), vbtn = document.querySelector('.profile-tabs [data-ptab="videos"]');
+  let pressTimer = null;
+  vbtn?.addEventListener("click", () => { if (menu) menu.hidden = true; });
+  vbtn?.addEventListener("contextmenu", (e) => { e.preventDefault(); if (menu) menu.hidden = !menu.hidden; });
+  vbtn?.addEventListener("pointerdown", () => { pressTimer = setTimeout(() => { if (menu) menu.hidden = false; }, 550); });
+  ["pointerup","pointerleave"].forEach((ev) => vbtn?.addEventListener(ev, () => clearTimeout(pressTimer)));
+  $("#sortRecentBtn")?.addEventListener("click", () => { window.__profileSortOldest = false;
+    if (menu) menu.hidden = true; document.querySelector('.profile-tabs [data-ptab="videos"]')?.click(); });
+  $("#sortOldestBtn")?.addEventListener("click", () => { window.__profileSortOldest = true;
+    if (menu) menu.hidden = true; document.querySelector('.profile-tabs [data-ptab="videos"]')?.click(); });
+  menu?.querySelectorAll("[data-ptab]").forEach((b) =>
+    b.addEventListener("click", () => { menu.hidden = true; }));
+  // other-user profile: message + voice/video call icons, recent-first grid
+  const open61 = openCreatorProfile;
+  openCreatorProfile = function(v){
+    open61(v);
+    const view = $("#creatorProfileView"); if (!view) return;
+    const head = view.querySelector(".creator-profile-head");
+    const grid = view.querySelector(".grid");
+    const mine = allVideos().filter((x) => x.author === v.author && !x.private)
+      .sort((a,b) => (Date.parse(b.createdAt||"")||0) - (Date.parse(a.createdAt||"")||0));
+    if (grid && mine.length) { grid.innerHTML = ""; mine.forEach((x) => grid.appendChild(tile(x))); }
+    if (!head || head.querySelector(".creator-actions")) return;
+    const peer = { id: v.authorId || v.author, name: v.name || v.author, handle: "@" + v.author };
+    const row = document.createElement("div"); row.className = "creator-actions";
+    const mk = (label, icon, fn) => { const b = document.createElement("button");
+      b.type = "button"; b.className = "creator-action-btn"; b.setAttribute("aria-label", label); b.title = label;
+      b.innerHTML = icon; b.addEventListener("click", () => requireSignIn(fn)); return b; };
+    const svg = (p) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    row.append(
+      mk("Message", svg('<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/>'),
+        () => { view.hidden = true; openChat(peer); }),
+      mk("Voice call", svg('<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+        () => { chatPeer = peer; startOutgoingCall("voice"); }),
+      mk("Video call", svg('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10 6-3v10l-6-3"/>'),
+        () => { chatPeer = peer; startOutgoingCall("video"); }));
+    head.appendChild(row);
+  };
+  console.info("KwikTok v61 — TikTok profile icon row, recent-first grid, regular clean / founder extras separate, other-user message+voice/video call icons.");
+})();

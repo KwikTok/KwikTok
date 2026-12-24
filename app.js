@@ -6086,3 +6086,128 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
   }, true);
   console.info("KwikTok v55 — gift split 70/30, min withdraw $10, fee $0.99 on $10 scaling to $2 max, shown before confirm.");
 })();
+
+/* ===== v56: DM exact old layout — header/composer/attach/emoji/sticker,
+   real voice + document send to backend storage, honest call limit ===== */
+(function dmV56() {
+  const panels = ["#dmAttachPanel", "#dmEmojiPanel", "#dmStickerPanel"];
+  const togglePanel = (sel) => panels.forEach((p) => { const el = $(p); if (el) el.hidden = p === sel ? !el.hidden : true; });
+  const closePanels = () => panels.forEach((p) => { const el = $(p); if (el) el.hidden = true; });
+  $("#dmAttachBtn")?.addEventListener("click", () => togglePanel("#dmAttachPanel"));
+  $("#dmEmojiBtn")?.addEventListener("click", () => togglePanel("#dmEmojiPanel"));
+  $("#dmStickerBtn")?.addEventListener("click", () => togglePanel("#dmStickerPanel"));
+  $("#dmAttachSticker")?.addEventListener("click", () => togglePanel("#dmStickerPanel"));
+  $("#chatInput")?.addEventListener("focus", closePanels);
+
+  const EMOJIS = "😀 😂 🥰 😍 😎 🤩 😭 😡 👍 👎 👏 🙏 🔥 ❤️ 💯 🎉 🎶 👑 💪 👀 🤔 😴 🥳 😘 🤣 😅 🙌 ✨ 🌟 🍀 🌹".split(" ");
+  const emojiPanel = $("#dmEmojiPanel");
+  EMOJIS.forEach((e) => { const b = document.createElement("button"); b.type = "button"; b.textContent = e;
+    b.setAttribute("aria-label", "Emoji " + e);
+    b.addEventListener("click", () => { const i = $("#chatInput"); i.value += e; i.focus(); });
+    emojiPanel?.appendChild(b); });
+
+  const STICKERS = ["🔥","👑","❤️","😂","🥳","💯","🎶","🌹","🦁","⭐","🎁","💎"];
+  const stickerPanel = $("#dmStickerPanel");
+  STICKERS.forEach((st) => { const b = document.createElement("button"); b.type = "button"; b.textContent = st;
+    b.setAttribute("aria-label", "Send sticker " + st);
+    b.addEventListener("click", () => { closePanels(); requireSignIn(() => sendDmExtra({ sticker: st })); });
+    stickerPanel?.appendChild(b); });
+
+  async function uploadDmFile(file, kind) {
+    if (!kwiktokSupabase || !authUser) return null;
+    const safe = (file.name || kind).replace(/[^\w.]+/g, "_").slice(-80);
+    const path = authUser.id + "/dm-" + kind + "-" + Date.now() + "-" + safe;
+    const up = await kwiktokSupabase.storage.from("videos").upload(path, file, { contentType: file.type || "application/octet-stream" });
+    if (up.error) throw up.error;
+    return kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
+  }
+  async function sendDmExtra({ sticker = null, documentUrl = null, documentName = null, body = "" }) {
+    if (!chatPeer) return;
+    const cid = clientUuid();
+    const msg = { id: "local-" + cid, mine: true, body, voice: null, image: null, sticker,
+      documentUrl, documentName, when: new Date().toISOString(), delivered: false };
+    (chatMessagesCache[chatPeer.id] = chatMessagesCache[chatPeer.id] || []).push(msg);
+    saveLocalChat(chatPeer.id, msg); renderChatMessages(); playSound("message");
+    if (kwiktokSupabase && authUser && isUuid(chatPeer.id)) {
+      let { error } = await kwiktokSupabase.from("messages").insert(
+        { sender_id: authUser.id, receiver_id: chatPeer.id, body: body || null,
+          sticker, document_url: documentUrl, document_name: documentName, client_id: cid });
+      if (error) ({ error } = await kwiktokSupabase.from("messages").insert(
+        { sender_id: authUser.id, receiver_id: chatPeer.id,
+          body: body || (sticker ? sticker : "📄 " + (documentName || "Document") + ": " + documentUrl) }));
+      msg.delivered = !error; renderChatMessages();
+      if (error) toast("Saved on this phone only — online send failed: " + error.message);
+    }
+  }
+  async function handleDmFile(file, kind) {
+    if (!file || !chatPeer) return;
+    closePanels();
+    if (file.size > 25 * 1024 * 1024) { toast("File too big — 25 MB max."); return; }
+    requireSignIn(async () => {
+      toast(kind === "document" ? "Sending document…" : "Sending video…");
+      let url = URL.createObjectURL(file), online = false;
+      try { const up = await uploadDmFile(file, kind); if (up) { url = up; online = true; } }
+      catch (err) { toast("Saved on this phone only: " + (err.message || err)); }
+      if (kind === "video") sendDmExtra({ body: "🎥 Video: " + url });
+      else sendDmExtra({ documentUrl: url, documentName: file.name });
+      if (online) toast(kind === "document" ? "Document sent ✓" : "Video sent ✓");
+    });
+  }
+  $("#chatVideoInput")?.addEventListener("change", (e) => { handleDmFile(e.target.files[0], "video"); e.target.value = ""; });
+  $("#chatDocInput")?.addEventListener("change", (e) => { handleDmFile(e.target.files[0], "document"); e.target.value = ""; });
+  $("#chatImageInput")?.addEventListener("change", closePanels);
+
+  /* Header exact: @name + Direct message; calls honest about backend */
+  const openChatV56 = openChat;
+  openChat = async function(peer) {
+    await openChatV56(peer);
+    const handle = peer.handle || (peer.username ? "@" + peer.username : "");
+    $("#chatName").textContent = handle || peer.name;
+    $("#chatHandle").textContent = "Direct message";
+    closePanels();
+  };
+  ["#chatVoiceCall", "#chatVideoCall"].forEach((sel) =>
+    $(sel)?.addEventListener("click", () =>
+      toast("Call opens on this device — person-to-person calling connects with the call backend (LiveKit/WebRTC).")));
+
+  /* Load + render document/sticker/video messages */
+  const loadChatV56 = loadChatMessages;
+  loadChatMessages = async function(peer) {
+    const msgs = await loadChatV56(peer);
+    if (kwiktokSupabase && authUser && isUuid(peer.id)) {
+      try {
+        const { data, error } = await kwiktokSupabase.from("messages")
+          .select("id,image_url,document_url,document_name,sticker")
+          .or(`and(sender_id.eq.${authUser.id},receiver_id.eq.${peer.id}),and(sender_id.eq.${peer.id},receiver_id.eq.${authUser.id})`)
+          .order("created_at", { ascending: true }).limit(200);
+        if (!error) { const byId = {}; (data || []).forEach((r) => byId[r.id] = r);
+          msgs.forEach((m) => { const r = byId[m.id]; if (r) { m.image = m.image || r.image_url;
+            m.documentUrl = r.document_url; m.documentName = r.document_name; m.sticker = r.sticker; } }); }
+      } catch { /* v56 columns connect with the SQL step; body fallback still shows */ }
+    }
+    return msgs;
+  };
+  const renderChatV56 = renderChatMessages;
+  renderChatMessages = function() {
+    renderChatV56();
+    const msgs = chatMessagesCache[chatPeer?.id] || [];
+    [...$("#chatMessages").children].forEach((li, i) => {
+      const m = msgs[i]; if (!m) return;
+      if (m.sticker && !li.querySelector(".dm-sticker")) {
+        const s = document.createElement("span"); s.className = "dm-sticker"; s.textContent = m.sticker; li.prepend(s);
+      }
+      if (m.documentUrl && !li.querySelector(".dm-doc")) {
+        const a = document.createElement("a"); a.className = "dm-doc"; a.href = m.documentUrl;
+        a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + (m.documentName || "Document");
+        li.prepend(a);
+      }
+      const vid = /^🎥 Video: (\S+)$/.exec(m.body || "");
+      if (vid && !li.querySelector("video")) {
+        const v = document.createElement("video"); v.className = "chat-image"; v.controls = true;
+        v.src = vid[1]; v.preload = "metadata"; li.prepend(v);
+        const span = li.querySelector("span"); if (span) span.remove();
+      }
+    });
+  };
+  console.info("KwikTok v56 — DM exact old layout, attach Photo/Video/Document/Sticker, emoji/sticker panels, real voice/document storage.");
+})();

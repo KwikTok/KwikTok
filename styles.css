@@ -637,3 +637,19 @@ body.large-text .set-row,body.large-text .settings-top-row{font-size:18px}
 .gift-split-box{background:var(--surface,#161616);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;margin:10px 0}
 .gift-split-box p{margin:4px 0}
 .gift-split-note{grid-column:1/-1;text-align:center;font-size:13px;color:#ccc;padding:6px 4px}
+
+/* v56 DM exact old layout */
+.chat-head-btn{background:none;border:0;font-size:22px;padding:8px;cursor:pointer;color:var(--text)}
+#chatForm{align-items:center}
+.dm-composer-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);width:42px;height:42px;flex:0 0 42px;font-size:19px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0!important}
+.dm-send-btn{width:42px;height:42px;flex:0 0 42px;padding:0!important}
+.dm-panel{display:flex;gap:10px;padding:12px 4px;border-top:1px solid var(--border)}
+.dm-panel[hidden]{display:none!important}
+.dm-attach-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 4px;border-radius:16px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:26px;cursor:pointer}
+.dm-attach-item span{font-size:13px;font-weight:700}
+.dm-emoji-panel,.dm-sticker-panel{flex-wrap:wrap;max-height:190px;overflow-y:auto}
+.dm-emoji-panel button{background:none;border:0;font-size:27px;cursor:pointer;padding:6px}
+.dm-sticker-panel button{background:var(--surface2);border:1px solid var(--border);border-radius:16px;font-size:42px;cursor:pointer;padding:10px 14px}
+.bubble .dm-sticker{font-size:56px;line-height:1.1;display:block}
+.bubble .dm-doc{display:flex;gap:10px;align-items:center;color:inherit;font-weight:700;text-decoration:none;word-break:break-all}
+.bubble video.chat-image{max-height:320px}

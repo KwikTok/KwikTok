@@ -846,3 +846,8 @@ begin
 end $$;
 revoke execute on function public.payout_eligibility() from anon;
 grant execute on function public.payout_eligibility() to authenticated;
+
+-- ===== v56 DM document/sticker messages (additive) =====
+alter table public.messages add column if not exists document_url text;
+alter table public.messages add column if not exists document_name text;
+alter table public.messages add column if not exists sticker text;

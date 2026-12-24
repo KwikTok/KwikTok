@@ -276,7 +276,15 @@ $("#commentClose").addEventListener("click", () => { $("#commentDrawer").hidden 
 /* Sign-in (real KwikTok account, free tier) */
 function setAvatar(el, u) {
   if (!el) return;
-  if (u?.avatarUrl && /^https:\/\//.test(u.avatarUrl)) { el.style.backgroundImage = `url("${u.avatarUrl.replace(/"/g, "%22")}")`; el.textContent = ""; }
+  /* v109: accept https AND on-phone data: photos, and always cover/center.
+     The v101 .avatar{background:...} shorthand reset background-size to
+     auto, so a big photo showed only its top-left corner (often black)
+     and looked like it never updated. */
+  if (u?.avatarUrl && /^(https:\/\/|data:image\/|blob:)/.test(u.avatarUrl)) {
+    el.style.backgroundImage = `url("${u.avatarUrl.replace(/"/g, "%22")}")`;
+    el.style.backgroundSize = "cover"; el.style.backgroundPosition = "center";
+    el.style.backgroundRepeat = "no-repeat"; el.textContent = "";
+  }
   else { el.style.backgroundImage = ""; el.textContent = u ? (u.name || "K").trim()[0].toUpperCase() : "K"; }
 }
 /* v96: version follows the running build, never a stale hard-coded ?v= */
@@ -735,11 +743,11 @@ refreshUser();
 if ("serviceWorker" in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v108")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v108", "1");
+    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v109")) return;
+    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v109", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=108", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=109", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 
@@ -2887,6 +2895,7 @@ $("#saveProfileBtn")?.addEventListener("click", async () => {
   if (!/^[a-z0-9._]{3,30}$/.test(username)) { status.textContent = "Username: 3-30 letters, numbers, dot or underscore."; return; }
   if (link && !/^https?:\/\/\S+$/.test(link)) { status.textContent = "Link must start with https://"; return; }
   status.textContent = "Saving…";
+  if (avatarUploadPromise) { try { await avatarUploadPromise; } catch {} }
   const online = await persistProfile({ name: $("#editName").value.trim(), username,
     status: user?.status || "", bio: $("#editBio").value.trim(), link });
   status.textContent = online ? "Profile saved online ✓" :
@@ -2894,10 +2903,18 @@ $("#saveProfileBtn")?.addEventListener("click", async () => {
   toast("Profile saved ✓");
   renderFeed();
 });
+let avatarUploadPromise = null;
 async function handleAvatarFile(file) {
   if (!file) return;
   requireSignIn(async () => {
     toast("Uploading picture…");
+    /* v109: show the chosen photo right away on profile + edit screens */
+    try {
+      const preview = URL.createObjectURL(file);
+      setAvatar($("#profileAvatar"), { name: user?.name, avatarUrl: preview });
+      setAvatar($("#editAvatar"), { name: user?.name, avatarUrl: preview });
+    } catch {}
+    avatarUploadPromise = (async () => {
     if (authUser && kwiktokSupabase) {
       try {
         const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "jpg";
@@ -2907,6 +2924,7 @@ async function handleAvatarFile(file) {
         if (up.error) throw up.error;
         const url = kwiktokSupabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
         const online = await persistProfile({ avatarUrl: url });
+        setAvatar($("#profileAvatar"), user); setAvatar($("#editAvatar"), user);
         toast(online ? "Profile picture saved online ✓" : "Picture uploaded ✓ Saved on this phone.");
         return;
       } catch (e) { /* fall through to local resized copy */ }
@@ -2921,6 +2939,8 @@ async function handleAvatarFile(file) {
       URL.revokeObjectURL(img.src);
     };
     img.src = URL.createObjectURL(file);
+    })();
+    try { await avatarUploadPromise; } finally { avatarUploadPromise = null; }
   });
 }
 $("#profileAvatar")?.addEventListener("click", () => requireSignIn(() => $("#avatarInput").click()));
@@ -9773,4 +9793,6 @@ console.info("KwikTok v105 — minimal wallet icon: gold credit card in black wa
 
 console.info("KwikTok v106 — inbox DM premium consistent icons: phone, video camera, mic, gallery/photo, video, document, sticker, emoji, attach and send all one platinum filled family; no basic cartoon emoji icons.");
 
-console.info("KwikTok v108 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");
+console.info("KwikTok v109 — Inbox Activity All truly everything, aggregated from source tables: conversations both ways incl. people you messaged (profile pictures), followers, likes, comments, replies, mentions, reposts, shares, LIVE now, system, announcements; specific chips narrow to only that type.");
+
+console.info("KwikTok v109 — profile photo fix: avatar cover/center (v101 shorthand had reset background-size, big photos showed only a black corner), instant preview on upload, Save waits for upload, data/blob photos display.");

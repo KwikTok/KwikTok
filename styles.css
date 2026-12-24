@@ -1522,3 +1522,38 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .incoming-actions button,.cam-tool{display:inline-flex;flex-direction:column;align-items:center;gap:5px}
 .call-decline .dm-ico{transform:rotate(135deg)}
 .creator-action-btn .dm-ico{width:24px;height:24px}
+
+/* ===== v109 profile photo fix =====
+   The v101 .avatar{background:var(--grad-cool)} shorthand reset
+   background-size/position to auto/0 0, overriding .avatar-btn cover.
+   A large profile photo then showed only its top-left corner. */
+.avatar,.avatar-btn,.inbox-avatar,.live-person-avatar,.creator-avatar{
+  background-size:cover;background-position:center;background-repeat:no-repeat}
+
+/* ===== v109 upload Publish always visible =====
+   The post panel was anchored to the bottom with no max-height/scroll and
+   z-index 6, under the CAMERA/CREATE/LIVE bar (z 10): on phones the tall
+   panel pushed Publish too low / under that bar, unclickable. Now the
+   panel scrolls within the screen, sits above the mode bar, and the
+   Discard / Save draft / Publish row sticks to its bottom with
+   safe-area padding, visible for every user incl. new/guest accounts. */
+#postPanel{position:absolute;inset:auto 0 0 0;z-index:16;
+  max-height:calc(100dvh - env(safe-area-inset-top));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:16px 16px 0}
+#postPanel[hidden]{display:none}
+#postPanel .recorded-wrap video{max-height:38dvh;object-fit:contain}
+#postPanel .post-actions{position:sticky;bottom:0;z-index:2;
+  margin:4px -16px 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(12,12,28,.88),#090916 38%);
+  border-top:1px solid var(--border)}
+#postPanel .post-actions .row{display:flex;gap:10px;align-items:stretch}
+#postPanel .post-actions button{min-height:52px;border-radius:14px;font-weight:800;cursor:pointer}
+#postPanel #discardBtn,#postPanel #saveDraftBtn{flex:0 1 auto;padding:0 14px}
+#postPanel #postBtn{flex:1 1 auto;min-width:132px;font-size:17px}
+#postPanel #postStatus{margin:8px 2px 0;min-height:0}
+#postPanel #postStatus:empty{display:none}
+@media (max-height:700px){
+  #postPanel .recorded-wrap video{max-height:30dvh}
+  #postPanel{gap:9px;padding-top:12px}
+}

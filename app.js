@@ -725,7 +725,7 @@ if ("serviceWorker" in navigator) {
     swReloaded = true; sessionStorage.setItem("kwiktok-sw-v91", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=91", { updateViaCache: "none" })
+  navigator.serviceWorker.register("sw.js?v=95", { updateViaCache: "none" })
     .then((reg) => reg.update()).catch(() => {});
 }
 

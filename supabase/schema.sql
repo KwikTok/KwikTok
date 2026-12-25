@@ -1071,3 +1071,29 @@ update public.profiles set role='manager'
   where lower(email)='davincci2022@gmail.com' or lower(username)='kwiktokstaff';
 update public.profiles set role='assistant_manager'
   where lower(email)='davegerby21@gmail.com' or lower(username)='kwiktokmanagement';
+
+-- ===== v127 Shop Showcase (run in SQL editor; app works on-device until then) =====
+create table if not exists public.showcase_products (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null, price numeric(12,2) not null check (price>0),
+  sold_count integer not null default 0, condition text not null default 'New',
+  store text not null default 'Affiliate', buy_url text not null check (buy_url like 'https://%'),
+  created_at timestamptz not null default now());
+alter table public.showcase_products enable row level security;
+drop policy if exists "showcase readable" on public.showcase_products;
+create policy "showcase readable" on public.showcase_products for select using (true);
+drop policy if exists "showcase own write" on public.showcase_products;
+create policy "showcase own write" on public.showcase_products for all
+  using (auth.uid()=owner_id) with check (auth.uid()=owner_id);
+create table if not exists public.video_products (
+  video_id uuid not null references public.videos(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  product_key text not null, buy_url text not null check (buy_url like 'https://%'),
+  primary key (video_id));
+alter table public.video_products enable row level security;
+drop policy if exists "video products readable" on public.video_products;
+create policy "video products readable" on public.video_products for select using (true);
+drop policy if exists "video products own write" on public.video_products;
+create policy "video products own write" on public.video_products for all
+  using (auth.uid()=owner_id) with check (auth.uid()=owner_id);

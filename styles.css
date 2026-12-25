@@ -1849,3 +1849,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
   background:rgba(5,5,16,.78);color:#fff;font-size:28px;font-weight:900;line-height:1;
   display:flex;align-items:center;justify-content:center;cursor:pointer;
   box-shadow:0 4px 16px rgba(0,0,0,.65)}
+
+/* v127 Shop Showcase */
+.ks-showcase{margin:14px 12px;padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(10,10,20,.85) 55%,rgba(6,182,212,.16));border:1px solid rgba(255,255,255,.16)}
+.ks-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#fff}
+.ks-ad{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#f59e0b;color:#111}
+.ks-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.ks-card{flex:0 0 210px;scroll-snap-align:start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:10px;color:#fff}
+.ks-card.ks-wide{flex:none}
+.ks-photo{height:110px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:52px;position:relative}
+.ks-photo em{position:absolute;top:8px;left:8px;font-style:normal;font-size:11px;font-weight:900;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px}
+.ks-card strong{display:block;margin:9px 0 4px;line-height:1.25}
+.ks-price{font-size:20px;font-weight:900;color:#fbbf24}
+.ks-meta{font-size:12px;color:#cbd5e1;margin-top:2px}
+.ks-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.ks-row button,.ks-buy{border:0;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:14px}
+.ks-buy{background:linear-gradient(90deg,#ec1c9c,#7c3aed 60%,#2f3df0)}
+.ks-banner{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(120deg,rgba(236,28,156,.25),rgba(124,58,237,.25),rgba(6,182,212,.2));border:1px solid rgba(255,255,255,.16);color:#fff}
+.ks-banner p{margin:4px 0 0;color:#e2e8f0;font-size:13px}
+.ks-share-product{margin:10px 14px;padding:12px;border-radius:16px;background:rgba(124,58,237,.18);border:1px solid rgba(255,255,255,.16);color:#fff}
+.ks-share-product select{flex:1;min-width:160px;padding:9px;border-radius:999px}

@@ -10897,3 +10897,217 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
 })();
 
 console.info("KwikTok v126 — Following list fixed: local-only follows merged, resolved to real profiles and written to backend follows, so count and list match; follow-back works.");
+
+/* ===== v127 KwikTok Shop Showcase (TikTok Shop-style affiliate) =====
+   Founder showcase seeded with Davincci's eBay Ambassador picks
+   (2026-12-25, campid in links). #ad on every card/share, refurbished
+   labelled, Buy opens the retailer checkout directly. Users apply via
+   existing verification (Founder/Staff review); approved users (and
+   Founder/Staff) add products to their profile showcase. Attach a
+   product to a video in the Share sheet / Promote; shares then carry
+   the direct buy link. Custom showcase items + video attachments save
+   on-device and sync when showcase tables exist (schema.sql v127). */
+(function(){
+  const CATALOG=[
+   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
+  const custom=()=>store.get("showcaseCustom",[]);
+  const all=()=>[...custom(),...CATALOG];
+  const byId=id=>all().find(p=>p.id===id)||null;
+  const myIds=()=>store.get("showcaseIds",null);
+  const isFounderMe=()=>isFounder(user)||(typeof myStaff!=="undefined"&&myStaff?.role==="founder");
+  let approvedCache=null;
+  async function isApproved(){
+    if(isFounderMe())return true;
+    if(approvedCache!==null)return approvedCache;
+    if(!authUser||!kwiktokSupabase)return false;
+    try{const {data}=await kwiktokSupabase.from("verification_applications")
+      .select("status").eq("user_id",authUser.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      approvedCache=data?.status==="approved";}catch{approvedCache=false;}
+    return approvedCache;
+  }
+  function showcaseProducts(ownerIsFounder){
+    const ids=myIds();
+    if(ownerIsFounder&&!ids)return CATALOG;
+    return (ids||[]).map(byId).filter(Boolean);
+  }
+  function card(p,opts={}){
+    const el=document.createElement("article");el.className="ks-card"+(opts.wide?" ks-wide":"");
+    el.innerHTML=`<div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}"><span>${p.icon||"🛍️"}</span><em>#ad</em></div>
+      <strong></strong><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
+      <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")}</div>
+      <div class="ks-meta">${escapeHtml(p.store||"Shop")} affiliate · KwikTok may earn commission</div>`;
+    el.querySelector("strong").textContent=p.title;
+    const row=document.createElement("div");row.className="ks-row";
+    const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now";
+    buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";
+    const share=document.createElement("button");share.type="button";share.textContent="↗ Share";
+    share.addEventListener("click",async()=>{
+      const text=`🛍️ ${p.title} · $${Number(p.price).toFixed(2)} · ${Number(p.sold||0).toLocaleString()} sold #ad Buy: ${p.url}`;
+      if(navigator.share){try{await navigator.share({title:p.title,text,url:p.url});return;}catch{}}
+      try{await navigator.clipboard.writeText(text);toast("Product buy link copied ↗");}catch{toast(p.url);}});
+    row.append(buy,share);
+    if(opts.promote){
+      const pr=document.createElement("button");pr.type="button";pr.textContent="🎥 Promote";
+      pr.addEventListener("click",()=>requireSignIn(()=>{
+        store.set("pendingProduct",p.id);showView("create");
+        if(typeof startCamera==="function")startCamera();
+        const cap=$("#postCaption");if(cap)cap.value=`🛍️ ${p.title} · $${Number(p.price).toFixed(2)} #ad Buy: ${p.url} #kwiktokshop `;
+        toast("🎥 Record your promo — product buy link attached.");}));
+      row.appendChild(pr);}
+    if(opts.add){
+      const ids=myIds()||(isFounderMe()?CATALOG.map(x=>x.id):[]);
+      const inMine=ids.includes(p.id);
+      const add=document.createElement("button");add.type="button";
+      add.textContent=inMine?"✓ In my showcase":"+ Showcase";
+      add.addEventListener("click",async()=>{
+        if(!(await isApproved())){toast("Apply for affiliate showcase first — Founder/Staff verify you.");return applyFlow();}
+        let cur=myIds()||(isFounderMe()?CATALOG.map(x=>x.id):[]);
+        cur=cur.includes(p.id)?cur.filter(x=>x!==p.id):[...cur,p.id];
+        store.set("showcaseIds",cur);toast(cur.includes(p.id)?"Added to your profile showcase 🛍️":"Removed from showcase.");
+        renderShop();renderProfileShowcase();});
+      row.appendChild(add);}
+    el.appendChild(row);return el;
+  }
+  function applyFlow(){
+    requireSignIn(()=>{showView("settings");
+      setTimeout(()=>{const b=$("#applyVerificationBtn");
+        if(b){b.scrollIntoView({behavior:"smooth",block:"center"});b.click();}
+        toast("Apply for verification — approved = affiliate showcase opens.");},350);});
+  }
+  /* --- Shop tab: affiliate catalog first --- */
+  const renderShopV126=renderShop;
+  renderShop=function(){
+    renderShopV126();
+    if(shopTab!=="shop")return;
+    const grid=$("#productGrid");if(!grid)return;
+    const hits=all().filter(p=>(shopCategory==="All"||p.cat===shopCategory||p.category===shopCategory)&&
+      (!shopQuery||(p.title+" "+(p.cat||"")).toLowerCase().includes(shopQuery)));
+    hits.slice().reverse().forEach(p=>grid.prepend(card(p,{wide:true,promote:true,add:true})));
+    const empty=$("#shopEmpty");if(empty)empty.hidden=hits.length>0||grid.children.length>0;
+    const head=$("#shopView .muted");if(head&&!head.dataset.ks){
+      head.dataset.ks="1";head.textContent="Trending affiliate deals (#ad) — Buy opens eBay checkout directly, commission supports KwikTok. Seller listings below.";}
+    // Affiliate apply banner
+    let banner=$("#ksApplyBanner");
+    if(!banner){banner=document.createElement("div");banner.id="ksApplyBanner";banner.className="ks-banner";
+      banner.innerHTML=`<div><strong>🛍️ KwikTok Affiliate Showcase</strong><p>Apply, get verified by Founder/Staff, add products to your profile showcase and earn when people buy.</p></div>`;
+      const b=document.createElement("button");b.type="button";b.className="primary";b.textContent="Apply for showcase";
+      b.addEventListener("click",applyFlow);banner.appendChild(b);
+      $("#shopPanel-shop")?.prepend(banner);}
+  };
+  /* --- Profile showcase (own) --- */
+  function renderProfileShowcase(){
+    const view=$("#profileView");if(!view)return;
+    let sec=$("#ksProfileShowcase");
+    if(!sec){sec=document.createElement("section");sec.id="ksProfileShowcase";sec.className="ks-showcase";
+      const anchor=view.querySelector(".highlights-row")||view.querySelector(".profile-tabs");
+      if(anchor)anchor.before(sec);else view.appendChild(sec);}
+    const mine=showcaseProducts(isFounderMe());
+    sec.innerHTML=`<div class="ks-head"><strong>🛍️ Shop Showcase</strong><span class="ks-ad">#ad · affiliate</span></div>`;
+    if(mine.length){const row=document.createElement("div");row.className="ks-scroll";
+      mine.forEach(p=>row.appendChild(card(p,{promote:true})));sec.appendChild(row);}
+    else sec.insertAdjacentHTML("beforeend",'<p class="muted small">No products yet. Apply for affiliate showcase, get verified, then add trending products people can buy from your profile.</p>');
+    const actions=document.createElement("div");actions.className="ks-row";
+    const shop=document.createElement("button");shop.type="button";shop.className="primary";shop.textContent="Open KwikTok Shop";
+    shop.addEventListener("click",()=>showView("shop"));
+    const apply=document.createElement("button");apply.type="button";apply.textContent="Apply / Add products";
+    apply.addEventListener("click",async()=>{if(await isApproved()){showView("shop");toast("Tap + Showcase on any product to add it to your profile.");}else applyFlow();});
+    const customBtn=document.createElement("button");customBtn.type="button";customBtn.textContent="+ My product link";
+    customBtn.addEventListener("click",async()=>{
+      if(!(await isApproved())){toast("Verified affiliate creators only.");return applyFlow();}
+      const title=prompt("Product name");if(!title)return;
+      const price=Number(prompt("Price (USD)"));if(!(price>0))return toast("Set a real price.");
+      const url=prompt("Your affiliate buy link (https://…)");if(!/^https:\/\//.test(url||""))return toast("Paste a valid https affiliate link.");
+      const sold=Number(prompt("Sold count (0 if unknown)")||0);
+      const cond=prompt("Condition (New / Refurbished)")||"New";
+      const p={id:"custom-"+Date.now(),title,price,sold,cat:"Other",icon:"🛍️",cond,store:"Affiliate",url};
+      store.set("showcaseCustom",[p,...custom()]);
+      store.set("showcaseIds",[...(myIds()||[]),p.id]);
+      renderProfileShowcase();toast("Product added to your showcase 🛍️ #ad");});
+    actions.append(shop,apply,customBtn);sec.appendChild(actions);
+  }
+  window.renderProfileShowcase=renderProfileShowcase;
+  const showViewV126=showView;
+  showView=function(name){showViewV126(name);if(name==="profile")renderProfileShowcase();if(name==="shop")renderShop();};
+  const refreshV126=refreshUser;
+  refreshUser=function(){refreshV126();approvedCache=null;renderProfileShowcase();};
+  /* --- Visitor profile showcase (founder/official + shop entry) --- */
+  const openCreatorV126=openCreatorProfile;
+  openCreatorProfile=async function(v){
+    await openCreatorV126(v);
+    const view=$("#creatorProfileView");if(!view)return;
+    view.querySelector("#ksVisitorShowcase")?.remove();
+    const official=/kwiktok|davincci|founder/i.test(v.author||"");
+    const sec=document.createElement("section");sec.id="ksVisitorShowcase";sec.className="ks-showcase";
+    sec.innerHTML=`<div class="ks-head"><strong>🛍️ Shop Showcase</strong><span class="ks-ad">#ad · affiliate</span></div>`;
+    if(official){const row=document.createElement("div");row.className="ks-scroll";
+      CATALOG.forEach(p=>row.appendChild(card(p,{})));sec.appendChild(row);}
+    else sec.insertAdjacentHTML("beforeend",'<p class="muted small">Trending deals from KwikTok Shop — buy directly, #ad.</p>');
+    const b=document.createElement("button");b.type="button";b.className="primary";b.textContent="Open KwikTok Shop";
+    b.addEventListener("click",()=>{view.hidden=true;showView("shop");});
+    sec.appendChild(b);
+    const grid=view.querySelector(".grid");if(grid)grid.before(sec);else view.appendChild(sec);
+  };
+  /* --- Attach product to video + share carries buy link --- */
+  const videoProducts=()=>store.get("videoProducts",{});
+  function productForVideo(v){
+    if(!v)return null;
+    const map=videoProducts();if(map[v.id])return byId(map[v.id]);
+    const cap=String(v.caption||v.title||"");
+    return all().find(p=>cap.includes(p.url)||cap.toLowerCase().includes(p.title.toLowerCase().slice(0,24)))||null;
+  }
+  const openShareV126=openShare;
+  openShare=function(v){
+    openShareV126(v);
+    const sheet=$("#shareSheet");if(!sheet)return;
+    sheet.querySelector("#ksShareProduct")?.remove();
+    const box=document.createElement("div");box.id="ksShareProduct";box.className="ks-share-product";
+    const render=()=>{
+      const p=productForVideo(v);
+      box.innerHTML=p?`<strong>🛍️ ${escapeHtml(p.title)} · $${Number(p.price).toFixed(2)} #ad</strong>
+        <p class="muted small">Sharing this video includes the direct buy link.</p>`
+        :`<strong>🛍️ Attach a product</strong><p class="muted small">Shares will include the direct buy link (#ad).</p>`;
+      const row=document.createElement("div");row.className="ks-row";
+      if(p){const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now";
+        buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";row.appendChild(buy);}
+      const sel=document.createElement("select");sel.setAttribute("aria-label","Attach product to video");
+      sel.innerHTML='<option value="">Choose product…</option>'+all().map(x=>
+        `<option value="${x.id}"${p&&p.id===x.id?" selected":""}>${escapeHtml(x.title)} — $${Number(x.price).toFixed(2)}</option>`).join("");
+      sel.addEventListener("change",()=>{
+        const map=videoProducts();
+        if(sel.value)map[v.id]=sel.value;else delete map[v.id];
+        store.set("videoProducts",map);render();
+        toast(sel.value?"Product attached — shares include buy link 🛍️":"Product removed from video.");});
+      row.appendChild(sel);box.appendChild(row);};
+    render();
+    sheet.querySelector(".share-grid")?.before(box);
+  };
+  document.querySelectorAll("[data-share]").forEach(b=>{
+    b.addEventListener("click",async e=>{
+      const kind=b.dataset.share;
+      if(!["copy","whatsapp","messenger","x","facebook","more"].includes(kind)||!shareVideo)return;
+      const p=productForVideo(shareVideo);if(!p)return;
+      e.stopImmediatePropagation();e.preventDefault();
+      const vurl=location.href.split("#")[0]+"#video="+shareVideo.id;
+      const text=`Watch @${shareVideo.author||"kwiktok"} on KwikTok ${vurl}\n🛍️ ${p.title} · $${Number(p.price).toFixed(2)} · ${Number(p.sold||0).toLocaleString()} sold #ad Buy directly: ${p.url}`;
+      const st=$("#shareStatus");
+      if(kind==="copy"){try{await navigator.clipboard.writeText(text);st.textContent="Video + product buy link copied.";}catch{st.textContent=text;}}
+      else if(kind==="whatsapp")window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+      else if(kind==="x")window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");
+      else if(kind==="facebook")window.open("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(vurl)+"&quote="+encodeURIComponent(text),"_blank");
+      else if(kind==="messenger"){try{await navigator.clipboard.writeText(text);}catch{}
+        st.textContent="Opening Messenger — video + buy link copied, paste it in your chat.";
+        window.open("https://www.messenger.com/","_blank");}
+      else if(kind==="more"){
+        if(navigator.share){try{await navigator.share({title:"KwikTok",text,url:vurl});}catch{}}
+        else{try{await navigator.clipboard.writeText(text);st.textContent="Video + product buy link copied.";}catch{st.textContent=text;}}}
+    },true);
+  });
+  renderProfileShowcase();
+  if(!$("#shopView")?.hidden)renderShop();
+  console.info("KwikTok v127 — Shop Showcase: eBay affiliate catalog in Shop + Founder profile showcase, #ad/refurbished labels, direct Buy, apply via verification, approved add/custom products, attach product to video so shares carry buy link.");
+})();

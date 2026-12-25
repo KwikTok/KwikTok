@@ -341,8 +341,6 @@ function setAvatar(el, u) {
 /* v96: version follows the running build, never a stale hard-coded ?v= */
 function kwiktokVersion() {
   try {
-    const fromUrl = new URLSearchParams(location.search).get("v");
-    if (fromUrl && /^\d+$/.test(fromUrl)) return fromUrl;
     const script = document.querySelector('script[src*="app.js"]');
     const m = script && script.getAttribute("src").match(/[?&]v=(\d+)/);
     if (m) return m[1];
@@ -10993,7 +10991,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
     const grid=$("#productGrid");if(!grid)return;
     const hits=all().filter(p=>(shopCategory==="All"||p.cat===shopCategory||p.category===shopCategory)&&
       (!shopQuery||(p.title+" "+(p.cat||"")).toLowerCase().includes(shopQuery)));
-    hits.slice().reverse().forEach(p=>grid.prepend(card(p,{wide:true,promote:true,add:true})));
+    if(!document.querySelector("#ksStaticTrending"))hits.slice().reverse().forEach(p=>grid.prepend(card(p,{wide:true,promote:true,add:true})));
     const empty=$("#shopEmpty");if(empty)empty.hidden=hits.length>0||grid.children.length>0;
     const head=$("#shopView .muted");if(head&&!head.dataset.ks){
       head.dataset.ks="1";head.innerHTML="🔥 Trending deals &amp; Shop Showcase — buy directly. <strong>#ad</strong> affiliate picks may earn KwikTok commission.";}
@@ -11200,4 +11198,31 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
   };
   if(!$("#shopView")?.hidden)renderShop();
   console.info("KwikTok v129 — Shop: 6 eBay affiliate products prominent at top without login, detail view, Add to Cart in-app, cart Checkout/Buy Now open direct eBay affiliate link; internal payment-provider wording removed from Shop.");
+})();
+
+/* ===== v130 Shop cache-bust fix =====
+   Root cause: kwiktokVersion() read ?v= from the URL, so a phone with a
+   stale cached build opening ?v=129 thought it WAS v129 and auto-update
+   never fired -> Shop had no products. Version now comes only from the
+   running app.js script tag. Static trending cards are also in
+   index.html so products show even before/if JS catalog renders. */
+(function(){
+  const bind=()=>{
+    document.querySelectorAll("[data-ks-add]").forEach(b=>{
+      if(b.dataset.ksBound)return;b.dataset.ksBound="1";
+      b.addEventListener("click",()=>{
+        const card=b.closest("[data-ks-static]");
+        const a=card?.querySelector(".ks-buy");
+        window.ksAddCart&&window.ksAddCart({id:b.dataset.ksAdd,
+          title:card?.querySelector("strong")?.textContent||"Product",
+          price:Number((card?.querySelector(".ks-price")?.textContent||"0").replace(/[^0-9.]/g,"")),
+          url:a?a.href:"",cond:"",sold:0,icon:"🛍️"});
+      });});
+    const empty=document.querySelector("#shopEmpty");
+    if(empty&&document.querySelector("#ksStaticTrending"))empty.hidden=true;
+  };
+  bind();
+  const prev=renderShop;
+  renderShop=function(){prev();bind();};
+  console.info("KwikTok v130 — Shop products static in HTML + cache-bust fix: version from script tag only, stale phones auto-update, Trending renders logged in/out.");
 })();

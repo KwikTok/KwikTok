@@ -1,7 +1,7 @@
 "use strict";
-const CACHE = "kwiktok-v129";
-const ASSETS = ["./", "index.html", "styles.css?v=129", "app.js?v=129", "manifest.json?v=129",
-  "icons/icon.svg?v=129", "icons/logo-wordmark.svg?v=129",
+const CACHE = "kwiktok-v130";
+const ASSETS = ["styles.css?v=130", "app.js?v=130", "manifest.json?v=130",
+  "icons/icon.svg?v=130", "icons/logo-wordmark.svg?v=130",
   "child-safety-standards.html", "privacy-policy.html", "terms.html",
   "guidelines.html", "delete-account.html", "contact.html"];
 self.addEventListener("install", (e) => {
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   // Never cache API/auth or large media: avoids stale private data + quota blowups.
   if (url.hostname.endsWith("supabase.co") || /\.(mp4|webm|mov|mp3|m4a)$/i.test(url.pathname)) return;
   if (url.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((res) => {
+  e.respondWith(fetch(e.request,{cache:"no-store"}).then((res) => {
     if (res.ok) { const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {}); }
     return res;

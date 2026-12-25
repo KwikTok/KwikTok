@@ -10117,7 +10117,7 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
       prof=data;
       const {count}=await kwiktokSupabase.from("follows").select("follower_id",{count:"exact",head:true}).eq("follower_id",v.authorId);
       const stats=head?.querySelector(".stats");
-      if(stats)stats.innerHTML=`<div><strong>${followerCounts[v.authorId]||0}</strong><span>Followers</span></div><div><strong>${count||0}</strong><span>Following</span></div><div><strong>${[...view.querySelectorAll(".tile")].length}</strong><span>Videos</span></div>`;
+      if(stats)stats.innerHTML=`<div><strong>${followerCounts[v.authorId]||0}</strong><span>Followers</span></div><div><strong>${count||0}</strong><span>Following</span></div><div><strong>${allVideos().filter(x=>x.author===v.author&&!x.private).reduce((n,x)=>n+likeCount(x),0)}</strong><span>Likes</span></div><div><strong>${[...view.querySelectorAll(".tile")].length}</strong><span>Videos</span></div>`;
     }
     if(prof?.bio&&head){const bio=document.createElement("p");bio.id="profileBio";bio.textContent=prof.bio;head.appendChild(bio);}
     const btn=head?.querySelector("button.primary");

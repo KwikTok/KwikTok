@@ -10778,3 +10778,82 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
   };
   console.info("KwikTok v124 — Followers stat and Following chip open real backend lists on own and visitor profiles; tap person opens profile; Follow/Following buttons write follows table.");
 })();
+
+/* ===== v125 visible own-video ⋯ (tile + viewer) =====
+   Root cause Davincci could not see delete: myVideos() shows videos
+   matched by username handle, but isOwnVideo() only matched authorId,
+   so those own-profile tiles got no ⋯. Broaden own check to handle
+   (backend delete/visibility still author_id-guarded), make ⋯ big
+   and bright top-right, and add ⋯ in the full-screen viewer. */
+(function(){
+  const prevOwn=window.isOwnVideo;
+  window.isOwnVideo=function(v){
+    if(prevOwn&&prevOwn(v))return true;
+    if(!v)return false;
+    const handle=(user?.username||"").toLowerCase();
+    return !!(handle&&v.author&&String(v.author).toLowerCase()===handle);
+  };
+  function menu(v){
+    const wrap=document.createElement("div");wrap.className="pk-sheet";
+    wrap.innerHTML=`<div class="pk-sheet-card">
+      <button data-a="pin">${pinnedVideo===v.id?"Unpin from profile":"Pin to profile"}</button>
+      <button data-a="edit">Edit video details</button>
+      <button data-a="vis">${v.private?"Make public":"Hide / Make private"}</button>
+      <button data-a="del" class="danger">Delete</button>
+      <button data-a="cancel">Cancel</button></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",async e=>{
+      const a=e.target.dataset?.a;if(!a&&e.target!==wrap)return;wrap.remove();
+      if(a==="pin"){pinnedVideo=pinnedVideo===v.id?null:v.id;store.set("pinnedVideo",pinnedVideo);
+        toast(pinnedVideo?"Pinned to your profile":"Unpinned.");renderProfileGrid();}
+      if(a==="vis"){const makePrivate=!v.private;
+        if(isUuid(v.id)){if(!authUser||!kwiktokSupabase)return toast("Sign in to change this video.");
+          const {data,error}=await kwiktokSupabase.from("videos")
+            .update({visibility:makePrivate?"private":"public"})
+            .eq("id",v.id).eq("author_id",authUser.id).select("id");
+          if(error)return toast("Could not update: "+error.message);
+          if(!data||!data.length)return toast("Could not update — video not found on your account.");}
+        v.private=makePrivate;
+        toast(makePrivate?"Video is private 🔒 Only you can see it in Profile → Private.":"Video is public 🌍 Everyone can see it.");
+        document.querySelector(".pk-viewer")?.remove();
+        renderProfileGrid();renderFeed();refreshUser();}
+      if(a==="edit"){const t=prompt("Video caption",v.caption||"");if(t===null)return;
+        if(isUuid(v.id)&&kwiktokSupabase&&authUser){
+          const {error}=await kwiktokSupabase.from("videos").update({caption:t,title:t})
+            .eq("id",v.id).eq("author_id",authUser.id);
+          toast(error?"Edit failed: "+error.message:"Caption updated ✓");}
+        v.caption=t;renderProfileGrid();}
+      if(a==="del"){await window.deleteOwnVideo(v);
+        document.querySelector(".pk-viewer")?.remove();
+        renderProfileGrid();refreshUser();}});
+  }
+  window.openOwnVideoMenu=menu;
+  // Tile: guarantee a big visible ⋯ on every own tile (in case tile
+  // was built before sign-in state settled), without blocking tap.
+  const tileV124=tile;
+  tile=function(v,opts={}){const b=tileV124(v,opts);
+    if(window.isOwnVideo(v)&&!b.querySelector(".pk-tile-menu")){
+      const dots=document.createElement("span");dots.className="pk-tile-menu";
+      dots.textContent="⋯";dots.setAttribute("role","button");
+      dots.setAttribute("aria-label","Video options: pin, edit, private, delete");
+      dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();menu(v);});
+      b.appendChild(dots);}
+    else{const d=b.querySelector(".pk-tile-menu");
+      if(d){const fresh=d.cloneNode(true);d.replaceWith(fresh);
+        fresh.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();menu(v);});}}
+    return b;};
+  // Viewer: own-video ⋯ top-right of each card
+  const viewerV124=window.openProfileViewer;
+  if(viewerV124)window.openProfileViewer=function(list,startId){
+    viewerV124(list,startId);
+    const viewer=document.querySelector(".pk-viewer");if(!viewer)return;
+    viewer.querySelectorAll(".card").forEach(card=>{
+      const v=(list||[]).find(x=>String(x.id)===String(card.dataset.id));
+      if(!v||!window.isOwnVideo(v)||card.querySelector(".pk-viewer-menu"))return;
+      const dots=document.createElement("button");dots.type="button";
+      dots.className="pk-viewer-menu";dots.textContent="⋯";
+      dots.setAttribute("aria-label","Video options: pin, edit, private, delete");
+      dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();menu(v);});
+      card.appendChild(dots);});};
+  console.info("KwikTok v125 — own-video ⋯ clearly visible top-right on every own profile tile and in viewer (Pin/Edit/Hide-private/Delete/Cancel); handle-matched own videos fixed; tile tap still opens video.");
+})();

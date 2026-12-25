@@ -1838,3 +1838,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
   color:#fff;background:linear-gradient(90deg,#ec1c9c,#7c3aed 60%,#2f3df0);cursor:pointer}
 .pk-fs-follow.following{background:#1e1b2e;border:1px solid rgba(255,255,255,.25)}
 .pk-fs-follow:disabled{opacity:.55}
+
+/* v125 big bright own-video ⋯ */
+.tile.pk-tile .pk-tile-menu{right:8px;top:8px;width:42px;height:42px;font-size:26px;line-height:1;
+  background:rgba(5,5,16,.78);border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 4px 16px rgba(0,0,0,.65),0 0 0 1px rgba(124,58,237,.55);z-index:5}
+.pk-viewer .card{position:relative}
+.pk-viewer-menu{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:6;
+  width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);
+  background:rgba(5,5,16,.78);color:#fff;font-size:28px;font-weight:900;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 4px 16px rgba(0,0,0,.65)}

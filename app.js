@@ -10418,3 +10418,201 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
 })();
 
 console.info("KwikTok v122 — auto-update on open for every user (SW network-first, version check, one safe reload); Android WebView remote-load ready for next bundle.");
+
+/* ===== v123 role badges everywhere + profile tile tap/thumbnail fix =====
+   Badges are backend role-driven: profiles.role (public read) is loaded
+   into a cache keyed by id + username, plus the signed-in user's own
+   staff_members role (myStaff). Official-account fallback only covers
+   the three seeded accounts whose profiles.role lagged staff_members
+   (kwiktokstaff was 'user' while staff_members says manager); the v123
+   schema section syncs profiles.role from staff_members so the backend
+   row becomes authoritative. No crowns anywhere. */
+(function(){
+  const $1=s=>document.querySelector(s);
+  const roleById={}, roleByName={};
+  // username -> [badgeRole, expected display name fragment]
+  const OFFICIAL={kwiktokfounder:["founder","founder"],
+    kwiktokstaff:["manager","manager"],
+    kwiktokmanagement:["assistant_manager","assistant"]};
+  const BADGES={
+    founder:{label:"Founder",cls:"role-founder",icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 21 9l-9 13L3 9z"/><path fill="rgba(0,0,0,.35)" d="M12 5.2 17.8 9 12 17.6 6.2 9z"/></svg>'},
+    manager:{label:"Staff Manager",cls:"role-manager",icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5 20 5v6c0 5-3.4 8.7-8 10.5C7.4 19.7 4 16 4 11V5z"/><path fill="#fff" d="m12 6.2 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z"/></svg>'},
+    assistant_manager:{label:"Assistant Manager",cls:"role-assistant",icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5 20 5v6c0 5-3.4 8.7-8 10.5C7.4 19.7 4 16 4 11V5z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8.2 12.2 2.6 2.6 5-5.4"/></svg>'},
+    staff:{label:"Staff",cls:"role-staff",icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5 20 5v6c0 5-3.4 8.7-8 10.5C7.4 19.7 4 16 4 11V5z"/><path fill="#fff" d="M11 7h2v3h3v2h-3v3h-2v-3H8v-2h3z"/></svg>'}};
+  BADGES.admin=BADGES.staff;
+  function badgeRoleOf(u){
+    if(!u)return "";
+    const uname=String(u.username||u.author||u.handle||"").toLowerCase().replace(/^@/,"");
+    let role=u.role||u.authorRole||"";
+    const cached=(u.id&&roleById[u.id])||(u.authorId&&roleById[u.authorId])||
+      (uname&&roleByName[uname])||null;
+    if(cached&&cached.role&&cached.role!=="user")role=cached.role;
+    // own signed-in staff role from staff_members
+    if(typeof myStaff!=="undefined"&&myStaff&&user&&
+       (u===user||(uname&&uname===(user.username||"").toLowerCase())||
+        (authUser&&(u.id===authUser.id||u.authorId===authUser.id))))
+      role=myStaff.role==="manager"&&uname==="kwiktokmanagement"?"assistant_manager":myStaff.role;
+    if(role==="manager"&&uname==="kwiktokmanagement")role="assistant_manager";
+    if(BADGES[role])return role;
+    // seeded official fallback (display name must also match backend row)
+    const off=OFFICIAL[uname];
+    if(off&&cached&&String(cached.name||"").toLowerCase().includes(off[1]))return off[0];
+    if(off&&!cached&&(u.name||"").toLowerCase().includes(off[1]))return off[0];
+    return "";
+  }
+  window.kwiktokBadgeRole=badgeRoleOf;
+  const badgeHtmlV122=badgeHtml;
+  badgeHtml=function(u,followerCount){
+    const role=badgeRoleOf(u);
+    if(role){const b=BADGES[role];
+      return `<span class="role-badge ${b.cls}" title="KwikTok ${b.label}">${b.icon}${b.label}</span>`;}
+    // verified Blue-K only (never a crown)
+    const n=followerCount??(u?.authorId?followerCounts[u.authorId]:u?.id?followerCounts[u.id]:0)??0;
+    return n>=VERIFIED_MIN_FOLLOWERS?'<span class="k-badge small" title="Verified — 5,000+ followers">K</span>':"";
+  };
+  async function loadRoleCache(){
+    if(!kwiktokSupabase)return;
+    try{
+      const {data,error}=await kwiktokSupabase.from("profiles")
+        .select("id,username,display_name,role").limit(1000);
+      if(error||!data)return;
+      data.forEach(p=>{const rec={role:p.role||"user",name:p.display_name||"",
+        username:(p.username||"").toLowerCase()};
+        if(p.id)roleById[p.id]=rec;
+        if(rec.username)roleByName[rec.username]=rec;
+        if(p.display_name)roleByName["name:"+p.display_name.toLowerCase()]=rec;});
+      // repaint surfaces that render names from badgeHtml
+      if(typeof refreshUser==="function")refreshUser();
+      document.querySelectorAll("#feed .card").forEach(card=>{
+        const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));
+        const slot=card.querySelector(".author-badge");
+        if(v&&slot)slot.innerHTML=badgeHtml(v);});
+      if(typeof renderComments==="function"&&commentVideoId)renderComments();
+      decorateNames(document);
+    }catch{}
+  }
+  // Inbox / chat / people-search names are rendered inside closures that
+  // never call badgeHtml; decorate those name nodes from the same cache.
+  function decorateNames(root){
+    const sel=".inbox-card-line strong,#chatName,.gperson-name,.who-name";
+    root.querySelectorAll(sel).forEach(el=>{
+      if(el.dataset.roleBadged)return;
+      const text=(el.textContent||"").trim();
+      if(!text)return;
+      const rec=text.startsWith("@")?roleByName[text.slice(1).toLowerCase()]
+        :roleByName["name:"+text.toLowerCase()];
+      const uname=text.startsWith("@")?text.slice(1).toLowerCase():(rec?.username||"");
+      const role=badgeRoleOf({username:uname,name:text,role:rec?.role});
+      el.dataset.roleBadged="1";
+      if(!role)return;
+      const span=document.createElement("span");
+      span.innerHTML=" "+badgeHtml({username:uname,name:text,role});
+      el.after(span);
+    });
+  }
+  let decoTimer=null;
+  new MutationObserver(()=>{clearTimeout(decoTimer);
+    decoTimer=setTimeout(()=>decorateNames(document),120);})
+    .observe(document.body,{childList:true,subtree:true});
+  // Profile header exact to screenshot: blue check beside name for role
+  // accounts, role pill beside @handle (replaces Personal/Business pill).
+  const refreshV122=refreshUser;
+  refreshUser=function(){refreshV122();
+    const role=user?badgeRoleOf(user):"";
+    const badge=$1("#profileBadge"),pill=$1("#profileAccountPill");
+    if(role){
+      if(badge)badge.innerHTML='<span class="pk-verified" title="Verified KwikTok account">✓</span>';
+      if(pill){pill.outerHTML=badgeHtml(user).replace('class="role-badge',
+        'id="profileAccountPill" class="role-badge pk-role-pill');}
+    }else if(pill&&pill.classList.contains("pk-role-pill")){
+      pill.outerHTML='<span class="biz-pill" id="profileAccountPill">Personal</span>';
+    }
+    const plus=$1("#profileAddStatus");
+    if(plus)plus.textContent=role?"✓":"+";
+  };
+  loadRoleCache();setInterval(loadRoleCache,120000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadRoleCache();});
+
+  /* --- Profile tile fix (root cause) ---
+     Old tile carried a .pin-btn span; profile CSS (.pk-profile .tile>span
+     bottom/left) combined with .pin-btn top/right so the pin overlay
+     stretched over the WHOLE tile — every tap hit Pin, never the video.
+     Tiles also stacked three click listeners and iOS showed black
+     because preload=metadata paints no frame. New tile: one handler,
+     overlays pointer-events:none, pin only inside the ⋯ menu, video
+     seeks to a real frame for the thumbnail. */
+  function ownMenuV123(v){
+    const own=window.isOwnVideo&&window.isOwnVideo(v);
+    const wrap=document.createElement("div");wrap.className="pk-sheet";
+    wrap.innerHTML=`<div class="pk-sheet-card">
+      ${own?`<button data-a="pin">${pinnedVideo===v.id?"Unpin from profile":"Pin to profile"}</button>
+      <button data-a="edit">Edit video details</button>
+      <button data-a="vis">${v.private?"Make public":"Make private"}</button>
+      <button data-a="del" class="danger">Delete video</button>`:""}
+      <button data-a="cancel">Cancel</button></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",async e=>{
+      const a=e.target.dataset?.a;if(!a&&e.target!==wrap)return;wrap.remove();
+      if(a==="pin"){pinnedVideo=pinnedVideo===v.id?null:v.id;
+        store.set("pinnedVideo",pinnedVideo);
+        toast(pinnedVideo?"Pinned to your profile":"Unpinned.");renderProfileGrid();}
+      if(a==="vis"){const makePrivate=!v.private;
+        if(isUuid(v.id)){
+          if(!authUser||!kwiktokSupabase)return toast("Sign in to change this video.");
+          const {data,error}=await kwiktokSupabase.from("videos")
+            .update({visibility:makePrivate?"private":"public"})
+            .eq("id",v.id).eq("author_id",authUser.id).select("id");
+          if(error)return toast("Could not update: "+error.message);
+          if(!data||!data.length)return toast("Could not update — video not found on your account.");}
+        v.private=makePrivate;
+        toast(makePrivate?"Video is private 🔒 Only you can see it in Profile → Private."
+                         :"Video is public 🌍 Everyone can see it.");
+        renderProfileGrid();renderFeed();refreshUser();}
+      if(a==="edit"){const t=prompt("Video caption",v.caption||"");if(t===null)return;
+        if(isUuid(v.id)&&kwiktokSupabase&&authUser){
+          const {error}=await kwiktokSupabase.from("videos").update({caption:t,title:t})
+            .eq("id",v.id).eq("author_id",authUser.id);
+          toast(error?"Edit failed: "+error.message:"Caption updated ✓");}
+        v.caption=t;renderProfileGrid();}
+      if(a==="del"){await window.deleteOwnVideo(v);renderProfileGrid();refreshUser();}});
+  }
+  tile=function(v,opts={}){
+    const b=document.createElement("button");b.type="button";
+    b.className="tile pk-tile";b.dataset.vid=v.id;
+    b.setAttribute("aria-label","Play video: "+(v.caption||"KwikTok video"));
+    const vid=document.createElement("video");
+    vid.muted=true;vid.playsInline=true;vid.preload="metadata";
+    vid.setAttribute("playsinline","");vid.setAttribute("muted","");
+    if(v.poster)vid.poster=v.poster;
+    vid.src=v.src;
+    // paint a real frame as thumbnail (iOS shows black otherwise)
+    const paint=()=>{try{if(vid.duration&&isFinite(vid.duration))
+      vid.currentTime=Math.min(0.1,vid.duration/10);}catch{}};
+    vid.addEventListener("loadedmetadata",paint,{once:true});
+    vid.addEventListener("loadeddata",()=>{b.classList.add("has-frame");},{once:true});
+    const shade=document.createElement("span");shade.className="pk-tile-shade";
+    const play=document.createElement("span");play.className="pk-tile-play";
+    play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M8 5.5v13l11-6.5z"/></svg>';
+    const views=document.createElement("span");views.className="pk-tile-views";
+    views.textContent="▶ "+formatCount(v.views||0);
+    b.append(vid,shade,play,views);
+    if(pinnedVideo===v.id){const p=document.createElement("span");
+      p.className="pk-tile-pinned";p.textContent="Pinned";b.appendChild(p);}
+    if(v.private){const p=document.createElement("span");
+      p.className="pk-tile-pinned";p.textContent="🔒 Private";b.appendChild(p);}
+    b.addEventListener("click",()=>{
+      const grid=b.closest(".grid");
+      const ids=grid?[...grid.querySelectorAll(".tile")].map(t=>t.dataset.vid):[];
+      const list=allVideos().filter(x=>ids.includes(String(x.id)));
+      if(window.openProfileViewer)openProfileViewer(list.length?list:[v],v.id);
+    });
+    if(window.isOwnVideo&&window.isOwnVideo(v)){
+      const dots=document.createElement("span");dots.className="pk-tile-menu";
+      dots.textContent="⋯";dots.setAttribute("role","button");
+      dots.setAttribute("aria-label","Video options");
+      dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();ownMenuV123(v);});
+      b.appendChild(dots);}
+    return b;
+  };
+  console.info("KwikTok v123 — distinct premium badges Founder/Staff Manager/Assistant Manager/Staff on profile, feed, comments, inbox, chat and people (backend profiles.role + staff role, no crowns); profile tiles fixed: real frame thumbnail, tap opens full-screen and plays, pin only in ⋯ menu.");
+})();

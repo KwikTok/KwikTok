@@ -1047,3 +1047,27 @@ drop policy if exists "published videos readable" on public.videos;
 drop policy if exists "videos readable public or own" on public.videos;
 create policy "videos readable public or own" on public.videos for select
   using (status = 'published' and (coalesce(visibility,'public') <> 'private' or auth.uid() = author_id));
+
+-- ===== v123 role badges: profiles.role is the public badge source =====
+-- Distinct badge roles: founder / manager (Staff Manager) /
+-- assistant_manager / staff. Sync from staff_members (source of truth
+-- for access) so every viewer sees the right badge; fixes kwiktokstaff
+-- whose profile row was created after the manager seed (role='user').
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('user','staff','admin','manager','assistant_manager','founder'));
+update public.profiles p set role = case
+    when lower(p.email) = 'kwiktokapp@gmail.com' then 'founder'
+    when lower(p.email) = 'davegerby21@gmail.com' then 'assistant_manager'
+    when s.role = 'manager' then 'manager'
+    when s.role = 'staff' then 'staff'
+    else p.role end
+  from public.staff_members s
+  where lower(s.email) = lower(coalesce(p.email,''))
+    and s.active;
+update public.profiles set role='founder'
+  where lower(email)='kwiktokapp@gmail.com' or lower(username)='kwiktokfounder';
+update public.profiles set role='manager'
+  where lower(email)='davincci2022@gmail.com' or lower(username)='kwiktokstaff';
+update public.profiles set role='assistant_manager'
+  where lower(email)='davegerby21@gmail.com' or lower(username)='kwiktokmanagement';

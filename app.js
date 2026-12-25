@@ -10111,7 +10111,7 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
   };
   function openOwnMenu(v){
     const wrap=document.createElement("div");wrap.className="pk-sheet";
-    wrap.innerHTML=`<div class="pk-sheet-card"><button data-a="edit">Edit video details</button><button data-a="del" class="danger">Delete video</button><button data-a="cancel">Cancel</button></div>`;
+    wrap.innerHTML=`<div class="pk-sheet-card"><button data-a="edit">Edit video details</button><button data-a="del" class="danger">Delete</button><button data-a="cancel">Cancel</button></div>`;
     document.body.appendChild(wrap);
     wrap.addEventListener("click",async e=>{
       const a=e.target.dataset?.a;if(!a&&e.target!==wrap)return;wrap.remove();
@@ -10391,8 +10391,8 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
     const wrap=document.createElement("div");wrap.className="pk-sheet";
     wrap.innerHTML=`<div class="pk-sheet-card">
       <button data-a="edit">Edit video details</button>
-      <button data-a="vis">${v.private?"Make public":"Make private"}</button>
-      <button data-a="del" class="danger">Delete video</button>
+      <button data-a="vis">${v.private?"Make public":"Hide / Make private"}</button>
+      <button data-a="del" class="danger">Delete</button>
       <button data-a="cancel">Cancel</button></div>`;
     document.body.appendChild(wrap);
     wrap.addEventListener("click",async e=>{
@@ -10547,8 +10547,8 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
     wrap.innerHTML=`<div class="pk-sheet-card">
       ${own?`<button data-a="pin">${pinnedVideo===v.id?"Unpin from profile":"Pin to profile"}</button>
       <button data-a="edit">Edit video details</button>
-      <button data-a="vis">${v.private?"Make public":"Make private"}</button>
-      <button data-a="del" class="danger">Delete video</button>`:""}
+      <button data-a="vis">${v.private?"Make public":"Hide / Make private"}</button>
+      <button data-a="del" class="danger">Delete</button>`:""}
       <button data-a="cancel">Cancel</button></div>`;
     document.body.appendChild(wrap);
     wrap.addEventListener("click",async e=>{
@@ -10615,4 +10615,166 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
     return b;
   };
   console.info("KwikTok v123 — distinct premium badges Founder/Staff Manager/Assistant Manager/Staff on profile, feed, comments, inbox, chat and people (backend profiles.role + staff role, no crowns); profile tiles fixed: real frame thumbnail, tap opens full-screen and plays, pin only in ⋯ menu.");
+})();
+
+/* ===== v124 Followers / Following clickable real lists =====
+   Screenshot stats stay Followers/Likes/Views/Videos; Followers cell is
+   clickable and a compact Following count sits in the handle row, also
+   clickable. Lists are real backend follows rows; tap a person opens
+   their profile; Follow/Following buttons write the follows table. */
+(function(){
+  const $1=s=>document.querySelector(s);
+  async function fetchList(targetId,kind){
+    if(!kwiktokSupabase||!isUuid(targetId))return null;
+    const col=kind==="followers"?"following_id":"follower_id";
+    const other=kind==="followers"?"follower_id":"following_id";
+    const {data,error}=await kwiktokSupabase.from("follows")
+      .select(other+",created_at").eq(col,targetId)
+      .order("created_at",{ascending:false}).limit(500);
+    if(error)throw error;
+    const ids=[...new Set((data||[]).map(r=>r[other]).filter(Boolean))];
+    if(!ids.length)return [];
+    const {data:profs,error:e2}=await kwiktokSupabase.from("profiles")
+      .select("id,username,display_name,avatar_url,role").in("id",ids);
+    if(e2)throw e2;
+    const byId=Object.fromEntries((profs||[]).map(p=>[p.id,p]));
+    return ids.map(id=>byId[id]).filter(Boolean).map(p=>({
+      id:p.id,username:p.username,name:p.display_name||p.username,
+      avatarUrl:p.avatar_url||"",role:p.role||"user",handle:"@"+p.username}));
+  }
+  const isFollowingPerson=p=>follows.has(p.id)||follows.has(p.username);
+  async function toggleFollowPerson(p,btn){
+    if(!authUser||!kwiktokSupabase)return requireSignIn(()=>{});
+    const on=isFollowingPerson(p);btn.disabled=true;
+    try{
+      const q=on?kwiktokSupabase.from("follows").delete()
+          .eq("follower_id",authUser.id).eq("following_id",p.id)
+        :kwiktokSupabase.from("follows").insert(
+          {follower_id:authUser.id,following_id:p.id});
+      const {error}=await q;if(error)throw error;
+      if(on){follows.delete(p.id);follows.delete(p.username);}
+      else{follows.add(p.id);follows.add(p.username);}
+      store.set("follows",[...follows]);
+      btn.textContent=on?"Follow":"Following";
+      btn.classList.toggle("following",!on);
+      if(typeof loadMyStats==="function")loadMyStats();
+      syncFollowingChip();
+    }catch(e){toast("Follow failed: "+(e.message||e));}
+    finally{btn.disabled=false;}
+  }
+  function openPerson(p,sheet){
+    sheet?.remove();
+    if(authUser&&p.id===authUser.id){showView("profile");return;}
+    openCreatorProfile({author:p.username,name:p.name,authorId:p.id,
+      avatarUrl:p.avatarUrl,role:p.role});
+  }
+  async function openFollowList(target,kind){
+    document.querySelector(".pk-follow-sheet")?.remove();
+    const sheet=document.createElement("section");
+    sheet.className="pk-follow-sheet";
+    sheet.setAttribute("role","dialog");
+    sheet.setAttribute("aria-label",kind==="followers"?"Followers":"Following");
+    sheet.innerHTML=`<header><button class="pk-fs-back" type="button" aria-label="Back">←</button>
+      <div><strong>${kind==="followers"?"Followers":"Following"}</strong>
+      <span class="pk-fs-sub"></span></div></header>
+      <div class="pk-fs-list"><p class="muted pk-fs-empty">Loading…</p></div>`;
+    sheet.querySelector(".pk-fs-sub").textContent=
+      target.handle||("@"+(target.username||"kwiktok"));
+    sheet.querySelector(".pk-fs-back").addEventListener("click",()=>sheet.remove());
+    document.body.appendChild(sheet);
+    const list=sheet.querySelector(".pk-fs-list");
+    let people=null;
+    try{people=await fetchList(target.id,kind);}catch(e){
+      list.innerHTML='<p class="muted pk-fs-empty">Could not load this list. Check connection and try again.</p>';return;}
+    if(people===null){
+      list.innerHTML='<p class="muted pk-fs-empty">Sign in to see real followers and following.</p>';return;}
+    if(!people.length){
+      list.innerHTML=`<p class="muted pk-fs-empty">${kind==="followers"
+        ?"No followers yet.":"Not following anyone yet."}</p>`;return;}
+    list.innerHTML="";
+    people.forEach(p=>{
+      const row=document.createElement("div");row.className="pk-fs-row";
+      const left=document.createElement("button");left.type="button";left.className="pk-fs-person";
+      const av=document.createElement("span");av.className="avatar pk-fs-av";
+      setAvatar(av,p);
+      const tx=document.createElement("span");tx.className="pk-fs-text";
+      const nm=document.createElement("span");nm.className="pk-fs-name";
+      nm.textContent=p.name;
+      const bd=document.createElement("span");bd.innerHTML=" "+badgeHtml(p);
+      const hd=document.createElement("span");hd.className="muted small";
+      hd.textContent=p.handle;
+      tx.append(nm,bd,document.createElement("br"),hd);
+      left.append(av,tx);
+      left.addEventListener("click",()=>openPerson(p,sheet));
+      row.appendChild(left);
+      if(!authUser||p.id!==authUser.id){
+        const btn=document.createElement("button");btn.type="button";
+        btn.className="pk-fs-follow"+(isFollowingPerson(p)?" following":"");
+        btn.textContent=isFollowingPerson(p)?"Following":"Follow";
+        btn.addEventListener("click",()=>toggleFollowPerson(p,btn));
+        row.appendChild(btn);}
+      list.appendChild(row);});
+  }
+  window.openFollowList=openFollowList;
+  function syncFollowingChip(){
+    const chip=$1("#profileFollowingChip");if(!chip)return;
+    const n=myStats.following||0;
+    chip.innerHTML=`<strong>${formatCount(n)}</strong> Following`;
+  }
+  function wireOwnStats(){
+    const stats=$1("#profileView .profile-stats");if(!stats)return;
+    [...stats.children].forEach(cell=>{
+      const label=cell.querySelector("span")?.textContent.trim();
+      if(label!=="Followers"||cell.dataset.followWired)return;
+      cell.dataset.followWired="1";cell.classList.add("pk-stat-click");
+      cell.setAttribute("role","button");cell.setAttribute("tabindex","0");
+      cell.setAttribute("aria-label","See followers");
+      const open=()=>{if(!authUser)return requireSignIn(()=>{});
+        openFollowList({id:authUser.id,username:user?.username,
+          handle:"@"+(user?.username||"kwiktok")},"followers");};
+      cell.addEventListener("click",open);
+      cell.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+    });
+    const row=$1("#profileView .profile-handle-row");
+    if(row&&!$1("#profileFollowingChip")){
+      const chip=document.createElement("button");chip.type="button";
+      chip.id="profileFollowingChip";chip.className="pk-following-chip";
+      chip.setAttribute("aria-label","See who you follow");
+      chip.addEventListener("click",()=>{if(!authUser)return requireSignIn(()=>{});
+        openFollowList({id:authUser.id,username:user?.username,
+          handle:"@"+(user?.username||"kwiktok")},"following");});
+      row.appendChild(chip);}
+    syncFollowingChip();
+  }
+  const refreshV123=refreshUser;
+  refreshUser=function(){refreshV123();wireOwnStats();};
+  const statsV123=updateStats;
+  updateStats=function(){statsV123();syncFollowingChip();};
+  wireOwnStats();
+  // Visitor profile: Followers stat + Following chip clickable too
+  const openV123=openCreatorProfile;
+  openCreatorProfile=async function(v){await openV123(v);
+    const cv=$1("#creatorProfileView");if(!cv||!isUuid(v.authorId))return;
+    const target={id:v.authorId,username:v.author,handle:"@"+v.author};
+    cv.querySelectorAll(".stats > div").forEach(cell=>{
+      const label=cell.querySelector("span")?.textContent.trim();
+      if(label!=="Followers")return;
+      cell.classList.add("pk-stat-click");cell.setAttribute("role","button");
+      cell.setAttribute("aria-label","See followers");
+      cell.addEventListener("click",()=>openFollowList(target,"followers"));});
+    const head=cv.querySelector(".creator-profile-head");
+    const handleP=head?.querySelector("p.muted");
+    if(head&&handleP&&!head.querySelector(".pk-following-chip")){
+      let count=0;
+      if(kwiktokSupabase){try{const {count:c}=await kwiktokSupabase.from("follows")
+        .select("follower_id",{count:"exact",head:true}).eq("follower_id",v.authorId);
+        count=c||0;}catch{}}
+      const chip=document.createElement("button");chip.type="button";
+      chip.className="pk-following-chip";
+      chip.innerHTML=`<strong>${formatCount(count)}</strong> Following`;
+      chip.setAttribute("aria-label","See who they follow");
+      chip.addEventListener("click",()=>openFollowList(target,"following"));
+      handleP.after(chip);}
+  };
+  console.info("KwikTok v124 — Followers stat and Following chip open real backend lists on own and visitor profiles; tap person opens profile; Follow/Following buttons write follows table.");
 })();

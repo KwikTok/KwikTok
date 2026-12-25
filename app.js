@@ -851,16 +851,44 @@ $("#langSelect").addEventListener("change", (e) => { lang = e.target.value; stor
 applyLang();
 refreshUser();
 
-if ("serviceWorker" in navigator) {
-  let swReloaded = false;
+/* v122 auto-update: every account/user gets the newest build on open,
+   no re-download. SW network-first + version check + one safe reload. */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swReloaded || sessionStorage.getItem("kwiktok-sw-v110")) return;
-    swReloaded = true; sessionStorage.setItem("kwiktok-sw-v110", "1");
-    location.reload();
+    const key = "kwiktok-sw-reloaded-" + kwiktokVersion();
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1"); location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=110", { updateViaCache: "none" })
-    .then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then((reg) => { reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update().catch(() => {}); });
+      setInterval(() => reg.update().catch(() => {}), 3600000);
+    }).catch(() => {});
 }
+(function kwiktokAutoUpdate(){
+  if (!location.protocol.startsWith("http")) return;
+  const check = async () => {
+    try {
+      const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const { version } = await res.json();
+      const current = Number(kwiktokVersion()) || 0;
+      if (version > current && !sessionStorage.getItem("kwiktok-updated-" + version)) {
+        sessionStorage.setItem("kwiktok-updated-" + version, "1");
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        const url = new URL(location.href);
+        url.searchParams.set("v", String(version));
+        location.replace(url.toString());
+      }
+    } catch {}
+  };
+  check();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+})();
 
 /* ===== Discover / Sounds / Inbox / Profile grid ===== */
 const TRENDS = ["#kwiktok", "#dancehall", "#dahmaster", "#live", "#comedy", "#music"];
@@ -10388,3 +10416,5 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
   // also add Private to sort menu if missing (owner only screen)
   console.info("KwikTok v121 — profile video tap opens full-screen viewer that plays with sound (only visible), like/comment/share/save work; own-video menu Make private/public backend-enforced, private hidden from feed/others, owner Private tab; search removed from profile (Home/Discover only).");
 })();
+
+console.info("KwikTok v122 — auto-update on open for every user (SW network-first, version check, one safe reload); Android WebView remote-load ready for next bundle.");

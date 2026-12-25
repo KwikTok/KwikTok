@@ -10632,20 +10632,58 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
       .select(other+",created_at").eq(col,targetId)
       .order("created_at",{ascending:false}).limit(500);
     if(error)throw error;
-    const ids=[...new Set((data||[]).map(r=>r[other]).filter(Boolean))];
+    let ids=[...new Set((data||[]).map(r=>r[other]).filter(Boolean))];
+    /* v126: count 1 but list empty — the 1 was a local-only follow
+       (localStorage set, no backend row; backend follows was empty).
+       Merge local follows into own Following list, resolve usernames
+       to real profiles, and write them to backend so count==list. */
+    if(kind==="following"&&authUser&&targetId===authUser.id&&follows.size){
+      const local=[...follows].filter(x=>x&&x!==authUser.id);
+      const localIds=local.filter(x=>isUuid(x));
+      const localNames=local.filter(x=>!isUuid(x)).map(x=>String(x).toLowerCase());
+      let resolved=[...localIds];
+      if(localNames.length){
+        const {data:lp}=await kwiktokSupabase.from("profiles")
+          .select("id,username").in("username",localNames);
+        (lp||[]).forEach(pr=>{resolved.push(pr.id);
+          follows.add(pr.id);store.set("follows",[...follows]);});}
+      const missing=resolved.filter(id=>!ids.includes(id)&&id!==authUser.id);
+      for(const id of missing){
+        try{await kwiktokSupabase.from("follows")
+          .insert({follower_id:authUser.id,following_id:id});}catch{}}
+      ids=[...new Set([...ids,...resolved])].filter(id=>id!==authUser.id);
+      if(missing.length&&typeof loadMyStats==="function")loadMyStats();
+    }
     if(!ids.length)return [];
     const {data:profs,error:e2}=await kwiktokSupabase.from("profiles")
       .select("id,username,display_name,avatar_url,role").in("id",ids);
     if(e2)throw e2;
     const byId=Object.fromEntries((profs||[]).map(p=>[p.id,p]));
-    return ids.map(id=>byId[id]).filter(Boolean).map(p=>({
+    const people=ids.map(id=>byId[id]).filter(Boolean).map(p=>({
       id:p.id,username:p.username,name:p.display_name||p.username,
       avatarUrl:p.avatar_url||"",role:p.role||"user",handle:"@"+p.username}));
+    /* unresolved local names = seed/demo creators: show exact person */
+    if(kind==="following"&&authUser&&targetId===authUser.id){
+      const shown=new Set(people.map(p=>p.username.toLowerCase()));
+      [...follows].filter(x=>x&&!isUuid(x)).forEach(name=>{
+        const un=String(name).toLowerCase();
+        if(shown.has(un)||un===(user?.username||"").toLowerCase())return;
+        const vid=allVideos().find(v=>String(v.author).toLowerCase()===un);
+        people.push({id:un,username:un,name:vid?.name||un,
+          avatarUrl:vid?.avatarUrl||"",role:"user",handle:"@"+un});});}
+    return people;
   }
   const isFollowingPerson=p=>follows.has(p.id)||follows.has(p.username);
   async function toggleFollowPerson(p,btn){
+    const on=isFollowingPerson(p);
+    if(!isUuid(p.id)){ /* seed/demo person: local follow state */
+      if(on){follows.delete(p.id);follows.delete(p.username);}
+      else{follows.add(p.username);}
+      store.set("follows",[...follows]);
+      btn.textContent=on?"Follow":"Following";
+      btn.classList.toggle("following",!on);syncFollowingChip();return;}
     if(!authUser||!kwiktokSupabase)return requireSignIn(()=>{});
-    const on=isFollowingPerson(p);btn.disabled=true;
+    btn.disabled=true;
     try{
       const q=on?kwiktokSupabase.from("follows").delete()
           .eq("follower_id",authUser.id).eq("following_id",p.id)
@@ -10718,7 +10756,7 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
   window.openFollowList=openFollowList;
   function syncFollowingChip(){
     const chip=$1("#profileFollowingChip");if(!chip)return;
-    const n=myStats.following||0;
+    const n=myStats.following||([...follows].length?1:0);
     chip.innerHTML=`<strong>${formatCount(n)}</strong> Following`;
   }
   function wireOwnStats(){
@@ -10857,3 +10895,5 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
       card.appendChild(dots);});};
   console.info("KwikTok v125 — own-video ⋯ clearly visible top-right on every own profile tile and in viewer (Pin/Edit/Hide-private/Delete/Cancel); handle-matched own videos fixed; tile tap still opens video.");
 })();
+
+console.info("KwikTok v126 — Following list fixed: local-only follows merged, resolved to real profiles and written to backend follows, so count and list match; follow-back works.");

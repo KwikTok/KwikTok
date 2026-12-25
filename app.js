@@ -10949,7 +10949,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
       if(navigator.share){try{await navigator.share({title:p.title,text,url:p.url});return;}catch{}}
       try{await navigator.clipboard.writeText(text);toast("Product buy link copied ↗");}catch{toast(p.url);}});
     const addCart=document.createElement("button");addCart.type="button";addCart.textContent="🛒 Add to cart";
-    addCart.addEventListener("click",()=>window.ksAddCart&&window.ksAddCart(p));
+    addCart.dataset.ksAdd=p.id;addCart.addEventListener("click",()=>window.ksAddCart&&window.ksAddCart(p));
     const detail=document.createElement("button");detail.type="button";detail.textContent="Details";
     detail.addEventListener("click",()=>window.ksDetail&&window.ksDetail(p));
     el.querySelector(".ks-photo").addEventListener("click",()=>window.ksDetail&&window.ksDetail(p));
@@ -11139,7 +11139,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
     const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now on eBay";
     buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";
     const add=document.createElement("button");add.type="button";add.textContent="🛒 Add to cart";
-    add.addEventListener("click",()=>{window.ksAddCart(p);o.remove();shopTab="cart";renderShop();});
+    add.dataset.ksAdd=p.id;add.addEventListener("click",()=>{window.ksAddCart(p);o.remove();shopTab="cart";renderShop();});
     row.append(buy,add);
     o.querySelector(".ks-detail-x").addEventListener("click",()=>o.remove());
     o.addEventListener("click",e=>{if(e.target===o)o.remove();});
@@ -11228,3 +11228,83 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
 })();
 
 console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural product photos for 6 eBay picks, no cartoon/icon tiles.");
+
+/* ===== v132 Add to Cart fix =====
+   Root cause: static-card Add buttons relied on a one-time bind at the
+   very end of app.js (dataset.ksBound); if that bind was missed/stale
+   on the phone, taps did nothing while Buy (plain link) worked.
+   Fix: one capture-phase delegated handler for every [data-ks-add]
+   (static trending, showcase, detail), standalone cart render that
+   does not depend on the renderShop chain, badge+toast, persistence. */
+(function(){
+  const CATALOG={
+   "ebay-adidas-galaxy7":{title:"adidas men Galaxy 7 Running Shoes",price:22,cond:"New",sold:19708,img:"assets/products/adidas-galaxy7.svg?v=132",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-crocs-cozzzy":{title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,cond:"New · Free shipping",sold:11372,img:"assets/products/crocs-cozzzy.svg?v=132",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-airpods-pro3":{title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,cond:"Refurbished · Free shipping",sold:3671,img:"assets/products/airpods-pro3.svg?v=132",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-watch-se3":{title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,cond:"Refurbished · Free shipping",sold:3063,img:"assets/products/apple-watch-se3.svg?v=132",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-uzzle":{title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,cond:"New · Free shipping",sold:2655,img:"assets/products/uzzle.svg?v=132",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-needoh":{title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,cond:"New · Free shipping",sold:1259,img:"assets/products/needoh.svg?v=132",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}};
+  const get=()=>store.get("ksCart",[]);
+  const save=c=>store.set("ksCart",c);
+  function badge(){const n=get().reduce((a,x)=>a+(x.qty||1),0);
+    const l=document.querySelector("#cartTabLabel");
+    if(l)l.textContent="🛒 Cart"+(n?" ("+n+")":"");return n;}
+  function renderCart(){
+    badge();
+    const box=document.querySelector("#cartList");if(!box)return;
+    const c=get();box.innerHTML="";
+    if(!c.length){box.innerHTML='<p class="muted">Your cart is empty.</p>';}
+    let total=0;
+    c.forEach(line=>{
+      total+=Number(line.price)*line.qty;
+      const r=document.createElement("div");r.className="cart-row ks-cart-row";
+      const lab=document.createElement("span");
+      lab.innerHTML=(line.img?`<img class="ks-cart-img" src="${line.img}" alt=""> `:"")+
+        escapeHtml(`${line.title} · $${Number(line.price).toFixed(2)} · ${line.cond||""} #ad`);
+      const minus=document.createElement("button");minus.type="button";minus.textContent="−";
+      minus.onclick=()=>{line.qty--;save(get().map(x=>x.id===line.id?line:x).filter(x=>x.qty>0));renderCart();};
+      const qty=document.createElement("strong");qty.textContent=line.qty;
+      const plus=document.createElement("button");plus.type="button";plus.textContent="+";
+      plus.onclick=()=>{line.qty++;save(get().map(x=>x.id===line.id?line:x));renderCart();};
+      const rem=document.createElement("button");rem.type="button";rem.textContent="🗑 Remove";
+      rem.onclick=()=>{save(get().filter(x=>x.id!==line.id));renderCart();toast("Removed from cart.");};
+      const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout on eBay";
+      buy.href=line.url;buy.target="_blank";buy.rel="noopener sponsored";
+      r.append(lab,minus,qty,plus,rem,buy);box.appendChild(r);});
+    const totals=document.querySelector("#cartTotals");
+    if(totals)totals.textContent=c.length?("Total $"+total.toFixed(2)+" — checkout on eBay with your address & payment. #ad"):"";
+    const btn=document.querySelector("#shopPanel-cart button.primary");
+    if(btn){btn.disabled=!c.length;btn.textContent=c.length?"Checkout on eBay 🛍️":"Checkout";
+      btn.onclick=()=>{if(c.length)window.open(c[0].url,"_blank","noopener");};}
+  }
+  window.ksRenderCart=renderCart;
+  window.ksAddCart=function(p){
+    if(!p||!p.id)return;
+    const base=CATALOG[p.id]||{};
+    const c=get();const line=c.find(x=>x.id===p.id);
+    if(line){line.qty=(line.qty||1)+1;Object.assign(line,{img:line.img||base.img||p.img||"",url:line.url||base.url||p.url||"",cond:line.cond||base.cond||p.cond||""});}
+    else c.push({id:p.id,title:p.title||base.title||"Product",price:Number(p.price||base.price||0),
+      url:p.url||base.url||"",cond:p.cond||base.cond||"",sold:p.sold||base.sold||0,
+      img:p.img||base.img||"",icon:p.icon||"🛍️",qty:1});
+    save(c);badge();renderCart();
+    toast("🛒 Added to cart: "+(p.title||base.title||"Product")+" — tap Cart ("+badge()+")");
+    const b=document.querySelector(`[data-ks-add="${p.id}"]`);
+    if(b){const old=b.textContent;b.textContent="✓ Added to cart";setTimeout(()=>{b.textContent=old;},1600);}
+  };
+  document.addEventListener("click",e=>{
+    const add=e.target.closest&&e.target.closest("[data-ks-add]");
+    if(add){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      const id=add.dataset.ksAdd;const card=add.closest("[data-ks-static],.ks-card,#ksDetail");
+      const base=CATALOG[id]||{};
+      window.ksAddCart({id,title:card?.querySelector("strong,h3")?.textContent||base.title,
+        price:Number((card?.querySelector(".ks-price")?.textContent||"").replace(/[^0-9.]/g,""))||base.price,
+        url:card?.querySelector(".ks-buy")?.href||base.url,
+        img:card?.querySelector(".ks-photo img")?.getAttribute("src")||base.img,cond:base.cond,sold:base.sold});
+      document.querySelector("#ksDetail")?.remove();
+      return;}
+    const tab=e.target.closest&&e.target.closest('[data-shop-tab="cart"]');
+    if(tab)setTimeout(renderCart,0);
+  },true);
+  badge();renderCart();
+  console.info("KwikTok v132 — Add to Cart fixed: delegated handler for static/showcase/detail, badge+toast, cart photo/price/qty/remove/total, persists, checkout eBay.");
+})();

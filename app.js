@@ -10171,3 +10171,82 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
   };
   console.info("KwikTok v119 — Premium Creator Profile: neon banner, no crowns, Follow+, five functional highlights (staff publish/edit/remove), All/Reposts/Saved/Liked, fullscreen viewer, own-video 3-dot edit/delete.");
 })();
+
+/* ===== v120 profile exact to screenshot: city banner, avatar+stats row,
+   icon tabs, 2-col grid, premium highlight icons, crowns + envelope removed ===== */
+(function(){
+  const $1=s=>document.querySelector(s);
+  // envelope/message icon removed from profile entirely (Davincci)
+  $1("#profileMessageBtn")?.remove();
+  // white outline gear like screenshot
+  const gear=$1("#settingsBtn");
+  if(gear)gear.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>';
+  // share + wallet white outline icons like screenshot
+  const share=$1("#shareProfileBtn");
+  if(share)share.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5.5 19.5 12 13 18.5"/><path d="M19 12H9a5 5 0 0 0-5 5v1.5"/></svg>';
+  const wallet=$1("#walletBtn");
+  if(wallet)wallet.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 10h16"/><rect x="14.5" y="13" width="4" height="3" rx="1"/></svg><span hidden>Wallet</span>';
+  // avatar + stats one row; name/handle/bio below (screenshot order)
+  const view=$1("#profileView"), head=view?.querySelector(".profile-head"),
+        stats=view?.querySelector(".profile-stats"), avatarWrap=view?.querySelector(".profile-avatar-wrap"),
+        pid=view?.querySelector(".profile-id");
+  if(view&&head&&stats&&avatarWrap&&pid&&!view.querySelector(".pk-row")){
+    const row=document.createElement("div");row.className="pk-row";
+    head.before(row);row.append(avatarWrap,stats);head.append(pid);
+    // stats exactly screenshot: Followers / Likes / Views / Videos (real counts)
+    const cells=[...stats.children];
+    const byLabel={};cells.forEach(c=>byLabel[c.querySelector("span")?.textContent.trim()]=c);
+    if(byLabel.Following){byLabel.Following.hidden=true;
+      const v=document.createElement("div");v.innerHTML='<strong id="statViews">0</strong><span>Views</span>';
+      stats.append(v);}
+    ["Followers","Likes","Views","Videos"].forEach(l=>{const c=[...stats.children].find(x=>x.querySelector("span")?.textContent.trim()===l);if(c)stats.append(c);});
+  }
+  // premium gradient highlight icons (star/megaphone/people/globe/heart, no crown)
+  const grad=(id,a,b)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+  const ICONS={
+    Updates:`<svg viewBox="0 0 24 24" aria-hidden="true">${grad("pkStar","#22d3ee","#ec4899")}<path fill="url(#pkStar)" d="m12 2.6 2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.45l-5.8 3.05 1.1-6.47L2.6 9.45l6.5-.95z"/></svg>`,
+    Community:`<svg viewBox="0 0 24 24" aria-hidden="true">${grad("pkMega","#e879f9","#7c3aed")}<path fill="url(#pkMega)" d="M3 10v4a1 1 0 0 0 1 1h2l4.5 4.5v-15L6 9H4a1 1 0 0 0-1 1z"/><path fill="#f472b6" d="M10.5 4.5 19 2v20l-8.5-2.5z"/><path stroke="#22d3ee" stroke-width="1.8" fill="none" stroke-linecap="round" d="M21.5 9a4.5 4.5 0 0 1 0 6"/></svg>`,
+    Tips:`<svg viewBox="0 0 24 24" aria-hidden="true">${grad("pkPpl","#22d3ee","#a855f7")}<circle cx="9" cy="8" r="3.4" fill="url(#pkPpl)"/><path fill="url(#pkPpl)" d="M2.8 20c.7-3.4 3.1-5.2 6.2-5.2s5.5 1.8 6.2 5.2z"/><circle cx="17.2" cy="9" r="2.7" fill="#ec4899"/><path fill="#ec4899" d="M16.4 14.9c2.6.2 4.3 1.9 4.9 5.1h-4.4c-.3-2-.8-3.7-1.7-5.1z"/></svg>`,
+    News:`<svg viewBox="0 0 24 24" aria-hidden="true">${grad("pkGlobe","#38bdf8","#a855f7")}<circle cx="12" cy="12" r="9" fill="none" stroke="url(#pkGlobe)" stroke-width="2"/><path fill="none" stroke="url(#pkGlobe)" stroke-width="1.7" d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg>`,
+    "Love KwikTok":`<svg viewBox="0 0 24 24" aria-hidden="true">${grad("pkHeart","#f472b6","#db2777")}<path fill="url(#pkHeart)" d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5.1 5 7.8 5c1.7 0 3.3.9 4.2 2.3C12.9 5.9 14.5 5 16.2 5 18.9 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z"/></svg>`};
+  const paintHighlights=root=>root.querySelectorAll(".pk-highlight").forEach(b=>{
+    const label=b.textContent.trim(),i=b.querySelector("i");
+    if(i&&ICONS[label])i.innerHTML=ICONS[label];});
+  paintHighlights(document);
+  // icon-only tabs like screenshot: grid / play / bookmark / heart
+  const TABICONS={videos:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="4.6" height="4.6" rx="1"/><rect x="9.7" y="4" width="4.6" height="4.6" rx="1"/><rect x="15.4" y="4" width="4.6" height="4.6" rx="1"/><rect x="4" y="9.7" width="4.6" height="4.6" rx="1"/><rect x="9.7" y="9.7" width="4.6" height="4.6" rx="1"/><rect x="15.4" y="9.7" width="4.6" height="4.6" rx="1"/><rect x="4" y="15.4" width="4.6" height="4.6" rx="1"/><rect x="9.7" y="15.4" width="4.6" height="4.6" rx="1"/><rect x="15.4" y="15.4" width="4.6" height="4.6" rx="1"/></svg>',
+    reposts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z"/></svg>',
+    saved:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11V21L12 16.6 6.5 21z"/></svg>',
+    liked:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.9 5c1.7 0 3.2.9 4.1 2.3C12.9 5.9 14.4 5 16.1 5c2.5 0 4.4 2 4.4 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>'};
+  document.querySelectorAll("#profileView .ptab").forEach(b=>{
+    if(TABICONS[b.dataset.ptab]){b.innerHTML=TABICONS[b.dataset.ptab];
+      b.setAttribute("aria-label",{videos:"All Videos",reposts:"Reposts",saved:"Saved",liked:"Liked Videos"}[b.dataset.ptab]);}});
+  // tile view count bottom-left like screenshot
+  const tileV119=tile;
+  tile=function(v,opts={}){const b=tileV119(v,opts);
+    const s=b.querySelector(":scope > span:not(.tile-badge):not(.pk-tile-menu)");
+    if(s)s.textContent="▶ "+formatCount(v.views||0);return b;};
+  // real Views stat + strip crowns from bio/badge + verified check on avatar
+  const refreshV119=refreshUser;
+  refreshUser=function(){refreshV119();
+    const sv=$1("#statViews");
+    if(sv)sv.textContent=formatCount(myVideos().filter(x=>!x.private).reduce((n,x)=>n+(x.views||0),0));
+    const bio=$1("#profileBio");if(bio)bio.textContent=bio.textContent.replace(/👑\s*/g,"");
+    const plus=$1("#profileAddStatus"),badge=$1("#profileBadge");
+    if(plus)plus.textContent=(badge&&/[✓✔]/.test(badge.textContent))?"✓":"+";};
+  // visitor profile: same banner/highlights/icons, Views stat, no envelope
+  const openV119=openCreatorProfile;
+  openCreatorProfile=async function(v){await openV119(v);
+    const cv=$1("#creatorProfileView");if(!cv)return;
+    paintHighlights(cv);
+    cv.querySelectorAll(".ptab").forEach(b=>{const m={"All Videos":"videos","Reposts":"reposts","Saved":"saved","Liked":"liked"};
+      const k=m[b.textContent.trim()];if(k&&TABICONS[k]){b.innerHTML=TABICONS[k];b.setAttribute("aria-label",b.textContent.trim());}});
+    const st=cv.querySelector(".stats");
+    if(st){const cells=[...st.children];
+      const fol=cells.find(c=>c.querySelector("span")?.textContent.trim()==="Following");
+      if(fol){fol.querySelector("strong").textContent=formatCount(allVideos().filter(x=>x.author===v.author&&!x.private).reduce((n,x)=>n+(x.views||0),0));
+        fol.querySelector("span").textContent="Views";}
+      ["Followers","Likes","Views","Videos"].forEach(l=>{const c=[...st.children].find(x=>x.querySelector("span")?.textContent.trim()===l);if(c)st.append(c);});}
+    cv.querySelectorAll("#profileBio").forEach(b=>b.textContent=b.textContent.replace(/👑\s*/g,""));};
+  console.info("KwikTok v120 — profile exact to screenshot: neon city banner (crowns removed), avatar+stats row Followers/Likes/Views/Videos, gradient Edit Profile + share/wallet, premium highlights, icon tabs, 2-col grid, envelope removed, settings kept.");
+})();

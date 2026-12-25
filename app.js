@@ -10907,12 +10907,12 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
    on-device and sync when showcase tables exist (schema.sql v127). */
 (function(){
   const CATALOG=[
-   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
+   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",img:"assets/products/adidas-galaxy7.svg?v=131",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",img:"assets/products/crocs-cozzzy.svg?v=131",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",img:"assets/products/airpods-pro3.svg?v=131",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",img:"assets/products/apple-watch-se3.svg?v=131",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",img:"assets/products/uzzle.svg?v=131",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",img:"assets/products/needoh.svg?v=131",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
   const custom=()=>store.get("showcaseCustom",[]);
   const all=()=>[...custom(),...CATALOG];
   const byId=id=>all().find(p=>p.id===id)||null;
@@ -10935,7 +10935,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
   }
   function card(p,opts={}){
     const el=document.createElement("article");el.className="ks-card"+(opts.wide?" ks-wide":"");
-    el.innerHTML=`<div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}"><span>${p.icon||"🛍️"}</span><em>#ad</em></div>
+    el.innerHTML=`<div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}">${p.img?`<img src="${p.img}" alt="" loading="lazy">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div>
       <strong></strong><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
       <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")}</div>
       <div class="ks-meta">${escapeHtml(p.store||"Shop")} affiliate · KwikTok may earn commission</div>`;
@@ -11122,14 +11122,14 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
   const save=c=>store.set("ksCart",c);
   window.ksAddCart=function(p){
     const c=ksCart();const line=c.find(x=>x.id===p.id);
-    if(line)line.qty++;else c.push({id:p.id,title:p.title,price:Number(p.price),url:p.url,cond:p.cond||"",sold:p.sold||0,icon:p.icon||"🛍️",qty:1});
+    if(line)line.qty++;else c.push({id:p.id,title:p.title,price:Number(p.price),url:p.url,cond:p.cond||"",sold:p.sold||0,icon:p.icon||"🛍️",img:p.img||"",qty:1});
     save(c);toast("🛒 Added to cart: "+p.title);renderShop();
   };
   window.ksDetail=function(p){
     document.querySelector("#ksDetail")?.remove();
     const o=document.createElement("div");o.id="ksDetail";o.className="ks-detail-overlay";
     o.innerHTML=`<div class="ks-detail"><button class="ks-detail-x" type="button" aria-label="Close">✕</button>
-      <div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}"><span>${p.icon||"🛍️"}</span><em>#ad</em></div>
+      <div class="ks-photo" style="background:#fff">${p.img?`<img src="${p.img}" alt="">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div>
       <h3></h3><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
       <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")} · ${escapeHtml(p.cat||p.category||"")}</div>
       <p class="muted small">Trending deal on ${escapeHtml(p.store||"eBay")} — tap Buy now or Checkout and finish with your address &amp; payment on ${escapeHtml(p.store||"eBay")}. #ad affiliate link, KwikTok may earn commission.</p>
@@ -11172,7 +11172,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
           total+=line.price*line.qty;
           const r=document.createElement("div");r.className="cart-row ks-cart-row";
           const lab=document.createElement("span");
-          lab.textContent=`${line.icon} ${line.title} · $${line.price.toFixed(2)} · ${line.cond} #ad`;
+          lab.innerHTML=(line.img?`<img class="ks-cart-img" src="${line.img}" alt=""> `:"")+escapeHtml(`${line.title} · $${line.price.toFixed(2)} · ${line.cond} #ad`);
           const minus=document.createElement("button");minus.textContent="−";
           minus.addEventListener("click",()=>{line.qty--;save(c.filter(x=>x.qty>0));renderShop();});
           const qty=document.createElement("strong");qty.textContent=line.qty;
@@ -11216,7 +11216,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
         window.ksAddCart&&window.ksAddCart({id:b.dataset.ksAdd,
           title:card?.querySelector("strong")?.textContent||"Product",
           price:Number((card?.querySelector(".ks-price")?.textContent||"0").replace(/[^0-9.]/g,"")),
-          url:a?a.href:"",cond:"",sold:0,icon:"🛍️"});
+          url:a?a.href:"",cond:"",sold:0,icon:"🛍️",img:card?.querySelector(".ks-photo img")?.getAttribute("src")||""});
       });});
     const empty=document.querySelector("#shopEmpty");
     if(empty&&document.querySelector("#ksStaticTrending"))empty.hidden=true;
@@ -11226,3 +11226,5 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
   renderShop=function(){prev();bind();};
   console.info("KwikTok v130 — Shop products static in HTML + cache-bust fix: version from script tag only, stale phones auto-update, Trending renders logged in/out.");
 })();
+
+console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural product photos for 6 eBay picks, no cartoon/icon tiles.");

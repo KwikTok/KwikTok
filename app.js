@@ -10950,7 +10950,13 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
       const text=`🛍️ ${p.title} · $${Number(p.price).toFixed(2)} · ${Number(p.sold||0).toLocaleString()} sold #ad Buy: ${p.url}`;
       if(navigator.share){try{await navigator.share({title:p.title,text,url:p.url});return;}catch{}}
       try{await navigator.clipboard.writeText(text);toast("Product buy link copied ↗");}catch{toast(p.url);}});
-    row.append(buy,share);
+    const addCart=document.createElement("button");addCart.type="button";addCart.textContent="🛒 Add to cart";
+    addCart.addEventListener("click",()=>window.ksAddCart&&window.ksAddCart(p));
+    const detail=document.createElement("button");detail.type="button";detail.textContent="Details";
+    detail.addEventListener("click",()=>window.ksDetail&&window.ksDetail(p));
+    el.querySelector(".ks-photo").addEventListener("click",()=>window.ksDetail&&window.ksDetail(p));
+    el.querySelector("strong").addEventListener("click",()=>window.ksDetail&&window.ksDetail(p));
+    row.append(buy,addCart,detail,share);
     if(opts.promote){
       const pr=document.createElement("button");pr.type="button";pr.textContent="🎥 Promote";
       pr.addEventListener("click",()=>requireSignIn(()=>{
@@ -11110,4 +11116,88 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
   renderProfileShowcase();
   if(!$("#shopView")?.hidden)renderShop();
   console.info("KwikTok v127 — Shop Showcase: eBay affiliate catalog in Shop + Founder profile showcase, #ad/refurbished labels, direct Buy, apply via verification, approved add/custom products, attach product to video so shares carry buy link.");
+})();
+
+/* ===== v129 Shop products prominent + cart/detail/checkout ===== */
+(function(){
+  const ksCart=()=>store.get("ksCart",[]);
+  const save=c=>store.set("ksCart",c);
+  window.ksAddCart=function(p){
+    const c=ksCart();const line=c.find(x=>x.id===p.id);
+    if(line)line.qty++;else c.push({id:p.id,title:p.title,price:Number(p.price),url:p.url,cond:p.cond||"",sold:p.sold||0,icon:p.icon||"🛍️",qty:1});
+    save(c);toast("🛒 Added to cart: "+p.title);renderShop();
+  };
+  window.ksDetail=function(p){
+    document.querySelector("#ksDetail")?.remove();
+    const o=document.createElement("div");o.id="ksDetail";o.className="ks-detail-overlay";
+    o.innerHTML=`<div class="ks-detail"><button class="ks-detail-x" type="button" aria-label="Close">✕</button>
+      <div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}"><span>${p.icon||"🛍️"}</span><em>#ad</em></div>
+      <h3></h3><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
+      <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")} · ${escapeHtml(p.cat||p.category||"")}</div>
+      <p class="muted small">Trending deal on ${escapeHtml(p.store||"eBay")} — tap Buy now or Checkout and finish with your address &amp; payment on ${escapeHtml(p.store||"eBay")}. #ad affiliate link, KwikTok may earn commission.</p>
+      <div class="ks-row"></div></div>`;
+    o.querySelector("h3").textContent=p.title;
+    const row=o.querySelector(".ks-row");
+    const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now on eBay";
+    buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";
+    const add=document.createElement("button");add.type="button";add.textContent="🛒 Add to cart";
+    add.addEventListener("click",()=>{window.ksAddCart(p);o.remove();shopTab="cart";renderShop();});
+    row.append(buy,add);
+    o.querySelector(".ks-detail-x").addEventListener("click",()=>o.remove());
+    o.addEventListener("click",e=>{if(e.target===o)o.remove();});
+    document.body.appendChild(o);
+  };
+  const renderShopV128=renderShop;
+  renderShop=function(){
+    renderShopV128();
+    const c=ksCart();const count=c.reduce((n,x)=>n+x.qty,0);
+    const sellerCount=(typeof cart!=="undefined"?cart:[]).reduce((n,x)=>n+x.qty,0);
+    const label=$("#cartTabLabel");
+    if(label)label.textContent="🛒 Cart"+((count+sellerCount)?" ("+(count+sellerCount)+")":"");
+    if(shopTab==="shop"){
+      const grid=$("#productGrid");
+      if(grid&&!$("#ksTrendingHead")){
+        const h=document.createElement("h3");h.id="ksTrendingHead";h.className="ks-trending-head";
+        h.textContent="🔥 Trending now — tap a product, add to cart, buy directly";
+        grid.before(h);
+      }
+      const empty=$("#shopEmpty");if(empty&&grid&&grid.children.length)empty.hidden=true;
+    }
+    if(shopTab==="cart"){
+      const box=$("#cartList");if(!box)return;
+      box.querySelector("#ksCartBox")?.remove();
+      if(c.length){
+        if(box.textContent.includes("Your cart is empty"))box.innerHTML="";
+        const wrap=document.createElement("div");wrap.id="ksCartBox";
+        let total=0;
+        c.forEach(line=>{
+          total+=line.price*line.qty;
+          const r=document.createElement("div");r.className="cart-row ks-cart-row";
+          const lab=document.createElement("span");
+          lab.textContent=`${line.icon} ${line.title} · $${line.price.toFixed(2)} · ${line.cond} #ad`;
+          const minus=document.createElement("button");minus.textContent="−";
+          minus.addEventListener("click",()=>{line.qty--;save(c.filter(x=>x.qty>0));renderShop();});
+          const qty=document.createElement("strong");qty.textContent=line.qty;
+          const plus=document.createElement("button");plus.textContent="+";
+          plus.addEventListener("click",()=>{line.qty++;save(c);renderShop();});
+          const rem=document.createElement("button");rem.textContent="🗑";
+          rem.addEventListener("click",()=>{save(c.filter(x=>x!==line));renderShop();});
+          const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout on eBay";
+          buy.href=line.url;buy.target="_blank";buy.rel="noopener sponsored";
+          r.append(lab,minus,qty,plus,rem,buy);wrap.appendChild(r);
+        });
+        box.prepend(wrap);
+        const totals=$("#cartTotals");
+        if(totals)totals.textContent="Trending deals total $"+total.toFixed(2)+" — checkout on eBay with your address & payment. #ad";
+      }
+      const btn=$("#shopPanel-cart button.primary");
+      if(btn){
+        btn.disabled=!c.length;
+        btn.textContent=c.length?"Checkout on eBay 🛍️":"Checkout";
+        btn.onclick=()=>{if(c.length)window.open(c[0].url,"_blank","noopener");};
+      }
+    }
+  };
+  if(!$("#shopView")?.hidden)renderShop();
+  console.info("KwikTok v129 — Shop: 6 eBay affiliate products prominent at top without login, detail view, Add to Cart in-app, cart Checkout/Buy Now open direct eBay affiliate link; internal payment-provider wording removed from Shop.");
 })();

@@ -1869,3 +1869,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .ks-banner p{margin:4px 0 0;color:#e2e8f0;font-size:13px}
 .ks-share-product{margin:10px 14px;padding:12px;border-radius:16px;background:rgba(124,58,237,.18);border:1px solid rgba(255,255,255,.16);color:#fff}
 .ks-share-product select{flex:1;min-width:160px;padding:9px;border-radius:999px}
+.ks-trending-head{color:#fff;margin:14px 2px 8px;font-size:18px}
+.ks-card .ks-photo,.ks-card strong{cursor:pointer}
+.ks-detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.ks-detail{background:#12121f;color:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;position:relative;border:1px solid rgba(255,255,255,.18)}
+.ks-detail .ks-photo{height:190px;font-size:84px}
+.ks-detail-x{position:absolute;top:10px;right:10px;z-index:2;border:0;border-radius:999px;width:36px;height:36px;font-weight:900;cursor:pointer}
+.ks-cart-row{flex-wrap:wrap;gap:8px;align-items:center}

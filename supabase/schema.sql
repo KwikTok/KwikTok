@@ -1027,3 +1027,23 @@ create policy "creator marks comment" on public.comments
                  where v.id = comments.video_id and v.author_id = auth.uid()))
   with check (exists (select 1 from public.videos v
                  where v.id = comments.video_id and v.author_id = auth.uid()));
+
+-- ===== Assistant Manager (2026-12-24) =====
+-- davegerby21@gmail.com / @kwiktokmanagement: management/staff with
+-- support + verify + people. Founder-only controls (add/remove staff,
+-- announcements, owner tools) stay with kwiktokapp@gmail.com.
+insert into public.staff_members (email, role, permissions, active, added_by)
+values ('davegerby21@gmail.com','manager',
+  '{"support":true,"verify":true,"people":true}'::jsonb,true,'kwiktokapp@gmail.com')
+on conflict (email) do update set role='manager', active=true,
+  permissions='{"support":true,"verify":true,"people":true}'::jsonb, updated_at=now();
+update public.profiles
+set role='manager', display_name='Kwiktok Assistant Manager'
+where lower(email)='davegerby21@gmail.com';
+
+-- ===== v121 private videos: only owner reads private rows =====
+alter table public.videos add column if not exists visibility text not null default 'public';
+drop policy if exists "published videos readable" on public.videos;
+drop policy if exists "videos readable public or own" on public.videos;
+create policy "videos readable public or own" on public.videos for select
+  using (status = 'published' and (coalesce(visibility,'public') <> 'private' or auth.uid() = author_id));

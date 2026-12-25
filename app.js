@@ -752,7 +752,7 @@ async function loadRemoteVideos() {
   if (!kwiktokSupabase) return;
   try {
     let { data, error } = await kwiktokSupabase.from("videos")
-      .select("id,author_id,title,video_url,created_at,allow_download,sound_name,sound_id,filter_name,filter_css").order("created_at", { ascending: false }).limit(50);
+      .select("id,author_id,title,video_url,created_at,allow_download,sound_name,sound_id,filter_name,filter_css,visibility").order("created_at", { ascending: false }).limit(50);
     if (error) ({ data, error } = await kwiktokSupabase.from("videos")
       .select("id,author_id,title,video_url,created_at").order("created_at", { ascending: false }).limit(50));
     if (error) throw error;
@@ -766,12 +766,12 @@ async function loadRemoteVideos() {
     const byId = Object.fromEntries((profs || []).map((x) => [x.id, x]));
     const { data: likeRows } = await kwiktokSupabase.from("likes").select("video_id").in("video_id", data.map((v) => v.id));
     const likeCounts = {}; (likeRows || []).forEach((r) => { likeCounts[r.video_id] = (likeCounts[r.video_id] || 0) + 1; });
-    remoteVideos = data.filter((v) => v.video_url).map((v) => ({
+    remoteVideos = data.filter((v) => v.video_url && (v.visibility !== "private" || (authUser && v.author_id === authUser.id))).map((v) => ({
       id: v.id, authorId: v.author_id,
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
       avatarUrl: byId[v.author_id]?.avatar_url || "",
-      caption: v.title || "KwikTok video", src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||""
+      caption: v.title || "KwikTok video", src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||"", private: v.visibility === "private"
     }));
     if (remoteVideos.length) renderFeed();
   } catch (e) { toast("Could not load online videos — showing seed videos."); }
@@ -10249,4 +10249,142 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
       ["Followers","Likes","Views","Videos"].forEach(l=>{const c=[...st.children].find(x=>x.querySelector("span")?.textContent.trim()===l);if(c)st.append(c);});}
     cv.querySelectorAll("#profileBio").forEach(b=>b.textContent=b.textContent.replace(/👑\s*/g,""));};
   console.info("KwikTok v120 — profile exact to screenshot: neon city banner (crowns removed), avatar+stats row Followers/Likes/Views/Videos, gradient Edit Profile + share/wallet, premium highlights, icon tabs, 2-col grid, envelope removed, settings kept.");
+})();
+
+/* ===== v121 profile video viewer fix + private/public toggle + no search on profile ===== */
+(function(){
+  // Search stays Home/Discover only; profile has no topbar/search (screenshot)
+  const showV120=showView;
+  showView=function(name){showV120(name);
+    const tb=document.querySelector("#topbar");
+    if(tb&&name==="profile")tb.hidden=true;
+    const sb=document.querySelector("#topSearchBtn");
+    if(sb)sb.hidden=!["feed","discover"].includes(name);};
+  // single-active guard covers viewer too
+  const pauseAllV120=pauseAllFeedVideos;
+  pauseAllFeedVideos=function(except=null){pauseAllV120(except);
+    document.querySelectorAll(".pk-viewer video").forEach(v=>{if(v!==except){try{v.pause()}catch{} v.muted=true;}});};
+  const canPlayV120=feedCanPlay;
+  feedCanPlay=function(video){
+    if(video&&video.closest&&video.closest(".pk-viewer"))
+      return !!(video.isConnected&&!document.hidden&&!feedOverlayOpen());
+    return canPlayV120(video);};
+  const playVisibleV120=playVisible;
+  playVisible=function(){
+    const vv=document.querySelector(".pk-viewer .card.current video");
+    if(vv){playOnly(vv);return;}
+    playVisibleV120();};
+  // Proper full-screen viewer: builds its own cards (feed untouched), works for
+  // own/other/private/saved/liked/repost lists, like/comment/share/save real,
+  // only the visible video plays with sound, rest pause+mute.
+  window.openProfileViewer=function(list,startId){
+    document.querySelector(".pk-viewer")?.remove();
+    pauseAllFeedVideos();
+    const viewer=document.createElement("section");viewer.className="pk-viewer";
+    const close=document.createElement("button");close.className="pk-viewer-close";close.textContent="✕";
+    close.setAttribute("aria-label","Close");
+    close.addEventListener("click",()=>{viewer.querySelectorAll("video").forEach(v=>{v.pause();v.muted=true;});
+      viewer.remove();});
+    viewer.appendChild(close);document.body.appendChild(viewer);
+    list.forEach(v=>{
+      const card=document.createElement("article");card.className="card";card.dataset.id=v.id;
+      card.innerHTML=`<video loop playsinline preload="metadata"></video>
+        <div class="meta"><div class="author"><span class="author-name"></span> <span class="author-badge"></span></div>
+        <p></p><div class="video-meta-line"><span class="view-count">👁 ${formatCount(v.views||0)}</span>
+        <span class="sound-line">🎵 ${escapeHtml(v.soundName||"Original sound · @"+v.author)}</span></div></div>
+        <div class="actions">
+        <button class="action like-btn ${liked.has(v.id)?"liked":""}" aria-label="Like"><span class="icon">❤️</span><span class="count">${likeCount(v)}</span></button>
+        <button class="action comment-btn" aria-label="Comments"><span class="icon">💬</span><span class="count">${(comments[v.id]||[]).length}</span></button>
+        <button class="action save-btn ${savedVideos.has(v.id)?"liked":""}" aria-label="Save"><span class="icon">🔖</span><span>${savedVideos.has(v.id)?"Saved":"Save"}</span></button>
+        <button class="action share-btn" aria-label="Share"><span class="icon">↗</span><span>Share</span></button>
+        <button class="action report-btn" aria-label="Report"><span class="icon">⚑</span><span>Report</span></button></div>`;
+      card.querySelector(".meta p").textContent=v.caption||"";
+      card.querySelector(".author-name").textContent="@"+v.author;
+      card.querySelector(".author-badge").innerHTML=badgeHtml(v);
+      const video=card.querySelector("video");video.src=v.src;
+      let lastTap=0;
+      video.addEventListener("click",()=>{const now=Date.now();
+        if(now-lastTap<320){heartPop(card);if(!liked.has(v.id))toggleLike(v,card);}
+        else if(video.paused)playOnly(video);else{video.pause();video.muted=true;}
+        lastTap=now;});
+      card.querySelector(".like-btn").addEventListener("click",()=>{heartPop(card);toggleLike(v,card);});
+      card.querySelector(".comment-btn").addEventListener("click",()=>openComments(v.id));
+      card.querySelector(".share-btn").addEventListener("click",()=>openShare(v));
+      card.querySelector(".report-btn").addEventListener("click",()=>requireSignIn(()=>{
+        reports.push({videoId:v.id,at:new Date().toISOString(),reason:"user report"});
+        store.set("reports",reports);
+        if(authUser&&kwiktokSupabase&&isUuid(v.id))sbWrite("Report",kwiktokSupabase.from("reports").insert({reporter_id:authUser.id,video_id:v.id,reason:"user report"}));
+        toast("Reported. Thank you — our team will review.");}));
+      card.querySelector(".save-btn").addEventListener("click",e=>requireSignIn(()=>{
+        const on=!savedVideos.has(v.id);
+        if(on)savedVideos.add(v.id);else savedVideos.delete(v.id);
+        store.set("savedVideos",[...savedVideos]);
+        e.currentTarget.classList.toggle("liked",on);
+        e.currentTarget.querySelector("span:last-child").textContent=on?"Saved":"Save";
+        toast(on?"Saved 🔖 Find it in Profile → Saved.":"Removed from Saved.");
+        if(authUser&&kwiktokSupabase&&isUuid(v.id)){
+          const q=on?kwiktokSupabase.from("saved_videos").insert({user_id:authUser.id,video_id:v.id})
+            :kwiktokSupabase.from("saved_videos").delete().eq("user_id",authUser.id).eq("video_id",v.id);
+          q.then(()=>{},()=>{});}}));
+      card.querySelector(".author-name").addEventListener("click",()=>{
+        viewer.querySelectorAll("video").forEach(x=>{x.pause();x.muted=true;});viewer.remove();
+        if(window.isOwnVideo&&window.isOwnVideo(v))showView("profile");else openCreatorProfile(v);});
+      viewer.appendChild(card);});
+    const start=viewer.querySelector(`.card[data-id="${CSS.escape(String(startId))}"]`)||viewer.querySelector(".card");
+    if(start){start.classList.add("current");start.scrollIntoView();}
+    const io=new IntersectionObserver(es=>{
+      let best=null;
+      es.forEach(e=>{const vid=e.target.querySelector("video");if(!vid)return;
+        if(e.intersectionRatio>=0.6){if(!best||e.intersectionRatio>best.r)best={e,vid,r:e.intersectionRatio};}
+        else{vid.pause();vid.muted=true;e.target.classList.remove("current");}});
+      if(best){viewer.querySelectorAll(".card").forEach(c=>c.classList.toggle("current",c===best.e.target));
+        currentVideoId=best.e.target.dataset.id;playOnly(best.vid);}
+    },{root:viewer,threshold:[0,0.25,0.5,0.6,0.75,1]});
+    viewer.querySelectorAll(".card").forEach(c=>io.observe(c));
+    if(start)playOnly(start.querySelector("video"));
+  };
+  // Own-video menu: Edit / Make private|public / Delete / Cancel
+  async function setVisibility(v,makePrivate){
+    if(!window.isOwnVideo||!window.isOwnVideo(v))return toast("You can only change your own videos.");
+    if(isUuid(v.id)){
+      if(!authUser||!kwiktokSupabase)return toast("Sign in to change this video.");
+      const {data,error}=await kwiktokSupabase.from("videos")
+        .update({visibility:makePrivate?"private":"public"})
+        .eq("id",v.id).eq("author_id",authUser.id).select("id");
+      if(error)return toast("Could not update: "+error.message);
+      if(!data||!data.length)return toast("Could not update — video not found on your account.");}
+    v.private=makePrivate;
+    localVideos.forEach(x=>{if(x.id===v.id)x.private=makePrivate;});
+    store.set("localVideos",localVideos.filter(x=>!String(x.src).startsWith("blob:")));
+    toast(makePrivate?"Video is private 🔒 Only you can see it in Profile → Private."
+                     :"Video is public 🌍 Everyone can see it.");
+    renderProfileGrid();renderFeed();refreshUser();}
+  function openOwnMenuV121(v){
+    const wrap=document.createElement("div");wrap.className="pk-sheet";
+    wrap.innerHTML=`<div class="pk-sheet-card">
+      <button data-a="edit">Edit video details</button>
+      <button data-a="vis">${v.private?"Make public":"Make private"}</button>
+      <button data-a="del" class="danger">Delete video</button>
+      <button data-a="cancel">Cancel</button></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",async e=>{
+      const a=e.target.dataset?.a;if(!a&&e.target!==wrap)return;wrap.remove();
+      if(a==="vis")await setVisibility(v,!v.private);
+      if(a==="edit"){const t=prompt("Video caption",v.caption||"");if(t===null)return;
+        if(isUuid(v.id)&&kwiktokSupabase&&authUser){
+          const {error}=await kwiktokSupabase.from("videos").update({caption:t,title:t})
+            .eq("id",v.id).eq("author_id",authUser.id);
+          toast(error?"Edit failed: "+error.message:"Caption updated ✓");}
+        v.caption=t;renderProfileGrid();}
+      if(a==="del"){await window.deleteOwnVideo(v);renderProfileGrid();refreshUser();}});}
+  const tileV120=tile;
+  tile=function(v,opts={}){const b=tileV120(v,opts);
+    const dots=b.querySelector(".pk-tile-menu");
+    if(dots&&window.isOwnVideo&&window.isOwnVideo(v)){
+      const fresh=dots.cloneNode(true);dots.replaceWith(fresh);
+      fresh.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();openOwnMenuV121(v);});}
+    return b;};
+  // Private tab reachable: long-press All Videos menu already has Private;
+  // also add Private to sort menu if missing (owner only screen)
+  console.info("KwikTok v121 — profile video tap opens full-screen viewer that plays with sound (only visible), like/comment/share/save work; own-video menu Make private/public backend-enforced, private hidden from feed/others, owner Private tab; search removed from profile (Home/Discover only).");
 })();

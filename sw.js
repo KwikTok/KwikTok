@@ -1,7 +1,7 @@
 "use strict";
-const CACHE = "kwiktok-v134";
-const ASSETS = ["styles.css?v=134", "app.js?v=134", "manifest.json?v=134",
-  "icons/icon.svg?v=134", "icons/logo-wordmark.svg?v=134",
+const CACHE = "kwiktok-v135";
+const ASSETS = ["styles.css?v=135", "app.js?v=135", "manifest.json?v=135",
+  "icons/icon.svg?v=135", "icons/logo-wordmark.svg?v=135",
   "child-safety-standards.html", "privacy-policy.html", "terms.html",
   "guidelines.html", "delete-account.html", "contact.html"];
 self.addEventListener("install", (e) => {

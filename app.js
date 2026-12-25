@@ -10907,12 +10907,22 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
    on-device and sync when showcase tables exist (schema.sql v127). */
 (function(){
   const CATALOG=[
-   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",img:"assets/products/adidas-galaxy7.svg?v=134",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",img:"assets/products/crocs-cozzzy.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",img:"assets/products/airpods-pro3.svg?v=134",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",img:"assets/products/apple-watch-se3.svg?v=134",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",img:"assets/products/uzzle.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",img:"assets/products/needoh.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
+   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",img:"assets/products/adidas-galaxy7.svg?v=135",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",img:"assets/products/crocs-cozzzy.svg?v=135",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",img:"assets/products/airpods-pro3.svg?v=135",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",img:"assets/products/apple-watch-se3.svg?v=135",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",img:"assets/products/uzzle.svg?v=135",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",img:"assets/products/needoh.svg?v=135",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"temu-translator-earbuds",title:"AI Translator Earbuds \u2014 Real-Time Translation in 150 Languages",price:7.25,sold:64000,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-translator-earbuds.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/p1ugbex5dvd"},
+   {id:"temu-lifebee-earbuds",title:"LIFEBEE True Wireless Earbuds \u2014 HiFi Stereo, Bluetooth 5.3",price:13.88,sold:76000,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-lifebee-earbuds.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/p5y0byw6fxv"},
+   {id:"temu-ai-glasses-camera",title:"AI Smart Glasses with HD Camera \u2014 Bluetooth Calling",price:26.18,sold:14000,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-ai-glasses-camera.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pdqkyimbhrk"},
+   {id:"temu-ai-glasses-translation",title:"AI Smart Glasses \u2014 Camera, Real-Time Translation, Bluetooth Calling",price:11.25,sold:7900,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-ai-glasses-translation.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pz30z8vq3ug"},
+   {id:"temu-women-vneck-dress",title:"Women's Casual V-Neck Summer Dress with Side Pockets",price:6.08,sold:100000,cat:"Fashion",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-women-vneck-dress.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pbgn2k3dp25"},
+   {id:"temu-women-shirt-dress",title:"Elegant Women's Shirt Dress with Belt",price:10.75,sold:56000,cat:"Fashion",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-women-shirt-dress.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pgkwb3z4jft"},
+   {id:"temu-baby-girl-dress",title:"Floral Print Baby Girl Dress \u2014 Ruffle Sleeve Toddler Dress",price:6.42,sold:42000,cat:"Fashion",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-baby-girl-dress.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/psbdwj1vtrj"},
+   {id:"temu-girls-butterfly-set",title:"Girls Butterfly Print Top & Flared Pants Set \u2014 2pcs",price:16.18,sold:8600,cat:"Fashion",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-girls-butterfly-set.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pwwm9a05nlc"},
+   {id:"temu-android-tablet",title:"Android 15 Tablet 10.1\" \u2014 128GB Storage, 8GB RAM",price:40.79,sold:29000,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-android-tablet.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/prr6nfiw2vv"},
+   {id:"temu-floor-tripod",title:"Adjustable Floor Tripod with Rotating Arm & Phone Holder",price:15.1,sold:20000,cat:"Electronics",icon:"🛍️",grad:"linear-gradient(135deg,#f97316,#ec4899)",img:"assets/products/temu-floor-tripod.svg?v=135",cond:"New",store:"Temu",url:"https://temu.to/k/pcljv0diae1"}];
   const custom=()=>store.get("showcaseCustom",[]);
   const all=()=>[...custom(),...CATALOG];
   const byId=id=>all().find(p=>p.id===id)||null;
@@ -10938,7 +10948,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
     el.innerHTML=`<div class="ks-photo" style="background:${p.grad||"linear-gradient(135deg,#7c3aed,#ec4899)"}">${p.img?`<img src="${p.img}" alt="" loading="lazy">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div>
       <strong></strong><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
       <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")}</div>
-      <div class="ks-meta">${escapeHtml(p.store||"Shop")} affiliate · KwikTok may earn commission</div>`;
+      <div class="ks-meta">${escapeHtml(p.store||"Shop")} affiliate</div>`;
     el.querySelector("strong").textContent=p.title;
     const row=document.createElement("div");row.className="ks-row";
     const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now";
@@ -10994,7 +11004,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
     if(!document.querySelector("#ksStaticTrending"))hits.slice().reverse().forEach(p=>grid.prepend(card(p,{wide:true,promote:true,add:true})));
     const empty=$("#shopEmpty");if(empty)empty.hidden=hits.length>0||grid.children.length>0;
     const head=$("#shopView .muted");if(head&&!head.dataset.ks){
-      head.dataset.ks="1";head.innerHTML="🔥 Trending deals &amp; Shop Showcase — buy directly. <strong>#ad</strong> affiliate picks may earn KwikTok commission.";}
+      head.dataset.ks="1";head.innerHTML="🔥 Trending deals &amp; Shop Showcase — buy directly. <strong>#ad</strong>";}
     // Affiliate apply banner
     let banner=$("#ksApplyBanner");
     if(!banner){banner=document.createElement("div");banner.id="ksApplyBanner";banner.className="ks-banner";
@@ -11132,11 +11142,11 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
       <div class="ks-photo" style="background:#fff">${p.img?`<img src="${p.img}" alt="">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div>
       <h3></h3><div class="ks-price">$${Number(p.price).toFixed(2)}</div>
       <div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")} · ${escapeHtml(p.cat||p.category||"")}</div>
-      <p class="muted small">Trending deal on ${escapeHtml(p.store||"eBay")} — tap Buy now or Checkout and finish with your address &amp; payment on ${escapeHtml(p.store||"eBay")}. #ad affiliate link, KwikTok may earn commission.</p>
+      <p class="muted small">Trending deal on ${escapeHtml(p.store||"eBay")} — tap Buy now or Checkout and finish with your address &amp; payment on ${escapeHtml(p.store||"eBay")}. #ad. </p>
       <div class="ks-row"></div></div>`;
     o.querySelector("h3").textContent=p.title;
     const row=o.querySelector(".ks-row");
-    const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now on eBay";
+    const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now";
     buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";
     const add=document.createElement("button");add.type="button";add.textContent="🛒 Add to cart";
     add.dataset.ksAdd=p.id;add.addEventListener("click",()=>{window.ksAddCart(p);o.remove();shopTab="cart";renderShop();});
@@ -11180,18 +11190,18 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
           plus.addEventListener("click",()=>{line.qty++;save(c);renderShop();});
           const rem=document.createElement("button");rem.textContent="🗑";
           rem.addEventListener("click",()=>{save(c.filter(x=>x!==line));renderShop();});
-          const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout on eBay";
+          const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout";
           buy.href=line.url;buy.target="_blank";buy.rel="noopener sponsored";
           r.append(lab,minus,qty,plus,rem,buy);wrap.appendChild(r);
         });
         box.prepend(wrap);
         const totals=$("#cartTotals");
-        if(totals)totals.textContent="Trending deals total $"+total.toFixed(2)+" — checkout on eBay with your address & payment. #ad";
+        if(totals)totals.textContent="Trending deals total $"+total.toFixed(2)+" — checkout on Temu / eBay with your address & payment. #ad";
       }
       const btn=$("#shopPanel-cart button.primary");
       if(btn){
         btn.disabled=!c.length;
-        btn.textContent=c.length?"Checkout on eBay 🛍️":"Checkout";
+        btn.textContent=c.length?"Checkout 🛍️":"Checkout";
         btn.onclick=()=>{if(c.length)window.open(c[0].url,"_blank","noopener");};
       }
     }
@@ -11238,12 +11248,22 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
    does not depend on the renderShop chain, badge+toast, persistence. */
 (function(){
   const CATALOG={
-   "ebay-adidas-galaxy7":{title:"adidas men Galaxy 7 Running Shoes",price:22,cond:"New",sold:19708,img:"assets/products/adidas-galaxy7.svg?v=134",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-crocs-cozzzy":{title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,cond:"New · Free shipping",sold:11372,img:"assets/products/crocs-cozzzy.svg?v=134",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-airpods-pro3":{title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,cond:"Refurbished · Free shipping",sold:3671,img:"assets/products/airpods-pro3.svg?v=134",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-watch-se3":{title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,cond:"Refurbished · Free shipping",sold:3063,img:"assets/products/apple-watch-se3.svg?v=134",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-uzzle":{title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,cond:"New · Free shipping",sold:2655,img:"assets/products/uzzle.svg?v=134",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-needoh":{title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,cond:"New · Free shipping",sold:1259,img:"assets/products/needoh.svg?v=134",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}};
+   "ebay-adidas-galaxy7":{title:"adidas men Galaxy 7 Running Shoes",price:22,cond:"New",sold:19708,img:"assets/products/adidas-galaxy7.svg?v=135",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-crocs-cozzzy":{title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,cond:"New · Free shipping",sold:11372,img:"assets/products/crocs-cozzzy.svg?v=135",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-airpods-pro3":{title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,cond:"Refurbished · Free shipping",sold:3671,img:"assets/products/airpods-pro3.svg?v=135",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-watch-se3":{title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,cond:"Refurbished · Free shipping",sold:3063,img:"assets/products/apple-watch-se3.svg?v=135",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-uzzle":{title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,cond:"New · Free shipping",sold:2655,img:"assets/products/uzzle.svg?v=135",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-needoh":{title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,cond:"New · Free shipping",sold:1259,img:"assets/products/needoh.svg?v=135",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "temu-translator-earbuds":{title:"AI Translator Earbuds \u2014 Real-Time Translation in 150 Languages",price:7.25,cond:"New",sold:64000,img:"assets/products/temu-translator-earbuds.svg?v=135",url:"https://temu.to/k/p1ugbex5dvd"},
+   "temu-lifebee-earbuds":{title:"LIFEBEE True Wireless Earbuds \u2014 HiFi Stereo, Bluetooth 5.3",price:13.88,cond:"New",sold:76000,img:"assets/products/temu-lifebee-earbuds.svg?v=135",url:"https://temu.to/k/p5y0byw6fxv"},
+   "temu-ai-glasses-camera":{title:"AI Smart Glasses with HD Camera \u2014 Bluetooth Calling",price:26.18,cond:"New",sold:14000,img:"assets/products/temu-ai-glasses-camera.svg?v=135",url:"https://temu.to/k/pdqkyimbhrk"},
+   "temu-ai-glasses-translation":{title:"AI Smart Glasses \u2014 Camera, Real-Time Translation, Bluetooth Calling",price:11.25,cond:"New",sold:7900,img:"assets/products/temu-ai-glasses-translation.svg?v=135",url:"https://temu.to/k/pz30z8vq3ug"},
+   "temu-women-vneck-dress":{title:"Women's Casual V-Neck Summer Dress with Side Pockets",price:6.08,cond:"New",sold:100000,img:"assets/products/temu-women-vneck-dress.svg?v=135",url:"https://temu.to/k/pbgn2k3dp25"},
+   "temu-women-shirt-dress":{title:"Elegant Women's Shirt Dress with Belt",price:10.75,cond:"New",sold:56000,img:"assets/products/temu-women-shirt-dress.svg?v=135",url:"https://temu.to/k/pgkwb3z4jft"},
+   "temu-baby-girl-dress":{title:"Floral Print Baby Girl Dress \u2014 Ruffle Sleeve Toddler Dress",price:6.42,cond:"New",sold:42000,img:"assets/products/temu-baby-girl-dress.svg?v=135",url:"https://temu.to/k/psbdwj1vtrj"},
+   "temu-girls-butterfly-set":{title:"Girls Butterfly Print Top & Flared Pants Set \u2014 2pcs",price:16.18,cond:"New",sold:8600,img:"assets/products/temu-girls-butterfly-set.svg?v=135",url:"https://temu.to/k/pwwm9a05nlc"},
+   "temu-android-tablet":{title:"Android 15 Tablet 10.1\" \u2014 128GB Storage, 8GB RAM",price:40.79,cond:"New",sold:29000,img:"assets/products/temu-android-tablet.svg?v=135",url:"https://temu.to/k/prr6nfiw2vv"},
+   "temu-floor-tripod":{title:"Adjustable Floor Tripod with Rotating Arm & Phone Holder",price:15.1,cond:"New",sold:20000,img:"assets/products/temu-floor-tripod.svg?v=135",url:"https://temu.to/k/pcljv0diae1"}};
   const get=()=>store.get("ksCart",[]);
   const save=c=>store.set("ksCart",c);
   function badge(){const n=get().reduce((a,x)=>a+(x.qty||1),0);
@@ -11268,13 +11288,13 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
       plus.onclick=()=>{line.qty++;save(get().map(x=>x.id===line.id?line:x));renderCart();};
       const rem=document.createElement("button");rem.type="button";rem.textContent="🗑 Remove";
       rem.onclick=()=>{save(get().filter(x=>x.id!==line.id));renderCart();toast("Removed from cart.");};
-      const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout on eBay";
+      const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout";
       buy.href=line.url;buy.target="_blank";buy.rel="noopener sponsored";
       r.append(lab,minus,qty,plus,rem,buy);box.appendChild(r);});
     const totals=document.querySelector("#cartTotals");
-    if(totals)totals.textContent=c.length?("Total $"+total.toFixed(2)+" — checkout on eBay with your address & payment. #ad"):"";
+    if(totals)totals.textContent=c.length?("Total $"+total.toFixed(2)+" — checkout on Temu / eBay with your address & payment. #ad"):"";
     const btn=document.querySelector("#shopPanel-cart button.primary");
-    if(btn){btn.disabled=!c.length;btn.textContent=c.length?"Checkout on eBay 🛍️":"Checkout";
+    if(btn){btn.disabled=!c.length;btn.textContent=c.length?"Checkout 🛍️":"Checkout";
       btn.onclick=()=>{if(c.length)window.open(c[0].url,"_blank","noopener");};}
   }
   window.ksRenderCart=renderCart;
@@ -11332,7 +11352,7 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
       customs.forEach(p=>{
         const el=document.createElement("article");el.className="ks-card ks-wide";el.dataset.ksCustom=p.id;
         el.dataset.category=p.cat||p.category||"Other";
-        el.innerHTML=`<div class="ks-photo">${p.img?`<img src="${p.img}" alt="" loading="lazy">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div><strong></strong><div class="ks-price">$${Number(p.price).toFixed(2)}</div><div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")} · ${escapeHtml(el.dataset.category)}</div><div class="ks-meta">${escapeHtml(p.store||"Affiliate")} affiliate · KwikTok may earn commission</div>`;
+        el.innerHTML=`<div class="ks-photo">${p.img?`<img src="${p.img}" alt="" loading="lazy">`:`<span>${p.icon||"🛍️"}</span>`}<em>#ad</em></div><strong></strong><div class="ks-price">$${Number(p.price).toFixed(2)}</div><div class="ks-meta">${Number(p.sold||0).toLocaleString()} sold · ${escapeHtml(p.cond||"New")} · ${escapeHtml(el.dataset.category)}</div><div class="ks-meta">${escapeHtml(p.store||"Affiliate")} affiliate</div>`;
         el.querySelector("strong").textContent=p.title;
         const row=document.createElement("div");row.className="ks-row";
         const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Buy now";buy.href=p.url;buy.target="_blank";buy.rel="noopener sponsored";
@@ -11353,7 +11373,7 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
 (function(){
   const sellerLines=()=>cart.map(l=>({line:l,p:allProducts().find(x=>x.id===l.productId)})).filter(x=>x.p);
   const affLines=()=>{try{return JSON.parse(localStorage.getItem("kwiktok:ksCart")||"[]")}catch(e){return[]}};
-  const storeName=u=>/amazon\./i.test(u||"")?"Amazon":/ebay\./i.test(u||"")?"eBay":"retailer";
+  const storeName=u=>/temu\./i.test(u||"")?"Temu":/amazon\./i.test(u||"")?"Amazon":/ebay\./i.test(u||"")?"eBay":"retailer";
   function totals(){let sub=0,ship=0;sellerLines().forEach(({line,p})=>{sub+=p.price*line.qty;ship+=(p.shippingCost||0)});return{sub,ship,total:sub+ship}}
   function renderMixed(){
     const box=$("#cartList");if(!box)return;
@@ -11362,7 +11382,7 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
     box.querySelector("#ksCartBox")?.remove();
     if(a.length){
       const wrap=document.createElement("div");wrap.id="ksAffCart";
-      wrap.innerHTML="<h4>🛍️ Affiliate deals #ad — checkout on the retailer</h4><p class='muted small'>These are eBay/Amazon affiliate products. You pay the retailer, they ship it, KwikTok may earn commission.</p>";
+      wrap.innerHTML="<h4>🛍️ Affiliate deals #ad — checkout on the retailer</h4><p class='muted small'>You pay the retailer, they ship it.</p>";
       a.forEach(line=>{
         const row=document.createElement("div");row.className="cart-row";
         const lab=document.createElement("span");lab.textContent=`${line.title} · ${money(line.price)} × ${line.qty||1} ${line.cond?"· "+line.cond:""}`;
@@ -11488,5 +11508,7 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
   renderShop=function(){prev();renderMixed();renderOrders();};
   window.ksOpenCheckout=openCheckout;
   if(!$("#shopView")?.hidden)renderShop();
-  console.info("KwikTok v134 — own-product in-app checkout (shipping/billing, PayPal/card secure, order pending verification, seller ship list); affiliate eBay/Amazon separate direct checkout; mixed cart sections.");
+  console.info("KwikTok v135 — own-product in-app checkout (shipping/billing, PayPal/card secure, order pending verification, seller ship list); affiliate eBay/Amazon separate direct checkout; mixed cart sections.");
 })();
+
+console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exact categories/search, direct Temu checkout, small #ad.");

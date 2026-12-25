@@ -3492,8 +3492,8 @@ document.querySelectorAll("[data-shop-tab]").forEach((b) =>
 $("#shopSearch")?.addEventListener("input", (e) => { shopQuery = e.target.value.trim().toLowerCase(); renderShop(); });
 $("#sellerCountry")?.addEventListener("change", (e) => {
   $("#sellerEligibilityNote").textContent = e.target.value === "US"
-    ? "🇺🇸 US-region seller onboarding: you can prepare listings now. Before selling opens, KwikTok must verify your identity, tax and payout details through the payment provider — your IP/location alone is not legal verification."
-    : "🌍 Seller onboarding is starting with US-region sellers. You can prepare a draft listing on this phone, but selling in your region opens later after identity, tax and payout verification. IP/location alone is not legal verification.";
+    ? "🇺🇸 Welcome, US sellers! Set up your shop, add your products and start building your showcase."
+    : "🌍 Welcome, sellers! Set up your shop, add your products and start building your showcase.";
 });
 let sellerPhotoData = "";
 $("#sellerPhoto")?.addEventListener("change", (e) => {
@@ -3550,7 +3550,7 @@ $("#createListingBtn")?.addEventListener("click", () => requireSignIn(async () =
   sellerPhotoData = ""; $("#sellerPhotoPreview").hidden = true;
   shopTab = "shop"; renderShop();
   toast(online ? "🛍️ Listing published to KwikTok Shop."
-    : "🛍️ Listing saved on this phone — it publishes online when the products table is ready.");
+    : "🛍️ Listing saved to your shop.");
 }));
 loadRemoteProducts();
 
@@ -5889,7 +5889,7 @@ console.info("KwikTok v42 — Profile top-right message + settings gear side by 
     units.addEventListener("change", () => { store.set("units", units.value); toast("Units saved ✓"); }); }
   if (region) { region.value = store.get("region", "");
     region.addEventListener("change", () => { store.set("region", region.value);
-      toast(region.value === "US" ? "Region: United States — Shop selling still needs seller verification."
+      toast(region.value === "US" ? "Region: United States 🇺🇸"
         : "Region saved ✓"); }); }
   /* Accessibility: larger text on this phone */
   const lt = $("#largeTextBtn");
@@ -10990,7 +10990,7 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
     hits.slice().reverse().forEach(p=>grid.prepend(card(p,{wide:true,promote:true,add:true})));
     const empty=$("#shopEmpty");if(empty)empty.hidden=hits.length>0||grid.children.length>0;
     const head=$("#shopView .muted");if(head&&!head.dataset.ks){
-      head.dataset.ks="1";head.textContent="Trending affiliate deals (#ad) — Buy opens eBay checkout directly, commission supports KwikTok. Seller listings below.";}
+      head.dataset.ks="1";head.innerHTML="🔥 Trending deals &amp; Shop Showcase — buy directly. <strong>#ad</strong> affiliate picks may earn KwikTok commission.";}
     // Affiliate apply banner
     let banner=$("#ksApplyBanner");
     if(!banner){banner=document.createElement("div");banner.id="ksApplyBanner";banner.className="ks-banner";

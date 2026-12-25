@@ -1878,3 +1878,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .ks-cart-row{flex-wrap:wrap;gap:8px;align-items:center}
 
 .ks-photo img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}.ks-cart-img{width:44px;height:44px;object-fit:cover;border-radius:8px;vertical-align:middle;background:#fff}
+#ksCheckout .ks-detail-card{max-height:92vh;overflow:auto}
+#ksCheckout label{display:block;margin:8px 0}
+#ksCheckout input[type=text],#ksCheckout input[type=email],#ksCheckout input[type=tel]{width:100%;box-sizing:border-box}

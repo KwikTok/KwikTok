@@ -1097,3 +1097,11 @@ create policy "video products readable" on public.video_products for select usin
 drop policy if exists "video products own write" on public.video_products;
 create policy "video products own write" on public.video_products for all
   using (auth.uid()=owner_id) with check (auth.uid()=owner_id);
+
+-- v134 own-product checkout orders (run in Supabase; webhook verifies payment)
+create table if not exists public.shop_orders (
+  id text primary key, items jsonb not null, total numeric not null,
+  email text, phone text, shipping_address jsonb, billing_address jsonb,
+  paypal_order_id text, status text default 'paid-pending-verification',
+  created_at timestamptz default now());
+alter table public.shop_orders enable row level security;

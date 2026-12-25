@@ -10907,12 +10907,12 @@ console.info("KwikTok v126 — Following list fixed: local-only follows merged, 
    on-device and sync when showcase tables exist (schema.sql v127). */
 (function(){
   const CATALOG=[
-   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",img:"assets/products/adidas-galaxy7.svg?v=133",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",img:"assets/products/crocs-cozzzy.svg?v=133",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",img:"assets/products/airpods-pro3.svg?v=133",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",img:"assets/products/apple-watch-se3.svg?v=133",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",img:"assets/products/uzzle.svg?v=133",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",img:"assets/products/needoh.svg?v=133",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
+   {id:"ebay-adidas-galaxy7",title:"adidas men Galaxy 7 Running Shoes",price:22,sold:19708,cat:"Fashion",icon:"👟",grad:"linear-gradient(135deg,#0ea5e9,#7c3aed)",img:"assets/products/adidas-galaxy7.svg?v=134",cond:"New",store:"eBay",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-crocs-cozzzy",title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,sold:11372,cat:"Fashion",icon:"🩴",grad:"linear-gradient(135deg,#ec4899,#f59e0b)",img:"assets/products/crocs-cozzzy.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-airpods-pro3",title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,sold:3671,cat:"Electronics",icon:"🎧",grad:"linear-gradient(135deg,#334155,#0ea5e9)",img:"assets/products/airpods-pro3.svg?v=134",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-watch-se3",title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,sold:3063,cat:"Electronics",icon:"⌚",grad:"linear-gradient(135deg,#7c3aed,#ec4899)",img:"assets/products/apple-watch-se3.svg?v=134",cond:"Refurbished · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-uzzle",title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,sold:2655,cat:"Other",icon:"🧩",grad:"linear-gradient(135deg,#22c55e,#0ea5e9)",img:"assets/products/uzzle.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   {id:"ebay-needoh",title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,sold:1259,cat:"Other",icon:"🫧",grad:"linear-gradient(135deg,#a855f7,#22d3ee)",img:"assets/products/needoh.svg?v=134",cond:"New · Free shipping",store:"eBay",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}];
   const custom=()=>store.get("showcaseCustom",[]);
   const all=()=>[...custom(),...CATALOG];
   const byId=id=>all().find(p=>p.id===id)||null;
@@ -11238,12 +11238,12 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
    does not depend on the renderShop chain, badge+toast, persistence. */
 (function(){
   const CATALOG={
-   "ebay-adidas-galaxy7":{title:"adidas men Galaxy 7 Running Shoes",price:22,cond:"New",sold:19708,img:"assets/products/adidas-galaxy7.svg?v=133",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-crocs-cozzzy":{title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,cond:"New · Free shipping",sold:11372,img:"assets/products/crocs-cozzzy.svg?v=133",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-airpods-pro3":{title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,cond:"Refurbished · Free shipping",sold:3671,img:"assets/products/airpods-pro3.svg?v=133",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-watch-se3":{title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,cond:"Refurbished · Free shipping",sold:3063,img:"assets/products/apple-watch-se3.svg?v=133",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-uzzle":{title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,cond:"New · Free shipping",sold:2655,img:"assets/products/uzzle.svg?v=133",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
-   "ebay-needoh":{title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,cond:"New · Free shipping",sold:1259,img:"assets/products/needoh.svg?v=133",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}};
+   "ebay-adidas-galaxy7":{title:"adidas men Galaxy 7 Running Shoes",price:22,cond:"New",sold:19708,img:"assets/products/adidas-galaxy7.svg?v=134",url:"https://www.ebay.com/itm/158370557168?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-crocs-cozzzy":{title:"Crocs Adult Classic Cozzzy Slippers",price:39.99,cond:"New · Free shipping",sold:11372,img:"assets/products/crocs-cozzzy.svg?v=134",url:"https://www.ebay.com/itm/168833152573?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-airpods-pro3":{title:"Apple AirPods Pro 3 Wireless Noise Cancelling Earbuds",price:136.99,cond:"Refurbished · Free shipping",sold:3671,img:"assets/products/airpods-pro3.svg?v=134",url:"https://www.ebay.com/itm/366736231992?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-watch-se3":{title:"Apple Watch SE 3 40MM GPS + Cellular Aluminum",price:188.23,cond:"Refurbished · Free shipping",sold:3063,img:"assets/products/apple-watch-se3.svg?v=134",url:"https://www.ebay.com/itm/157695402900?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-uzzle":{title:"The Uzzle 3.0 Family Block Puzzle Game",price:29.99,cond:"New · Free shipping",sold:2655,img:"assets/products/uzzle.svg?v=134",url:"https://www.ebay.com/itm/318874525835?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"},
+   "ebay-needoh":{title:"Schylling NeeDoh Sensory Squishy Fidget Toy",price:16.11,cond:"New · Free shipping",sold:1259,img:"assets/products/needoh.svg?v=134",url:"https://www.ebay.com/itm/960247420588?mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339213193&toolid=80003&mkevt=1"}};
   const get=()=>store.get("ksCart",[]);
   const save=c=>store.set("ksCart",c);
   function badge(){const n=get().reduce((a,x)=>a+(x.qty||1),0);
@@ -11343,4 +11343,150 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
   };
   if(!$("#shopView")?.hidden)renderShop();
   console.info("KwikTok v133 — Shop search live + exact category filters (All/Beauty/Fashion/Electronics/Home/Music/Food/Other), empty category shows No products yet.");
+})();
+
+/* ===== v134 own-product checkout inside KwikTok =====
+   Seller/own products: in-app checkout, shipping+billing address,
+   PayPal/card via PayPal secure checkout (never raw card in app),
+   order saved paid-pending-verification until backend webhook.
+   Affiliate (eBay/Amazon) items stay separate, direct retailer checkout. */
+(function(){
+  const sellerLines=()=>cart.map(l=>({line:l,p:allProducts().find(x=>x.id===l.productId)})).filter(x=>x.p);
+  const affLines=()=>{try{return JSON.parse(localStorage.getItem("kwiktok:ksCart")||"[]")}catch(e){return[]}};
+  const storeName=u=>/amazon\./i.test(u||"")?"Amazon":/ebay\./i.test(u||"")?"eBay":"retailer";
+  function totals(){let sub=0,ship=0;sellerLines().forEach(({line,p})=>{sub+=p.price*line.qty;ship+=(p.shippingCost||0)});return{sub,ship,total:sub+ship}}
+  function renderMixed(){
+    const box=$("#cartList");if(!box)return;
+    const s=sellerLines(),a=affLines();
+    // remove affiliate box injected by earlier renders, rebuild clean sections
+    box.querySelector("#ksCartBox")?.remove();
+    if(a.length){
+      const wrap=document.createElement("div");wrap.id="ksAffCart";
+      wrap.innerHTML="<h4>🛍️ Affiliate deals #ad — checkout on the retailer</h4><p class='muted small'>These are eBay/Amazon affiliate products. You pay the retailer, they ship it, KwikTok may earn commission.</p>";
+      a.forEach(line=>{
+        const row=document.createElement("div");row.className="cart-row";
+        const lab=document.createElement("span");lab.textContent=`${line.title} · ${money(line.price)} × ${line.qty||1} ${line.cond?"· "+line.cond:""}`;
+        const buy=document.createElement("a");buy.className="ks-buy";buy.textContent="Checkout on "+storeName(line.url);buy.href=line.url;buy.target="_blank";buy.rel="noopener sponsored";
+        const rem=document.createElement("button");rem.type="button";rem.textContent="🗑";rem.title="Remove";
+        rem.onclick=()=>{const c=affLines().filter(x=>x.id!==line.id);localStorage.setItem("kwiktok:ksCart",JSON.stringify(c));renderShop();};
+        row.append(lab,buy,rem);wrap.appendChild(row);});
+      box.appendChild(wrap);
+    }
+    if(s.length){
+      const head=document.createElement("h4");head.textContent="🏪 KwikTok seller products — checkout inside KwikTok";
+      box.prepend(head);
+    }
+    const t=totals();
+    const tot=$("#cartTotals");
+    if(tot)tot.textContent=(s.length?`KwikTok products: Subtotal ${money(t.sub)} · Shipping ${money(t.ship)} · Total ${money(t.total)}`:"")+(a.length?(s.length?"  ·  ":"")+`Affiliate items paid on ${storeName(a[0].url)}`:"");
+    const btn=$("#shopPanel-cart button.primary");
+    if(btn){btn.disabled=!(s.length||a.length);
+      btn.textContent=s.length?"🔒 Checkout inside KwikTok":(a.length?"Checkout on "+storeName(a[0].url)+" 🛍️":"Checkout");
+      btn.onclick=()=>{if(s.length)openCheckout();else if(a.length)window.open(a[0].url,"_blank","noopener")};}
+    const count=cart.reduce((n,c)=>n+c.qty,0)+a.reduce((n,c)=>n+(c.qty||1),0);
+    const tab=$("#cartTabLabel");if(tab)tab.textContent="🛒 Cart"+(count?" ("+count+")":"");
+  }
+  function field(id,label,type,ph,req){return `<label>${label}${req?" *":""}<input id="${id}" type="${type||"text"}" placeholder="${ph||""}" autocomplete="on"></label>`}
+  function addrFields(p){
+    return field(p+"Name","Full name","text","Your name",1)+field(p+"Address","Street address","text","123 Main St",1)+
+    field(p+"City","City","text","Miami",1)+field(p+"State","State / region","text","FL",1)+
+    field(p+"Zip","ZIP / postal code","text","33101",1)+field(p+"Country","Country","text","United States",1);}
+  function readAddr(p){const g=id=>($("#"+p+id)?.value||"").trim();
+    return{name:g("Name"),address:g("Address"),city:g("City"),state:g("State"),zip:g("Zip"),country:g("Country")};}
+  function validAddr(a){return a.name.length>1&&a.address.length>3&&a.city&&a.state&&a.zip.length>=3&&a.country}
+  function openCheckout(){
+    document.querySelector("#ksCheckout")?.remove();
+    const s=sellerLines();if(!s.length){toast("Your KwikTok cart is empty.");return}
+    const t=totals();
+    const o=document.createElement("div");o.id="ksCheckout";o.className="ks-detail-overlay";
+    o.innerHTML=`<div class="ks-detail-card" role="dialog" aria-label="KwikTok checkout">
+      <button type="button" class="ks-close" aria-label="Close">✕</button>
+      <h3>🔒 KwikTok Checkout</h3>
+      <p class="muted small">Seller products only. Pay securely with PayPal or card on PayPal's secure checkout — KwikTok never sees or stores your card.</p>
+      <h4>Order summary</h4>
+      ${s.map(({line,p})=>`<div class="cart-row"><span>${escapeHtml(p.title)} × ${line.qty}</span><strong>${money(p.price*line.qty)}</strong></div>`).join("")}
+      <p>Subtotal ${money(t.sub)} · Shipping ${money(t.ship)} · <strong>Total ${money(t.total)}</strong></p>
+      <h4>📦 Shipping address</h4>
+      ${field("coEmail","Email","email","you@email.com",1)}${field("coPhone","Phone","tel","+1 555 000 1234",1)}
+      ${addrFields("ship")}
+      <label class="muted small"><input type="checkbox" id="billSame" checked> Billing address same as shipping</label>
+      <div id="billFields" hidden><h4>🧾 Billing address</h4>${addrFields("bill")}</div>
+      <p class="muted small" id="coStatus"></p>
+      <div id="coPayPal"></div>
+      <button type="button" id="coValidate" class="primary big">Continue to secure payment</button>
+      </div>`;
+    document.body.appendChild(o);
+    o.querySelector(".ks-close").onclick=()=>o.remove();
+    o.addEventListener("click",e=>{if(e.target===o)o.remove()});
+    o.querySelector("#billSame").onchange=e=>{o.querySelector("#billFields").hidden=e.target.checked};
+    const status=o.querySelector("#coStatus");
+    function validate(){
+      const email=$("#coEmail").value.trim(),phone=$("#coPhone").value.trim();
+      const ship=readAddr("ship");
+      const bill=$("#billSame").checked?ship:readAddr("bill");
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){status.textContent="⚠️ Enter a valid email.";$("#coEmail").focus();return null}
+      if(phone.replace(/\D/g,"").length<7){status.textContent="⚠️ Enter a valid phone.";$("#coPhone").focus();return null}
+      if(!validAddr(ship)){status.textContent="⚠️ Complete every shipping address field.";return null}
+      if(!validAddr(bill)){status.textContent="⚠️ Complete every billing address field.";return null}
+      status.textContent="✅ Address complete — pay securely below.";
+      return{email,phone,ship,bill};
+    }
+    o.querySelector("#coValidate").onclick=()=>{
+      const v=validate();if(!v)return;
+      const clientId=(window.KWIKTOK_OAUTH||{}).paypalClientId||"";
+      if(!clientId){status.textContent="⚠️ PayPal setup needed before payment can open. Nothing charged.";return}
+      status.textContent="Loading secure PayPal / card checkout…";
+      const load=window.paypal&&window.paypal.Buttons?Promise.resolve(window.paypal):new Promise((res,rej)=>{
+        const sc=document.createElement("script");
+        sc.src="https://www.paypal.com/sdk/js?client-id="+encodeURIComponent(clientId)+"&currency=USD&intent=capture";
+        sc.onload=()=>res(window.paypal);sc.onerror=rej;document.head.appendChild(sc);});
+      load.then(paypal=>{
+        const holder=o.querySelector("#coPayPal");holder.innerHTML="";
+        paypal.Buttons({
+          style:{layout:"vertical",shape:"pill",label:"paypal"},
+          onClick:(data,actions)=>validate()?actions.resolve():actions.reject(),
+          createOrder:(data,actions)=>{const vv=validate();const tt=totals();
+            return actions.order.create({purchase_units:[{amount:{value:tt.total.toFixed(2),currency_code:"USD"},
+              description:"KwikTok Shop order",
+              shipping:{name:{full_name:vv.ship.name},address:{address_line_1:vv.ship.address,admin_area_2:vv.ship.city,admin_area_1:vv.ship.state,postal_code:vv.ship.zip,country_code:"US"}}}]});},
+          onApprove:async(data,actions)=>{
+            status.textContent="Payment approved — confirming with PayPal…";
+            try{
+              const details=await actions.order.capture();
+              const vv=validate();const tt=totals();
+              const order={id:"KT-"+Date.now().toString(36).toUpperCase(),
+                items:sellerLines().map(({line,p})=>({productId:p.id,title:p.title,price:p.price,qty:line.qty,sellerId:p.sellerId||null})),
+                subtotal:tt.sub,shippingCost:tt.ship,total:tt.total,
+                email:vv.email,phone:vv.phone,shippingAddress:vv.ship,billingAddress:vv.bill,
+                paypalOrderId:details.id||data.orderID,status:"paid-pending-verification",createdAt:new Date().toISOString()};
+              const orders=store.get("orders",[]);orders.unshift(order);store.set("orders",orders);
+              if(window.kwiktokSupabase){try{await kwiktokSupabase.from("shop_orders").insert({id:order.id,items:order.items,total:order.total,email:order.email,phone:order.phone,shipping_address:order.shippingAddress,billing_address:order.billingAddress,paypal_order_id:order.paypalOrderId,status:order.status})}catch(e){}}
+              cart=[];store.set("cart",cart);
+              status.textContent="✅ Payment received. Order "+order.id+" saved — pending payment verification. Seller will ship to your address after verification.";
+              toast("✅ Order "+order.id+" received — pending verification.");
+              renderShop();renderOrders();
+            }catch(e){status.textContent="⚠️ PayPal could not confirm this payment. No order saved. Check PayPal before trying again."}
+          },
+          onCancel:()=>{status.textContent="Checkout cancelled — nothing was charged."},
+          onError:()=>{status.textContent="⚠️ Checkout error — nothing was charged by KwikTok. Try again."}
+        }).render(holder);
+        o.querySelector("#coValidate").hidden=true;
+      }).catch(()=>{status.textContent="⚠️ Could not load PayPal checkout. Nothing was charged."});
+    };
+  }
+  function renderOrders(){
+    const panel=$("#shopPanel-orders");if(!panel)return;
+    const orders=store.get("orders",[]);
+    const mine=orders.filter(o=>o.items.some(i=>!i.sellerId||(window.authUser&&i.sellerId===authUser.id)||allProducts().some(p=>p.id===i.productId&&(p.mine||(authUser&&p.sellerId===authUser.id)))));
+    panel.innerHTML="<h3>📦 Your orders</h3>"+(orders.length?orders.map(o=>
+      `<div class="cart-row"><span><strong>${escapeHtml(o.id)}</strong> · ${o.items.map(i=>escapeHtml(i.title)+" × "+i.qty).join(", ")}<br><span class="muted small">${escapeHtml(o.status)} · Ship to ${escapeHtml(o.shippingAddress.name)}, ${escapeHtml(o.shippingAddress.address)}, ${escapeHtml(o.shippingAddress.city)} ${escapeHtml(o.shippingAddress.zip)}</span></span><strong>${money(o.total)}</strong></div>`).join("")
+      :'<p class="muted">No orders yet — your purchases will appear here. Happy shopping! 🛍️</p>')
+      +(mine.length?'<h3>🏪 Orders to ship (seller)</h3>'+mine.map(o=>
+      `<div class="cart-row"><span><strong>${escapeHtml(o.id)}</strong> · ${o.items.map(i=>escapeHtml(i.title)+" × "+i.qty).join(", ")}<br><span class="muted small">Ship to ${escapeHtml(o.shippingAddress.name)}, ${escapeHtml(o.shippingAddress.address)}, ${escapeHtml(o.shippingAddress.city)}, ${escapeHtml(o.shippingAddress.state)} ${escapeHtml(o.shippingAddress.zip)}, ${escapeHtml(o.shippingAddress.country)} · ${escapeHtml(o.phone)} · ${escapeHtml(o.email)} · ${escapeHtml(o.status)}</span></span></div>`).join(""):"");
+  }
+  const prev=renderShop;
+  renderShop=function(){prev();renderMixed();renderOrders();};
+  window.ksOpenCheckout=openCheckout;
+  if(!$("#shopView")?.hidden)renderShop();
+  console.info("KwikTok v134 — own-product in-app checkout (shipping/billing, PayPal/card secure, order pending verification, seller ship list); affiliate eBay/Amazon separate direct checkout; mixed cart sections.");
 })();

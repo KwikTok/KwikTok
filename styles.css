@@ -1891,3 +1891,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 #peopleSearch{width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:999px}
 #inboxView [data-inbox-main],#inboxView [data-inbox-chip],#notifMarkRead{pointer-events:auto!important;cursor:pointer}
 #tabDiscoverTop{font-weight:800}
+
+/* v137 bright covers + guaranteed ⋯ */
+.tile.pk-tile137{background:#1a1a22}
+.tile.pk-tile137 .pk-tile-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0;filter:brightness(1.08) saturate(1.06)}
+.tile.pk-tile137 video{z-index:0;filter:brightness(1.12) saturate(1.06)}
+.tile.pk-tile137.has-cover video{opacity:0}
+.tile.pk-tile137 .pk-tile-shade{background:linear-gradient(to top,rgba(0,0,0,.55),transparent 45%)!important;z-index:1}
+.tile.pk-tile137 .pk-tile-title{position:absolute;left:9px;right:9px;bottom:30px;z-index:2;color:#fff;font-size:13px;font-weight:700;line-height:1.25;text-align:left;text-shadow:0 1px 5px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;pointer-events:none;background:none;padding:0}
+.tile.pk-tile137 .pk-tile-views{bottom:8px;z-index:2;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 8px}
+.tile .pk-tile-menu137{position:absolute!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;width:46px!important;height:46px!important;min-width:46px;border-radius:50%!important;background:rgba(0,0,0,.78)!important;color:#fff!important;font-size:30px!important;font-weight:900;line-height:1;display:flex!important;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.85)!important;box-shadow:0 4px 14px rgba(0,0,0,.6);z-index:9!important;cursor:pointer;pointer-events:auto!important}

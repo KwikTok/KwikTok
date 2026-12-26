@@ -9710,7 +9710,7 @@ console.info("KwikTok v91 — photoreal gift photos with emoji fallback, gift sp
   const rose=document.createElement("button");rose.id="liveRoseBtn";rose.textContent="🌹";rose.setAttribute("aria-label","Send Rose gift");
   rose.onclick=()=>requireSignIn(()=>sendGift("🌹","Rose",1,"Interactive"));bottom.insertBefore(rose,$("#giftBtn"));
   $("#giftBtn").textContent="🎁";$("#guestsBtn").textContent="👥";$("#liveShareBtn").textContent="↗";
-  const sw=document.createElement("span");sw.className="share-wrap";$("#liveShareBtn").replaceWith(sw);sw.appendChild($("#liveShareBtn"));
+  const sw=document.createElement("span");sw.className="share-wrap";const _lsb=$("#liveShareBtn");if(_lsb){_lsb.replaceWith(sw);sw.appendChild(_lsb);}
   const badge=document.createElement("span");badge.className="share-badge";badge.id="shareBadge";badge.textContent="0";sw.appendChild(badge);}
  const fmt=n=>n>=1000?(n/1000).toFixed(2).replace(/0$/,"")+"K":String(n);
  const prevRender=renderGuests;
@@ -11708,4 +11708,97 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
     return b;
   };
   console.info("KwikTok v136 — inbox opening/refresh marks all read + badges clear, Discover people visible (top tab + bottom Discover + People Discover tab, search, follow/follow back backend), profile tap opens profile everywhere, own gallery large ⋯ Pin/Private/Edit/Delete owner-only.");
+})();
+
+/* ===== v137 bright video covers + guaranteed own-gallery ⋯ =====
+   Root causes: tiles sought to 0.1s (often black/fade) under a dark
+   shade with no cover image; ⋯ depended on auth state at render time,
+   so tiles built before sign-in settled never got one. Fix: capture a
+   real bright frame (try 25/50/75%, skip dark frames) as an <img>
+   cover cached on-device, readable title+views, and a decorator that
+   re-checks profile tiles whenever they appear / auth settles. */
+(function(){
+  const coverCache=new Map();
+  function brightness(ctx,w,h){try{const d=ctx.getImageData(0,0,w,h).data;let s=0,n=0;
+    for(let i=0;i<d.length;i+=40){s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;n++;}return n?s/n:0;}catch{return 999;}}
+  function captureCover(v,img,tileEl){
+    const key="kt-cover-"+v.id;
+    const cached=coverCache.get(v.id)||(()=>{try{return localStorage.getItem(key);}catch{return null;}})();
+    if(cached){img.src=cached;tileEl.classList.add("has-cover");return;}
+    if(v.poster||v.thumbnail||v.cover){img.src=v.poster||v.thumbnail||v.cover;tileEl.classList.add("has-cover");return;}
+    if(!v.src)return;
+    const vid=document.createElement("video");
+    vid.muted=true;vid.playsInline=true;vid.preload="auto";vid.crossOrigin="anonymous";
+    let tries=0;const fracs=[.25,.5,.75,.12];
+    const seek=()=>{try{const d=vid.duration||0;
+      vid.currentTime=d&&isFinite(d)?Math.max(.4,Math.min(d*fracs[tries],d-.1)):1.2;}catch{}};
+    vid.addEventListener("loadedmetadata",seek);
+    vid.addEventListener("seeked",()=>{
+      try{
+        const w=360,h=Math.max(200,Math.round(360*(vid.videoHeight||640)/(vid.videoWidth||360)));
+        const c=document.createElement("canvas");c.width=w;c.height=h;
+        const ctx=c.getContext("2d");ctx.filter="brightness(1.12) saturate(1.08)";
+        ctx.drawImage(vid,0,0,w,h);
+        if(brightness(ctx,w,h)<28&&tries<fracs.length-1){tries++;seek();return;}
+        const url=c.toDataURL("image/jpeg",.72);
+        coverCache.set(v.id,url);img.src=url;tileEl.classList.add("has-cover");
+        try{localStorage.setItem(key,url);}catch{}
+      }catch{
+        // CORS-tainted: fall back to the tile's own <video> brightened, seeked past black intro
+        const tv=tileEl.querySelector("video");
+        if(tv){tv.style.filter="brightness(1.18) saturate(1.1)";
+          const go=()=>{try{tv.currentTime=Math.min(1.5,(tv.duration||3)/3);}catch{}};
+          if(tv.readyState>=1)go();else tv.addEventListener("loadedmetadata",go,{once:true});}
+        tileEl.classList.add("has-cover");
+      }
+      vid.removeAttribute("src");vid.load();
+    });
+    vid.addEventListener("error",()=>{tileEl.classList.add("has-cover");},{once:true});
+    vid.src=v.src;
+  }
+  function menu137(v){
+    if(window.openOwnVideoMenu)return window.openOwnVideoMenu(v);
+  }
+  function decorateTile(b,v,forceOwn){
+    if(!b||!v)return;
+    b.classList.add("pk-tile137");
+    if(!b.querySelector(".pk-tile-cover")){
+      const img=document.createElement("img");img.className="pk-tile-cover";img.alt="";
+      img.loading="lazy";b.prepend(img);captureCover(v,img,b);
+    }
+    if(!b.querySelector(".pk-tile-title")){
+      const t=document.createElement("span");t.className="pk-tile-title";
+      t.textContent=(v.caption||v.title||"KwikTok video").slice(0,60);b.appendChild(t);
+    }
+    const own=forceOwn||(window.isOwnVideo&&window.isOwnVideo(v));
+    let dots=b.querySelector(".pk-tile-menu");
+    if(own&&!dots){
+      dots=document.createElement("span");dots.className="pk-tile-menu pk-tile-menu-lg pk-tile-menu137";
+      dots.textContent="⋯";dots.setAttribute("role","button");
+      dots.setAttribute("aria-label","Video options: pin, private, edit, delete");
+      dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();menu137(v);});
+      b.appendChild(dots);
+    }else if(dots){dots.classList.add("pk-tile-menu137");}
+  }
+  const tilePrev=tile;
+  tile=function(v,opts={}){const b=tilePrev(v,opts);decorateTile(b,v,false);return b;};
+  function decorateProfile(){
+    const grid=document.querySelector("#profileGrid");if(!grid)return;
+    const ownTab=(typeof profileTab==="undefined")||profileTab==="videos"||profileTab==="private";
+    let mine=[];try{mine=myVideos();}catch{}
+    let all=[];try{all=allVideos();}catch{}
+    grid.querySelectorAll(".tile").forEach(b=>{
+      const id=b.dataset.vid;
+      const v=mine.find(x=>String(x.id)===String(id))||all.find(x=>String(x.id)===String(id));
+      if(v)decorateTile(b,v,ownTab&&mine.some(x=>String(x.id)===String(id)));
+    });
+  }
+  const grid=document.querySelector("#profileGrid");
+  if(grid)new MutationObserver(()=>decorateProfile()).observe(grid,{childList:true});
+  [300,1000,2500,5000].forEach(ms=>setTimeout(decorateProfile,ms));
+  document.addEventListener("click",e=>{
+    if(e.target.closest&&e.target.closest('[data-view="profile"],#tabProfile,.ptab'))setTimeout(decorateProfile,350);
+  },true);
+  window.kwiktokDecorateProfileTiles=decorateProfile;
+  console.info("KwikTok v137 — bright captured video covers + title/views on gallery tiles, guaranteed large ⋯ on every own gallery video (delete/private/pin/edit), link preview = premium K logo.");
 })();

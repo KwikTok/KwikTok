@@ -11512,3 +11512,200 @@ console.info("KwikTok v131 — Shop/showcase/detail/cart use real natural produc
 })();
 
 console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exact categories/search, direct Temu checkout, small #ad.");
+
+/* ===== v136 Davincci fixes: inbox read-all, Discover people visible,
+   profile clicks everywhere, own gallery large ⋯ menu ===== */
+(function(){
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  /* --- 1+3 Inbox: opening/refreshing marks ALL read, badges clear --- */
+  let marking=false;
+  async function markAllRead(){
+    if(marking)return; marking=true;
+    try{
+      try{localNotifs.forEach(n=>n.read=true);store.set("notifications",localNotifs);}catch{}
+      try{announcementNotifs.forEach(n=>n.read=true);store.set("announcementInbox",announcementNotifs);}catch{}
+      try{remoteNotifs.forEach(n=>n.read=true);}catch{}
+      store.set("chatUnread",{});
+      if(kwiktokSupabase&&authUser){
+        try{await kwiktokSupabase.from("notifications").update({is_read:true}).eq("user_id",authUser.id).eq("is_read",false);}catch{}
+        try{await kwiktokSupabase.from("messages").update({is_read:true,read_at:new Date().toISOString()}).eq("receiver_id",authUser.id).eq("is_read",false);}catch{}
+      }
+    }finally{marking=false;try{updateInboxBadge();}catch{}
+      document.querySelectorAll("#inboxBadge,#notifBadge").forEach(b=>{b.textContent="0";b.hidden=true;});
+      document.querySelectorAll("#inboxView .unread").forEach(el=>el.classList.remove("unread"));
+      document.querySelectorAll("#inboxView .unread-dot").forEach(el=>el.remove());}
+  }
+  window.kwiktokMarkAllRead=markAllRead;
+  const renderInbox136=renderInbox;
+  renderInbox=async function(){
+    await markAllRead();
+    const r=await renderInbox136();
+    await markAllRead();
+    const mb=$("#notifMarkRead"); if(mb)mb.hidden=false;
+    return r;
+  };
+  $("#notifMarkRead")?.addEventListener("click",async()=>{await markAllRead();renderInbox();toast("All messages marked read ✓");});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#inboxView")?.hidden)renderInbox();});
+  /* inbox buttons: delegated fallback so tabs/chips always respond */
+  $("#inboxView")?.addEventListener("click",e=>{
+    const b=e.target.closest("[data-inbox-main],[data-inbox-chip]"); if(!b)return;
+    setTimeout(()=>{const mb=$("#notifMarkRead");if(mb)mb.hidden=false;},0);
+  },true);
+  /* --- 4 Profile click anywhere --- */
+  window.openPersonProfile=function(p){
+    if(!p)return;
+    if(authUser&&p.id===authUser.id){showView("profile");return;}
+    openCreatorProfile({author:p.username||String(p.handle||"").replace(/^@/,""),name:p.name,authorId:p.id,avatarUrl:p.avatarUrl||"",role:p.role});
+  };
+  /* conversation rows: avatar/name opens profile, rest opens chat */
+  document.addEventListener("click",e=>{
+    const av=e.target.closest("#conversationList .avatar, #conversationList strong, .inbox-card .inbox-avatar-wrap, .people-row .avatar, .people-row .who-name, #searchPeople .avatar, #searchPeople strong");
+    if(!av)return;
+    const row=av.closest("li"); const name=(row?.querySelector("strong")?.textContent||"").trim();
+    const p=PEOPLE.find(x=>x.name===name||name.startsWith(x.name));
+    if(p){e.preventDefault();e.stopPropagation();window.openPersonProfile(p);}
+  },true);
+  const chatHead=$("#chatAvatar"),chatNameEl=$("#chatName");
+  [chatHead,chatNameEl].forEach(el=>{if(el){el.style.cursor="pointer";el.addEventListener("click",()=>{if(chatPeer)window.openPersonProfile(chatPeer);});}});
+  /* --- 2 Discover people --- */
+  function followBtn(p){
+    const b=document.createElement("button");b.type="button";b.className="follow-back discover-follow";
+    const sync=()=>{const on=follows.has(p.id)||follows.has(p.username);
+      b.textContent=on?"Following":(followersSet.has(p.id)?"Follow back":"Follow");
+      b.classList.toggle("following",on);};
+    sync();
+    b.addEventListener("click",e=>{e.stopPropagation();requireSignIn(async()=>{
+      const on=follows.has(p.id)||follows.has(p.username); b.disabled=true;
+      try{
+        if(kwiktokSupabase&&authUser&&isUuid(p.id)){
+          const q=on?kwiktokSupabase.from("follows").delete().eq("follower_id",authUser.id).eq("following_id",p.id)
+                    :kwiktokSupabase.from("follows").insert({follower_id:authUser.id,following_id:p.id});
+          const {error}=await q; if(error)throw error;
+        }
+        if(on){follows.delete(p.id);follows.delete(p.username);}else{follows.add(p.id);follows.add(p.username);}
+        store.set("follows",[...follows]); sync();
+        toast(on?("Unfollowed "+p.name):("Following "+p.name+" ✓"));
+      }catch(err){toast("Follow failed: "+(err.message||err));}
+      finally{b.disabled=false;}
+    });});
+    return b;
+  }
+  function personRow(p){
+    const li=document.createElement("li");li.className="people-row discover-person";
+    const left=document.createElement("button");left.type="button";left.className="discover-person-main";
+    left.innerHTML=`<span class="avatar" style="display:inline-flex;width:46px;height:46px;${p.avatarUrl?`background-image:url(${esc(p.avatarUrl)});background-size:cover`:""}">${p.avatarUrl?"":esc((p.name||"?")[0])}</span><span class="discover-person-txt"><strong></strong><span class="muted small"></span></span>`;
+    left.querySelector("strong").textContent=p.name;
+    left.querySelector(".muted").textContent=p.handle||("@"+p.username);
+    left.addEventListener("click",()=>window.openPersonProfile(p));
+    li.append(left,followBtn(p)); return li;
+  }
+  async function renderDiscoverPeople(){
+    const box=$("#searchPeople"); if(!box||$("#discoverView")?.hidden)return;
+    const q=($("#searchInput")?.value||"").trim().toLowerCase();
+    await loadPeople();
+    let rows=PEOPLE.filter(p=>!q||(p.name+" "+p.username).toLowerCase().includes(q.replace(/^#/,"")));
+    if(q.length>=2&&kwiktokSupabase){
+      try{const {data}=await kwiktokSupabase.from("profiles").select("id,username,display_name,avatar_url")
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(30);
+        (data||[]).filter(x=>x.id!==authUser?.id).forEach(x=>{if(!rows.some(p=>p.id===x.id))
+          rows.push({id:x.id,name:x.display_name||x.username,username:x.username,avatarUrl:x.avatar_url||"",handle:"@"+x.username});});
+      }catch{}
+    }
+    box.innerHTML=`<li class="discover-people-head"><strong>Discover people</strong><span class="muted small">Tap a person to see their profile</span></li>`;
+    if(!rows.length){box.insertAdjacentHTML("beforeend",'<li class="muted">No people found. Try another name.</li>');return;}
+    rows.slice(0,50).forEach(p=>box.appendChild(personRow(p)));
+  }
+  const renderDiscover136=renderDiscover;
+  renderDiscover=function(){renderDiscover136();renderDiscoverPeople();};
+  /* People screen: Discover tab first */
+  const peopleTabs=document.querySelector("#peopleView .profile-tabs");
+  if(peopleTabs&&!peopleTabs.querySelector('[data-people="discover"]')){
+    const b=document.createElement("button");b.className="ptab";b.dataset.people="discover";b.textContent="Discover";
+    peopleTabs.prepend(b);
+    b.addEventListener("click",()=>renderPeople("discover"));
+    const h=document.querySelector("#peopleView h2"); if(h)h.textContent="Discover people";
+    if(!$("#peopleSearch")){
+      const inp=document.createElement("input");inp.type="search";inp.id="peopleSearch";
+      inp.placeholder="Search people";inp.setAttribute("aria-label","Search people");
+      peopleTabs.before(inp);
+      inp.addEventListener("input",()=>{if(peopleTab==="discover")renderPeople("discover");});
+    }
+  }
+  const renderPeople136=renderPeople;
+  renderPeople=async function(tab){
+    if(tab!=="discover")return renderPeople136(tab);
+    peopleTab="discover";
+    document.querySelectorAll("[data-people]").forEach(b=>b.classList.toggle("active",b.dataset.people==="discover"));
+    const list=$("#peopleList"); list.innerHTML='<li class="muted">Loading people…</li>';
+    await loadPeople();
+    const q=($("#peopleSearch")?.value||"").trim().toLowerCase();
+    let rows=PEOPLE.filter(p=>!q||(p.name+" "+p.username).toLowerCase().includes(q));
+    if(q.length>=2&&kwiktokSupabase){
+      try{const {data}=await kwiktokSupabase.from("profiles").select("id,username,display_name,avatar_url")
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(30);
+        (data||[]).filter(x=>x.id!==authUser?.id).forEach(x=>{if(!rows.some(p=>p.id===x.id))
+          rows.push({id:x.id,name:x.display_name||x.username,username:x.username,avatarUrl:x.avatar_url||"",handle:"@"+x.username});});
+      }catch{}
+    }
+    list.innerHTML=rows.length?"":'<li class="muted">No people found.</li>';
+    rows.slice(0,50).forEach(p=>list.appendChild(personRow(p)));
+  };
+  /* bottom Friends -> Discover people (Friends list still inside) */
+  const friendsBtn=document.querySelector('#bottomNav button[data-view="people"]');
+  if(friendsBtn){const s=friendsBtn.querySelector("span:last-child");if(s)s.textContent="Discover";
+    friendsBtn.addEventListener("click",()=>setTimeout(()=>renderPeople("discover"),0));}
+  /* top Discover tab visible: move after Community */
+  const discTab=$("#tabDiscoverTop"),commTab=$("#tabCommunity");
+  if(discTab&&commTab)commTab.after(discTab);
+  /* --- 5 Own gallery large ⋯ on every own video --- */
+  function ownMenu(v){
+    document.querySelector(".pk-sheet")?.remove();
+    const wrap=document.createElement("div");wrap.className="pk-sheet";
+    wrap.innerHTML=`<div class="pk-sheet-card">
+      <button data-a="pin">${pinnedVideo===v.id?"Unpin from profile":"Pin to profile"}</button>
+      <button data-a="vis">${v.private?"Make public":"Hide / Make private"}</button>
+      <button data-a="edit">Edit video details</button>
+      <button data-a="del" class="danger">Delete</button>
+      <button data-a="cancel">Cancel</button></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",async e=>{
+      const a=e.target.dataset?.a; if(!a&&e.target!==wrap)return; wrap.remove();
+      if(a==="pin"){pinnedVideo=pinnedVideo===v.id?null:v.id;store.set("pinnedVideo",pinnedVideo);
+        toast(pinnedVideo?"Pinned to your profile":"Unpinned.");renderProfileGrid();}
+      if(a==="vis"){
+        const makePrivate=!v.private;
+        if(isUuid(v.id)){
+          if(!authUser||!kwiktokSupabase)return toast("Sign in to change this video.");
+          const {data,error}=await kwiktokSupabase.from("videos").update({visibility:makePrivate?"private":"public"})
+            .eq("id",v.id).eq("author_id",authUser.id).select("id");
+          if(error)return toast("Could not update: "+error.message);
+          if(!data?.length)return toast("Could not update — video not found on your account.");
+        }
+        v.private=makePrivate;
+        try{localVideos.forEach(x=>{if(x.id===v.id)x.private=makePrivate;});
+          store.set("localVideos",localVideos.filter(x=>!String(x.src).startsWith("blob:")));}catch{}
+        toast(makePrivate?"Video is private 🔒 Only you can see it.":"Video is public 🌍");
+        renderProfileGrid();renderFeed();refreshUser();
+      }
+      if(a==="edit"){const t=prompt("Video caption",v.caption||"");if(t===null)return;
+        if(isUuid(v.id)&&kwiktokSupabase&&authUser){
+          const {error}=await kwiktokSupabase.from("videos").update({caption:t,title:t}).eq("id",v.id).eq("author_id",authUser.id);
+          toast(error?"Edit failed: "+error.message:"Caption updated ✓");}
+        v.caption=t;renderProfileGrid();}
+      if(a==="del"){await window.deleteOwnVideo(v);renderProfileGrid();refreshUser();}
+    });
+  }
+  const tile136=tile;
+  tile=function(v,opts={}){
+    const b=tile136(v,opts);
+    b.querySelectorAll(".pk-tile-menu").forEach(d=>d.remove());
+    if(window.isOwnVideo&&window.isOwnVideo(v)){
+      const dots=document.createElement("span");dots.className="pk-tile-menu pk-tile-menu-lg";dots.textContent="⋯";
+      dots.setAttribute("role","button");dots.setAttribute("aria-label","Video options: pin, private, edit, delete");
+      dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();ownMenu(v);});
+      b.appendChild(dots);
+    }
+    return b;
+  };
+  console.info("KwikTok v136 — inbox opening/refresh marks all read + badges clear, Discover people visible (top tab + bottom Discover + People Discover tab, search, follow/follow back backend), profile tap opens profile everywhere, own gallery large ⋯ Pin/Private/Edit/Delete owner-only.");
+})();

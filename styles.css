@@ -1881,3 +1881,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 #ksCheckout .ks-detail-card{max-height:92vh;overflow:auto}
 #ksCheckout label{display:block;margin:8px 0}
 #ksCheckout input[type=text],#ksCheckout input[type=email],#ksCheckout input[type=tel]{width:100%;box-sizing:border-box}
+
+/* v136 */
+.pk-tile-menu-lg{width:44px!important;height:44px!important;font-size:28px!important;top:8px!important;right:8px!important;background:rgba(0,0,0,.72)!important;border:1px solid rgba(255,255,255,.35);cursor:pointer;z-index:5!important}
+.discover-person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px}
+.discover-person-main{display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;cursor:pointer;text-align:left;flex:1;min-width:0;padding:4px}
+.discover-person-txt{display:flex;flex-direction:column;min-width:0}
+.discover-people-head{display:flex;flex-direction:column;padding:14px 4px 6px}
+#peopleSearch{width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:999px}
+#inboxView [data-inbox-main],#inboxView [data-inbox-chip],#notifMarkRead{pointer-events:auto!important;cursor:pointer}
+#tabDiscoverTop{font-weight:800}

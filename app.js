@@ -12336,7 +12336,9 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
       const b=document.createElement("button");b.type="button";b.className="ptab"+(i===0?" active":"");b.textContent=l;
       b.onclick=()=>{tabs.querySelectorAll(".ptab").forEach(x=>x.classList.toggle("active",x===b));draw(t);};
       tabs.appendChild(b);});
-    view.append(back,head,hl,tabs,grid);draw("videos");
+    const staffProfile=/^(kwiktokfounder|kwiktokstaff|kwiktokmanagement)$/i.test(username)||/founder|manager|staff|admin/i.test(person.role||"");
+    if(staffProfile)view.append(back,head,hl,tabs,grid);else view.append(back,head,tabs,grid);
+    draw("videos");
     window.scrollTo(0,0);paintBadges140(view);
   };
   console.info("KwikTok v140 — same premium visitor profile for all users, staff moderation delete in opened video, Founder/Manager/Assistant Manager/Staff badges everywhere.");
@@ -12570,8 +12572,22 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
       const b=document.createElement("button");b.type="button";b.className="ptab"+(i===0?" active":"");b.textContent=l;
       b.onclick=()=>{tabs.querySelectorAll(".ptab").forEach(x=>x.classList.toggle("active",x===b));draw(t);};
       tabs.appendChild(b);});
-    view.append(back,head,hl,tabs,grid);draw("videos");
+    const staffProfile=/^(kwiktokfounder|kwiktokstaff|kwiktokmanagement)$/i.test(username)||/founder|manager|staff|admin/i.test(person.role||"");
+    if(staffProfile)view.append(back,head,hl,tabs,grid);else view.append(back,head,tabs,grid);
+    draw("videos");
     window.scrollTo(0,0);
   };
   console.info("KwikTok v142 — visitor profile backend-true: resolve by id/username variants, direct videos/likes/follows, premium highlight icons, clean empty state.");
+})();
+
+/* ===== v143 highlights staff-only + compact actions ===== */
+(function(){
+  function enforce(){
+    const staff=window.kwiktokIsStaff&&window.kwiktokIsStaff();
+    document.querySelectorAll("#profileView .pk-highlights,#profileView #highlightsRow,#profileView .highlights-row")
+      .forEach(el=>el.classList.toggle("pk-regular-hidden",!staff));
+  }
+  new MutationObserver(enforce).observe(document.body,{childList:true,subtree:true});
+  enforce();
+  console.info("KwikTok v143 — highlights only Founder/Manager/Assistant Manager/Staff, compact Follow/Following/Edit Profile pill.");
 })();

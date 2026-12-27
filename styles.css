@@ -1923,3 +1923,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 .role-manager{background:linear-gradient(90deg,#2563eb,#7c3aed)}
 .role-assistant{background:linear-gradient(90deg,#0891b2,#2563eb)}
 .role-staff{background:linear-gradient(90deg,#059669,#0891b2)}
+
+/* v143 compact profile actions, staff-only highlights */
+.pk-profile #editProfileBtn,.pk-profile .pk-follow-btn,.pk-visitor142 .pk-follow-btn{flex:none!important;width:min(220px,62%)!important;min-width:150px!important;height:42px!important;padding:0 22px!important;font-size:15px!important;border-radius:10px!important;margin:12px auto!important;display:block!important}
+.pk-highlights.pk-regular-hidden{display:none!important}

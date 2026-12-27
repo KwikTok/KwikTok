@@ -1927,3 +1927,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
 /* v143 compact profile actions, staff-only highlights */
 .pk-profile #editProfileBtn,.pk-profile .pk-follow-btn,.pk-visitor142 .pk-follow-btn{flex:none!important;width:min(220px,62%)!important;min-width:150px!important;height:42px!important;padding:0 22px!important;font-size:15px!important;border-radius:10px!important;margin:12px auto!important;display:block!important}
 .pk-highlights.pk-regular-hidden{display:none!important}
+
+/* v144 profile header/stats alignment */
+.pk-row{align-items:center;gap:6px;padding:0 12px;margin-top:-18px}
+.pk-profile .profile-avatar-wrap{flex:0 0 auto;width:92px;height:92px}
+.pk-profile .profile-avatar-wrap .avatar.big{width:92px!important;height:92px!important;aspect-ratio:1/1;border-radius:50%}
+.pk-profile .profile-plus{width:26px!important;height:26px!important;min-width:26px;aspect-ratio:1/1;border-radius:50%!important;right:0;bottom:2px;padding:0;line-height:1;flex:none}
+.pk-profile .profile-stats{flex:1 1 auto;min-width:0;padding:18px 0 0 2px}
+.pk-profile .profile-stats>div{flex:1 1 0;min-width:0;padding:6px 1px}
+.pk-profile .profile-stats strong{font-size:19px}
+.pk-profile .profile-stats span{display:block;font-size:12px;white-space:nowrap}
+.pk-profile .profile-stats>div[data-stat144="likes"],
+.pk-profile .profile-stats>div[data-stat144="visitor"]{cursor:default!important}
+.pk-profile .profile-stats>div.pk-stat-click{cursor:pointer}
+.pk-visitor-row144 .profile-avatar-wrap .avatar.big{margin:0!important}
+.creator-profile-head{text-align:left}
+.creator-profile-head>h2{padding:8px 16px 0;margin:0;font-size:25px}
+.creator-profile-head>p.muted{padding:4px 16px 0;margin:0}
+.pk-visitor-bio{text-align:left;margin:6px 16px 0}
+@media(max-width:380px){
+  .pk-profile .profile-avatar-wrap{width:80px;height:80px}
+  .pk-profile .profile-avatar-wrap .avatar.big{width:80px!important;height:80px!important}
+  .pk-profile .profile-stats span{font-size:11px}
+  .pk-profile .profile-stats strong{font-size:17px}
+}

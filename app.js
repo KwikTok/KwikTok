@@ -12591,3 +12591,114 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   enforce();
   console.info("KwikTok v143 — highlights only Founder/Manager/Assistant Manager/Staff, compact Follow/Following/Edit Profile pill.");
 })();
+
+/* ===== v144 profile stats: owner-only taps, Likes inert, clean header =====
+   Davincci Dec 27 screenshot: Followers/Likes/Views/Videos, avatar left.
+   Correct order Following/Followers/Likes/Videos (Views removed, Following
+   restored). Own profile: Following/Followers open real lists, Videos
+   scrolls to gallery, Likes NOT clickable. Visitor profile: no stat is
+   clickable (only Follow button + gallery videos). */
+(function(){
+  const $1=s=>document.querySelector(s);
+  const ORDER=["Following","Followers","Likes","Videos"];
+  const labelOf=c=>c?.querySelector("span")?.textContent.trim();
+  function normalizeStats(stats){
+    if(!stats)return;
+    const labels=[...stats.children].map(labelOf);
+    if(labels.join("|")===ORDER.join("|")&&
+       [...stats.children].every(c=>!c.hidden))return;
+    [...stats.children].forEach(c=>{
+      if(labelOf(c)==="Views")c.remove();
+    });
+    ORDER.forEach(l=>{
+      const c=[...stats.children].find(x=>labelOf(x)===l);
+      if(c){c.hidden=false;if(c.style.display)c.style.display="";stats.append(c);}
+    });
+  }
+  function stripClick(cell){
+    cell.classList.remove("pk-stat-click");
+    cell.removeAttribute("role");cell.removeAttribute("tabindex");
+    if(cell.hasAttribute("aria-label"))cell.removeAttribute("aria-label");
+    cell.onclick=null;
+    if(cell.style.cursor!=="default")cell.style.cursor="default";
+  }
+  function ownStats(){
+    const stats=$1("#profileView .profile-stats");if(!stats)return;
+    normalizeStats(stats);
+    $1("#profileFollowingChip")?.remove();
+    [...stats.children].forEach(cell=>{
+      const label=labelOf(cell);
+      if(label==="Likes"){stripClick(cell);cell.dataset.stat144="likes";return;}
+      if(!ORDER.includes(label))return;
+      cell.classList.add("pk-stat-click");
+      cell.setAttribute("role","button");cell.setAttribute("tabindex","0");
+      cell.setAttribute("aria-label",label==="Videos"?"See your videos":"See "+label.toLowerCase());
+      cell.dataset.stat144=label.toLowerCase();
+      if(cell.style.cursor!=="pointer")cell.style.cursor="pointer";
+    });
+    const fol=$1("#statFollowing");
+    if(fol&&typeof myStats!=="undefined"){
+      const n=formatCount(myStats.following||follows.size||0);
+      if(fol.textContent!==n)fol.textContent=n;}
+  }
+  function visitorStats(){
+    const view=$1("#creatorProfileView");if(!view||view.hidden)return;
+    const stats=view.querySelector(".profile-stats");if(!stats)return;
+    normalizeStats(stats);
+    [...stats.children].forEach(cell=>{
+      stripClick(cell);cell.removeAttribute("data-k");
+      cell.dataset.stat144="visitor";
+    });
+    view.querySelectorAll(".pk-following-chip").forEach(el=>el.remove());
+    /* avatar left + stats row, name/handle/bio below (same as own) */
+    const head=view.querySelector(".creator-profile-head");
+    const av=head?.querySelector(":scope > .avatar.big");
+    if(head&&av&&!head.querySelector(".pk-row")){
+      const row=document.createElement("div");row.className="pk-row pk-visitor-row144";
+      const wrap=document.createElement("div");wrap.className="profile-avatar-wrap";
+      av.style.margin="";wrap.appendChild(av);row.append(wrap,stats);
+      const banner=head.querySelector(".pk-banner");
+      if(banner)banner.after(row);else head.prepend(row);
+    }
+  }
+  function actOwn(label){
+    if(label==="following"||label==="followers"){
+      if(!authUser)return requireSignIn(()=>{});
+      if(window.openFollowList)window.openFollowList(
+        {id:authUser.id,username:user?.username,handle:"@"+(user?.username||"kwiktok")},label);
+    }else if(label==="videos"){
+      const tab=$1('#profileView .ptab[data-ptab="videos"]');
+      if(tab&&!tab.classList.contains("active"))tab.click();
+      const grid=$1("#profileGrid");
+      if(grid)setTimeout(()=>grid.scrollIntoView({behavior:"smooth",block:"start"}),60);
+    }
+  }
+  document.addEventListener("click",e=>{
+    const own=e.target.closest?.("#profileView .profile-stats > div");
+    if(own){
+      const label=(labelOf(own)||"").toLowerCase();
+      e.preventDefault();e.stopImmediatePropagation();
+      if(label!=="likes")actOwn(label);
+      return;
+    }
+    const vis=e.target.closest?.("#creatorProfileView .profile-stats > div");
+    if(vis){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  document.addEventListener("keydown",e=>{
+    const own=e.target.closest?.("#profileView .profile-stats > div");
+    if(!own||(e.key!=="Enter"&&e.key!==" "))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const label=(labelOf(own)||"").toLowerCase();
+    if(label!=="likes")actOwn(label);
+  },true);
+  const open144=openCreatorProfile;
+  openCreatorProfile=async function(v){await open144(v);visitorStats();};
+  const refresh144=refreshUser;
+  refreshUser=function(){refresh144();ownStats();};
+  let scheduled=false;
+  new MutationObserver(()=>{if(scheduled)return;scheduled=true;
+    requestAnimationFrame(()=>{scheduled=false;ownStats();visitorStats();});})
+    .observe(document.body,{childList:true,subtree:true});
+  ownStats();
+  console.info("KwikTok v144 — profile stats Following/Followers/Likes/Videos; own Following/Followers/Videos clickable, Likes inert; visitor stats inert; avatar+stats header aligned.");
+})();

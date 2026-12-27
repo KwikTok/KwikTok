@@ -1105,3 +1105,29 @@ create table if not exists public.shop_orders (
   paypal_order_id text, status text default 'paid-pending-verification',
   created_at timestamptz default now());
 alter table public.shop_orders enable row level security;
+
+-- ===== v139 own-video delete policy + RPC (run in SQL editor) =====
+-- Live tables predate the first schema block, whose REQUIRED section
+-- omitted own-videos-delete, so owner deletes returned 0 rows.
+drop policy if exists "own videos delete" on public.videos;
+create policy "own videos delete" on public.videos for delete to authenticated
+  using (auth.uid() = author_id);
+create or replace function public.delete_own_video(p_video_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  delete from public.videos where id = p_video_id and author_id = auth.uid();
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+grant execute on function public.delete_own_video(uuid) to authenticated;
+
+-- v139b follows: readable + own insert/delete (idempotent)
+drop policy if exists "follows readable" on public.follows;
+create policy "follows readable" on public.follows for select using (true);
+drop policy if exists "own follows insert" on public.follows;
+create policy "own follows insert" on public.follows for insert to authenticated
+  with check (auth.uid() = follower_id);
+drop policy if exists "own follows delete" on public.follows;
+create policy "own follows delete" on public.follows for delete to authenticated
+  using (auth.uid() = follower_id);

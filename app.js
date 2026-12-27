@@ -11832,3 +11832,340 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
 })();
 
 console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + Temu 10, real product photos, #ad, direct checkout links, no duplicates.");
+
+/* ===== v139 delete-owner fix + KwikTok watermark + highlights =====
+   Root cause: gallery/menu ownership used handle + stale local "mine"
+   flags (kept across account switches on the same phone), while the
+   backend delete correctly requires author_id = signed-in auth uid.
+   A video uploaded under Davincci's Manager account could show in his
+   Founder gallery with a Delete menu, then backend returned 0 rows and
+   the app said "not your video". Also the live DB may lack the
+   own-videos-delete RLS policy (see schema.sql v139 block).
+   Fix: strict ownership everywhere, fresh session + fresh row check
+   before delete, true account message, RPC fallback, no fake success.
+   Three-dot ONLY inside opened own video, never on gallery tiles.
+   KwikTok logo watermark on tiles + playback. Highlights rebound. */
+(function(){
+  const norm=s=>String(s||"").trim().toLowerCase().replace(/^@/,"");
+  function strictOwn(v){
+    if(!v)return false;
+    if(isUuid(v.id))return !!(authUser&&v.authorId&&String(v.authorId)===String(authUser.id));
+    if(!v.mine)return false;
+    if(v.authorId)return !!(authUser&&String(v.authorId)===String(authUser.id));
+    const h=norm(user?.username);
+    return !v.author||!h||norm(v.author)===h;
+  }
+  window.isOwnVideo=strictOwn;
+  window.kwiktokStrictOwn=strictOwn;
+  try{ myVideos=function(){return allVideos().filter(strictOwn);}; }catch{}
+  function storagePath(src){try{const m="/storage/v1/object/public/videos/";const i=String(src||"").indexOf(m);
+    return i<0?null:decodeURIComponent(String(src).slice(i+m.length).split("?")[0]);}catch{return null;}}
+  function confirmDel(){return new Promise(res=>{
+    const w=document.createElement("div");w.className="del-confirm";w.setAttribute("role","alertdialog");w.setAttribute("aria-modal","true");
+    w.innerHTML='<div class="del-confirm-card"><h3>Delete video</h3><p>Are you sure you want to delete this video? This action cannot be undone.</p><div class="del-confirm-actions"><button type="button" class="del-cancel">Cancel</button><button type="button" class="del-go">Delete</button></div></div>';
+    document.body.appendChild(w);const done=ok=>{w.remove();res(ok);};
+    w.querySelector(".del-cancel").onclick=()=>done(false);
+    w.querySelector(".del-go").onclick=()=>done(true);
+    w.onclick=e=>{if(e.target===w)done(false);};});}
+  window.deleteOwnVideo=async function(v){
+    if(!v)return;
+    if(!isUuid(v.id)){
+      if(!strictOwn(v)){toast("You can only delete your own videos.");return;}
+      if(!(await confirmDel()))return;
+      localVideos=localVideos.filter(x=>x.id!==v.id);
+      store.set("localVideos",localVideos.filter(x=>!String(x.src).startsWith("blob:")));
+      remoteVideos=remoteVideos.filter(x=>x.id!==v.id);
+      if(pinnedVideo===v.id){pinnedVideo=null;store.set("pinnedVideo",null);}
+      liked.delete(v.id);savedVideos.delete(v.id);
+      document.querySelector(".pk-viewer")?.remove();
+      renderFeed();renderProfileGrid();refreshUser();toast("Video deleted.");return;
+    }
+    if(!kwiktokSupabase){toast("Sign in to delete this video.");return;}
+    // Fresh session: a stale/expired token makes RLS return 0 rows.
+    try{const {data}=await kwiktokSupabase.auth.getSession();
+      if(data?.session?.user)authUser=data.session.user;}catch{}
+    if(!authUser){toast("Sign in again to delete this video.");return;}
+    // Fresh row: verify true owner from backend, not stale gallery data.
+    let row=null;
+    try{const {data,error}=await kwiktokSupabase.from("videos")
+      .select("id,author_id,video_url").eq("id",v.id).maybeSingle();
+      if(error)throw error;row=data;}catch(e){toast("Delete failed: "+(e.message||e));return;}
+    if(!row){ // already gone backend: clean local copy only
+      remoteVideos=remoteVideos.filter(x=>x.id!==v.id);localVideos=localVideos.filter(x=>x.id!==v.id);
+      document.querySelector(".pk-viewer")?.remove();renderFeed();renderProfileGrid();refreshUser();
+      toast("Video deleted.");return;}
+    if(String(row.author_id)!==String(authUser.id)){
+      let who=v.author||"another account";
+      try{const {data:p}=await kwiktokSupabase.from("profiles").select("username").eq("id",row.author_id).maybeSingle();
+        if(p?.username)who=p.username;}catch{}
+      toast("This video is on @"+who+". Sign in to that account to delete it.");return;}
+    if(!(await confirmDel()))return;
+    try{
+      let {data,error}=await kwiktokSupabase.from("videos").delete()
+        .eq("id",v.id).eq("author_id",authUser.id).select("id");
+      if(error)throw error;
+      if(!data||!data.length){
+        const rpc=await kwiktokSupabase.rpc("delete_own_video",{p_video_id:v.id});
+        if(rpc.error)throw new Error("backend delete policy missing — run the v139 SQL in Supabase ("+(rpc.error.message||rpc.error)+")");
+        if(!rpc.data)throw new Error("backend did not delete the video");
+      }
+      const path=storagePath(row.video_url||v.src);
+      if(path&&path.split("/")[0]===String(authUser.id)){
+        try{await kwiktokSupabase.storage.from("videos").remove([path]);}catch{}}
+      remoteVideos=remoteVideos.filter(x=>x.id!==v.id);
+      localVideos=localVideos.filter(x=>x.id!==v.id);
+      store.set("localVideos",localVideos.filter(x=>!String(x.src).startsWith("blob:")));
+      if(pinnedVideo===v.id){pinnedVideo=null;store.set("pinnedVideo",null);}
+      liked.delete(v.id);savedVideos.delete(v.id);
+      store.set("liked",[...liked]);store.set("savedVideos",[...savedVideos]);
+      document.querySelector(".pk-viewer")?.remove();
+      const sheet=$("#shareSheet");if(sheet)sheet.hidden=true;
+      renderFeed();renderProfileGrid();refreshUser();toast("Video deleted.");
+    }catch(e){toast("Delete failed: "+(e.message||e));}
+  };
+  /* --- own-video menu, opened video only --- */
+  function ownMenu139(v){
+    document.querySelector(".pk-sheet")?.remove();
+    const wrap=document.createElement("div");wrap.className="pk-sheet";
+    wrap.innerHTML=`<div class="pk-sheet-card">
+      <button data-a="pin">${pinnedVideo===v.id?"Unpin from profile":"Pin to profile"}</button>
+      <button data-a="edit">Edit video details</button>
+      <button data-a="vis">${v.private?"Make public":"Hide / Make private"}</button>
+      <button data-a="del" class="danger">Delete</button>
+      <button data-a="cancel">Cancel</button></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",async e=>{
+      const a=e.target.dataset?.a;if(!a&&e.target!==wrap)return;wrap.remove();
+      if(a==="pin"){pinnedVideo=pinnedVideo===v.id?null:v.id;store.set("pinnedVideo",pinnedVideo);
+        toast(pinnedVideo?"Pinned to your profile":"Unpinned.");renderProfileGrid();}
+      if(a==="vis"){const makePrivate=!v.private;
+        if(isUuid(v.id)){if(!authUser||!kwiktokSupabase)return toast("Sign in to change this video.");
+          const {data,error}=await kwiktokSupabase.from("videos")
+            .update({visibility:makePrivate?"private":"public"})
+            .eq("id",v.id).eq("author_id",authUser.id).select("id");
+          if(error)return toast("Could not update: "+error.message);
+          if(!data?.length)return toast("Could not update — this video is on another account.");}
+        v.private=makePrivate;toast(makePrivate?"Video is private 🔒":"Video is public 🌍");
+        renderProfileGrid();renderFeed();refreshUser();}
+      if(a==="edit"){const t=prompt("Video caption",v.caption||"");if(t===null)return;
+        if(isUuid(v.id)&&kwiktokSupabase&&authUser){
+          const {data,error}=await kwiktokSupabase.from("videos").update({caption:t,title:t})
+            .eq("id",v.id).eq("author_id",authUser.id).select("id");
+          if(error)return toast("Edit failed: "+error.message);
+          if(!data?.length)return toast("Edit failed — this video is on another account.");}
+        v.caption=t;renderProfileGrid();toast("Caption updated ✓");}
+      if(a==="del")await window.deleteOwnVideo(v);
+    });
+  }
+  window.openOwnVideoMenu=ownMenu139;
+  /* --- KwikTok watermark + tile/viewer decoration --- */
+  function watermark(el,cls){
+    if(!el||el.querySelector(".kt-watermark"))return;
+    const w=document.createElement("span");w.className="kt-watermark "+(cls||"");
+    w.innerHTML='<img src="icons/icon.svg?v=139" alt=""><b>KwikTok</b>';
+    el.appendChild(w);
+  }
+  function decorate139(root){
+    (root||document).querySelectorAll?.(".tile").forEach(b=>{
+      b.querySelectorAll(".pk-tile-menu,.del-btn").forEach(d=>d.remove());
+      watermark(b,"kt-wm-tile");});
+    (root||document).querySelectorAll?.(".pk-viewer .card").forEach(card=>{
+      watermark(card,"kt-wm-play");
+      const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));
+      let dots=card.querySelector(".pk-viewer-menu139");
+      if(v&&strictOwn(v)){
+        if(!dots){dots=document.createElement("button");dots.type="button";
+          dots.className="pk-viewer-menu pk-viewer-menu139";dots.textContent="⋯";
+          dots.setAttribute("aria-label","Video options: pin, edit, private, delete");
+          dots.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();ownMenu139(v);});
+          card.appendChild(dots);}
+      }else if(dots)dots.remove();
+    });
+    (root||document).querySelectorAll?.("#feed .card").forEach(card=>watermark(card,"kt-wm-play"));
+  }
+  new MutationObserver(()=>decorate139(document)).observe(document.body,{childList:true,subtree:true});
+  [200,800,2000,4500].forEach(ms=>setTimeout(()=>decorate139(document),ms));
+  /* --- Highlights: rebind all five, real content, admin controls --- */
+  const HL139=[["updates","Updates","Official KwikTok announcements, new features, improvements and maintenance.",
+      "Welcome to KwikTok — Snap it, Kwik it, Chat it. New features and improvements land here first."],
+    ["community","Community","Community activities, creator spotlights, achievements and guidelines.",
+      "Be kind, create original videos, and lift other creators up. That is the KwikTok community."],
+    ["tips","Tips","Tutorials, creation tips, account security and how to use KwikTok.",
+      "Tip: good light, a strong first second, and your real face on camera help your videos travel."],
+    ["news","News","Official KwikTok news, product announcements and upcoming features.",
+      "KwikTok is growing every day — Shop, LIVE, gifts and creator tools are rolling out step by step."],
+    ["love","Love KwikTok","Creator appreciation, positive experiences and community celebrations.",
+      "Love KwikTok? Post your best video today and tag it so the community can celebrate you."]];
+  const canManage139=()=>!!(myStaff||(authUser?.email||"").toLowerCase()===String(typeof FOUNDER_EMAIL!=="undefined"?FOUNDER_EMAIL:"kwiktokapp@gmail.com").toLowerCase());
+  async function openHL139(key){
+    const h=HL139.find(x=>x[0]===key)||HL139[0];
+    document.querySelector(".pk-hl-view")?.remove();
+    const view=document.createElement("section");view.className="pk-hl-view pk-hl-view139";
+    view.innerHTML=`<button class="back-btn pk-hl-back" type="button" aria-label="Back">←</button>
+      <h2>${h[1]}</h2><p class="muted">${h[2]}</p><div class="pk-hl-list"><p class="muted">Loading…</p></div>`;
+    document.body.appendChild(view);try{pauseAllFeedVideos();}catch{}
+    view.querySelector(".pk-hl-back").addEventListener("click",()=>view.remove());
+    const render=async()=>{
+      let items=[];
+      if(kwiktokSupabase){try{const {data}=await kwiktokSupabase.from("announcements")
+        .select("id,body,created_at").eq("active",true).order("created_at",{ascending:false}).limit(100);
+        items=(data||[]).filter(a=>{const m=String(a.body).match(/^\[(\w+)\]\s*/);
+          return m?m[1]===key:key==="updates";})
+          .map(a=>({...a,text:String(a.body).replace(/^\[\w+\]\s*/,"")}));}catch{}}
+      const list=view.querySelector(".pk-hl-list");if(!list)return;
+      list.innerHTML="";
+      if(!items.length){const d=document.createElement("article");d.className="pk-hl-item";
+        d.textContent=h[3];list.appendChild(d);}
+      items.forEach(a=>{const d=document.createElement("article");d.className="pk-hl-item";
+        d.innerHTML=`<small>${new Date(a.created_at).toLocaleDateString()}</small><div></div>`;
+        d.querySelector("div").textContent=a.text;
+        if(canManage139()){
+          const ed=document.createElement("button");ed.type="button";ed.textContent="Edit";
+          ed.onclick=async()=>{const t=prompt("Edit content",a.text);if(!t)return;
+            const {error}=await kwiktokSupabase.from("announcements").update({body:`[${key}] ${t}`}).eq("id",a.id);
+            toast(error?"Edit failed: "+error.message:"Updated ✓");render();};
+          const del=document.createElement("button");del.type="button";del.textContent="Remove";
+          del.onclick=async()=>{if(!confirm("Remove this content?"))return;
+            const {error}=await kwiktokSupabase.from("announcements").delete().eq("id",a.id);
+            toast(error?"Remove failed: "+error.message:"Removed ✓");render();};
+          d.append(ed,del);}
+        list.appendChild(d);});
+      if(canManage139()&&!view.querySelector(".pk-hl-admin")){
+        const adm=document.createElement("div");adm.className="pk-hl-admin";
+        adm.innerHTML=`<h3>Publish to ${h[1]}</h3><textarea placeholder="Write official content…"></textarea>`;
+        const pub=document.createElement("button");pub.type="button";pub.textContent="Publish";
+        pub.onclick=async()=>{const t=adm.querySelector("textarea").value.trim();
+          if(!t)return toast("Write something first.");
+          const {error}=await kwiktokSupabase.from("announcements").insert({body:`[${key}] ${t}`,active:true});
+          toast(error?"Publish failed: "+error.message:"Published ✓");
+          adm.querySelector("textarea").value="";render();};
+        adm.appendChild(pub);view.appendChild(adm);}
+    };
+    render();
+  }
+  window.openHighlight=openHL139;
+  document.addEventListener("click",e=>{
+    const b=e.target.closest?.(".pk-highlight");if(!b)return;
+    const label=(b.textContent||"").trim();
+    const h=HL139.find(x=>label.includes(x[1]));if(!h)return;
+    e.preventDefault();e.stopPropagation();openHL139(h[0]);
+  },true);
+  console.info("KwikTok v139 — own-video delete strict owner + fresh session/row check, three-dot only inside opened own video, KwikTok watermark on tiles/playback, five highlights working.");
+})();
+
+/* v139b Followers/Following lists: live follows table has NO
+   created_at column; v124 fetchList selected it, so every list
+   errored/empty for all accounts incl. Manager. Query real columns
+   only, wire BOTH stat cells, real people, follow-back refresh. */
+(function(){
+  async function fetchPeople139(targetId,kind){
+    if(!kwiktokSupabase||!isUuid(targetId))return null;
+    const col=kind==="followers"?"following_id":"follower_id";
+    const other=kind==="followers"?"follower_id":"following_id";
+    const {data,error}=await kwiktokSupabase.from("follows")
+      .select(other).eq(col,targetId).limit(500);
+    if(error)throw error;
+    let ids=[...new Set((data||[]).map(r=>r[other]).filter(Boolean))];
+    if(kind==="following"&&authUser&&String(targetId)===String(authUser.id)&&follows.size){
+      const names=[...follows].filter(x=>x&&!isUuid(x)).map(x=>String(x).toLowerCase());
+      const localIds=[...follows].filter(x=>isUuid(x));
+      let resolved=[...localIds];
+      if(names.length){const {data:lp}=await kwiktokSupabase.from("profiles")
+        .select("id,username").in("username",names);
+        (lp||[]).forEach(p=>{resolved.push(p.id);follows.add(p.id);});}
+      const missing=resolved.filter(id=>!ids.includes(id)&&String(id)!==String(authUser.id));
+      for(const id of missing){try{await kwiktokSupabase.from("follows")
+        .insert({follower_id:authUser.id,following_id:id});}catch{}}
+      ids=[...new Set([...ids,...resolved])].filter(id=>String(id)!==String(authUser.id));
+      store.set("follows",[...follows]);
+      if(missing.length&&typeof loadMyStats==="function")loadMyStats();
+    }
+    if(!ids.length)return [];
+    let profs=null;
+    let r=await kwiktokSupabase.from("profiles")
+      .select("id,username,display_name,avatar_url,role").in("id",ids);
+    if(r.error)r=await kwiktokSupabase.from("profiles")
+      .select("id,username,display_name,avatar_url").in("id",ids);
+    if(r.error)throw r.error;profs=r.data;
+    const byId=Object.fromEntries((profs||[]).map(p=>[p.id,p]));
+    return ids.map(id=>byId[id]).filter(Boolean).map(p=>({
+      id:p.id,username:p.username,name:p.display_name||p.username,
+      avatarUrl:p.avatar_url||"",role:p.role||"user",handle:"@"+p.username}));
+  }
+  const isFollowing139=p=>follows.has(p.id)||follows.has(p.username);
+  async function toggle139(p,btn,sheet,target,kind){
+    if(!authUser||!kwiktokSupabase)return requireSignIn(()=>{});
+    const on=isFollowing139(p);btn.disabled=true;
+    try{
+      const q=on?kwiktokSupabase.from("follows").delete()
+          .eq("follower_id",authUser.id).eq("following_id",p.id)
+        :kwiktokSupabase.from("follows").insert({follower_id:authUser.id,following_id:p.id});
+      const {error}=await q;
+      if(error&&!/duplicate|already exists|unique/i.test(error.message||""))throw error;
+      if(on){follows.delete(p.id);follows.delete(p.username);}
+      else{follows.add(p.id);follows.add(p.username);}
+      store.set("follows",[...follows]);
+      btn.textContent=on?"Follow":"Following";
+      btn.classList.toggle("following",!on);
+      if(typeof loadMyStats==="function")await loadMyStats();
+      refreshUser();
+      if(kind==="following"&&String(target.id)===String(authUser.id))
+        setTimeout(()=>openList139(target,kind),250);
+    }catch(e){toast("Follow failed: "+(e.message||e));}
+    finally{btn.disabled=false;}
+  }
+  async function openList139(target,kind){
+    document.querySelector(".pk-follow-sheet")?.remove();
+    const sheet=document.createElement("section");sheet.className="pk-follow-sheet pk-follow-sheet139";
+    sheet.setAttribute("role","dialog");
+    sheet.innerHTML=`<header><button class="pk-fs-back" type="button" aria-label="Back">←</button>
+      <div><strong>${kind==="followers"?"Followers":"Following"}</strong>
+      <span class="pk-fs-sub"></span></div></header>
+      <div class="pk-fs-list"><p class="muted pk-fs-empty">Loading…</p></div>`;
+    sheet.querySelector(".pk-fs-sub").textContent=target.handle||("@"+(target.username||"kwiktok"));
+    sheet.querySelector(".pk-fs-back").onclick=()=>sheet.remove();
+    document.body.appendChild(sheet);
+    const list=sheet.querySelector(".pk-fs-list");
+    let people;
+    try{people=await fetchPeople139(target.id,kind);}
+    catch(e){list.innerHTML='<p class="muted pk-fs-empty">Could not load this list: '+
+      String(e.message||e).replace(/[<>&]/g,"")+'</p>';return;}
+    if(people===null){list.innerHTML='<p class="muted pk-fs-empty">Sign in to see real followers and following.</p>';return;}
+    if(!people.length){list.innerHTML=`<p class="muted pk-fs-empty">${kind==="followers"?"No followers yet.":"Not following anyone yet."}</p>`;return;}
+    list.innerHTML="";
+    people.forEach(p=>{
+      const row=document.createElement("div");row.className="pk-fs-row";
+      const left=document.createElement("button");left.type="button";left.className="pk-fs-person";
+      const av=document.createElement("span");av.className="avatar pk-fs-av";
+      try{setAvatar(av,p);}catch{av.textContent=(p.name||"?").slice(0,1);}
+      const tx=document.createElement("span");tx.className="pk-fs-text";
+      const nm=document.createElement("span");nm.className="pk-fs-name";nm.textContent=p.name;
+      const hd=document.createElement("span");hd.className="muted small";hd.textContent=p.handle;
+      tx.append(nm,document.createElement("br"),hd);left.append(av,tx);
+      left.onclick=()=>{sheet.remove();
+        if(authUser&&String(p.id)===String(authUser.id))showView("profile");
+        else openCreatorProfile({author:p.username,name:p.name,authorId:p.id,avatarUrl:p.avatarUrl,role:p.role});};
+      row.appendChild(left);
+      if(!authUser||String(p.id)!==String(authUser.id)){
+        const btn=document.createElement("button");btn.type="button";
+        btn.className="pk-fs-follow"+(isFollowing139(p)?" following":"");
+        btn.textContent=isFollowing139(p)?"Following":(kind==="followers"?"Follow back":"Follow");
+        btn.onclick=()=>toggle139(p,btn,sheet,target,kind);
+        row.appendChild(btn);}
+      list.appendChild(row);});
+  }
+  window.openFollowList=openList139;
+  document.addEventListener("click",e=>{
+    const cell=e.target.closest?.("#profileView .profile-stats > div, #creatorProfileView .stats > div");
+    if(!cell)return;
+    const label=cell.querySelector("span")?.textContent.trim();
+    if(label!=="Followers"&&label!=="Following")return;
+    e.preventDefault();e.stopPropagation();
+    const kind=label.toLowerCase();
+    if(cell.closest("#profileView")){
+      if(!authUser)return requireSignIn(()=>{});
+      openList139({id:authUser.id,username:user?.username,handle:"@"+(user?.username||"kwiktok")},kind);
+    }
+  },true);
+  console.info("KwikTok v139b — Followers/Following lists fixed (no created_at), both stat cells tappable, real people, follow-back refresh.");
+})();

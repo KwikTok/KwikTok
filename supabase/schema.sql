@@ -1131,3 +1131,26 @@ create policy "own follows insert" on public.follows for insert to authenticated
 drop policy if exists "own follows delete" on public.follows;
 create policy "own follows delete" on public.follows for delete to authenticated
   using (auth.uid() = follower_id);
+
+-- ===== v140 staff moderation delete (run in SQL editor) =====
+drop policy if exists "staff videos delete" on public.videos;
+create policy "staff videos delete" on public.videos for delete to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid()
+    and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active));
+create or replace function public.staff_delete_video(p_video_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not (exists (select 1 from public.profiles p where p.id = auth.uid()
+      and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active)) then
+    raise exception 'staff only';
+  end if;
+  delete from public.videos where id = p_video_id;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+grant execute on function public.staff_delete_video(uuid) to authenticated;

@@ -12169,3 +12169,182 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   },true);
   console.info("KwikTok v139b — Followers/Following lists fixed (no created_at), both stat cells tappable, real people, follow-back refresh.");
 })();
+
+/* ===== v140 same premium profile for all + staff moderation + badges ===== */
+(function(){
+  const norm=s=>String(s||"").trim().toLowerCase().replace(/^@/,"");
+  const OFFICIAL140={kwiktokfounder:"founder",kwiktokstaff:"manager",kwiktokmanagement:"assistant_manager"};
+  const NAMES140={"kwiktok founder":"founder","kwiktok manager":"manager","kwiktok assistant manager":"assistant_manager","kwiktok staff":"staff"};
+  const LABEL140={founder:"Founder",manager:"Staff Manager",assistant_manager:"Assistant Manager",staff:"Staff",admin:"Staff"};
+  function role140(u){
+    if(!u)return "";
+    const uname=norm(u.username||u.author||u.handle);
+    if(OFFICIAL140[uname])return OFFICIAL140[uname];
+    const nm=String(u.name||u.display_name||"").trim().toLowerCase();
+    if(NAMES140[nm])return NAMES140[nm];
+    let r=String(u.role||u.authorRole||"").toLowerCase();
+    if(r==="manager"&&uname==="kwiktokmanagement")r="assistant_manager";
+    if(LABEL140[r])return r;
+    if(typeof myStaff!=="undefined"&&myStaff&&authUser&&(u.id===authUser.id||u.authorId===authUser.id||uname===norm(user?.username)))
+      return myStaff.role==="manager"&&uname==="kwiktokmanagement"?"assistant_manager":(LABEL140[myStaff.role]?myStaff.role:"staff");
+    return "";
+  }
+  const prevBadge=badgeHtml;
+  badgeHtml=function(u,fc){
+    const r=role140(u);
+    if(r)return `<span class="role-badge role-${r==="assistant_manager"?"assistant":r}" title="KwikTok ${LABEL140[r]}">${LABEL140[r]}</span>`;
+    return prevBadge?prevBadge(u,fc):"";
+  };
+  window.kwiktokBadgeRole=role140;
+  function paintBadges140(root){
+    (root||document).querySelectorAll?.("#feed .card,.pk-viewer .card").forEach(card=>{
+      const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));
+      const slot=card.querySelector(".author-badge");if(v&&slot)slot.innerHTML=badgeHtml(v);});
+    (root||document).querySelectorAll?.(".who-name,.gperson-name,.inbox-card-line strong,#chatName,.pk-fs-name,.cmt-name").forEach(el=>{
+      if(el.querySelector(".role-badge"))return;
+      const text=(el.textContent||"").trim();if(!text)return;
+      const r=role140({name:text,username:text});
+      if(r){const s=document.createElement("span");s.innerHTML=" "+badgeHtml({name:text,username:text});el.appendChild(s);}
+    });
+    const pb=document.querySelector("#profileBadge");
+    if(pb&&user)pb.innerHTML=badgeHtml(user,myStats?.followers);
+  }
+  new MutationObserver(()=>paintBadges140(document)).observe(document.body,{childList:true,subtree:true});
+  [300,1200,3000].forEach(ms=>setTimeout(()=>paintBadges140(document),ms));
+  /* staff moderation */
+  const isStaff140=()=>!!((typeof myStaff!=="undefined"&&myStaff)||
+    (authUser?.email||"").toLowerCase()===String(typeof FOUNDER_EMAIL!=="undefined"?FOUNDER_EMAIL:"kwiktokapp@gmail.com").toLowerCase()||
+    ["founder","manager","assistant_manager","staff","admin"].includes(role140(user||{})));
+  window.kwiktokIsStaff=isStaff140;
+  async function staffDelete140(v){
+    if(!isStaff140()){toast("Staff only.");return;}
+    if(!confirm("Delete this video for guideline violation? This action cannot be undone."))return;
+    try{
+      if(isUuid(v.id)){
+        let {data,error}=await kwiktokSupabase.from("videos").delete().eq("id",v.id).select("id");
+        if(error)throw error;
+        if(!data?.length){
+          const rpc=await kwiktokSupabase.rpc("staff_delete_video",{p_video_id:v.id});
+          if(rpc.error)throw new Error("backend staff-delete policy missing — run v140 SQL in Supabase ("+(rpc.error.message||rpc.error)+")");
+          if(!rpc.data)throw new Error("backend did not delete the video");
+        }
+      }
+      remoteVideos=remoteVideos.filter(x=>x.id!==v.id);
+      localVideos=localVideos.filter(x=>x.id!==v.id);
+      document.querySelector(".pk-viewer")?.remove();
+      renderFeed();renderProfileGrid();refreshUser();toast("Video removed for guideline violation.");
+    }catch(e){toast("Delete failed: "+(e.message||e));}
+  }
+  function decorateViewer140(){
+    document.querySelectorAll(".pk-viewer .card").forEach(card=>{
+      const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));if(!v)return;
+      const own=window.isOwnVideo&&window.isOwnVideo(v);
+      let dots=card.querySelector(".pk-viewer-menu140");
+      if(own||isStaff140()){
+        if(!dots){dots=document.createElement("button");dots.type="button";
+          dots.className="pk-viewer-menu pk-viewer-menu139 pk-viewer-menu140";dots.textContent="⋯";
+          dots.setAttribute("aria-label",own?"Video options":"Moderation options");
+          dots.onclick=e=>{e.stopPropagation();e.preventDefault();
+            if(own&&window.openOwnVideoMenu)window.openOwnVideoMenu(v);
+            else{const w=document.createElement("div");w.className="pk-sheet";
+              w.innerHTML='<div class="pk-sheet-card"><button data-a="del" class="danger">Delete — guideline violation</button><button data-a="cancel">Cancel</button></div>';
+              document.body.appendChild(w);
+              w.onclick=ev=>{const a=ev.target.dataset?.a;if(!a&&ev.target!==w)return;w.remove();
+                if(a==="del")staffDelete140(v);};}};
+          card.appendChild(dots);}
+      }else if(dots)dots.remove();
+    });
+  }
+  new MutationObserver(()=>decorateViewer140()).observe(document.body,{childList:true,subtree:true});
+  /* same premium visitor profile for every user */
+  openCreatorProfile=async function(v){
+    if(!v)return;
+    const authorId=v.authorId||v.id||"";
+    if(authUser&&String(authorId)===String(authUser.id)){showView("profile");return;}
+    let view=document.querySelector("#creatorProfileView");
+    if(!view){view=document.createElement("section");view.id="creatorProfileView";document.body.appendChild(view);}
+    view.className="view pk-profile pk-visitor140";
+    try{pauseAllFeedVideos();}catch{}
+    ["#feed","#discoverView","#soundsView","#inboxView","#profileView","#settingsView","#peopleView","#walletView"]
+      .forEach(s=>{const el=document.querySelector(s);if(el)el.hidden=true;});
+    let prof=null,followers=0,following=0;
+    if(kwiktokSupabase&&isUuid(authorId)){
+      try{const {data}=await kwiktokSupabase.from("profiles")
+        .select("id,username,display_name,avatar_url,bio,role,is_private").eq("id",authorId).maybeSingle();prof=data;}catch{}
+      try{const a=await kwiktokSupabase.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",authorId);
+        const b=await kwiktokSupabase.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",authorId);
+        followers=a.count||0;following=b.count||0;}catch{}
+    }
+    const username=prof?.username||v.author||v.username||"kwiktok";
+    const name=prof?.display_name||v.name||username;
+    const person={id:authorId,username,name,avatarUrl:prof?.avatar_url||v.avatarUrl||"",role:prof?.role||v.role||""};
+    const theirVideos=()=>allVideos().filter(x=>!x.private&&
+      ((authorId&&String(x.authorId)===String(authorId))||norm(x.author)===norm(username)));
+    const mine=theirVideos();
+    const likes=mine.reduce((n,x)=>n+likeCount(x),0);
+    view.hidden=false;view.innerHTML="";
+    const back=document.createElement("button");back.className="back-btn pk-visitor-back";back.type="button";back.textContent="←";
+    back.setAttribute("aria-label","Back to For You");
+    back.onclick=()=>{view.hidden=true;showView("feed");renderFeed();};
+    const head=document.createElement("div");head.className="creator-profile-head";
+    const banner=document.createElement("div");banner.className="pk-banner";
+    banner.innerHTML='<div class="pk-banner-brand"><strong>Kwik<em>Tok</em></strong><span>Connect • Create • Share</span></div>';
+    const av=document.createElement("div");av.className="avatar big";av.style.margin="0 auto";
+    try{setAvatar(av,person);}catch{av.textContent=name.slice(0,1);}
+    const h=document.createElement("h2");h.textContent=name+" ";
+    const bd=document.createElement("span");bd.innerHTML=badgeHtml(person);h.appendChild(bd);
+    const handle=document.createElement("p");handle.className="muted";handle.textContent="@"+username;
+    const bio=document.createElement("p");bio.className="pk-visitor-bio";bio.textContent=prof?.bio||"";
+    const stats=document.createElement("div");stats.className="stats profile-stats";
+    stats.innerHTML=`<div data-k="followers"><strong>${formatCount(followers)}</strong><span>Followers</span></div>
+      <div data-k="following"><strong>${formatCount(following)}</strong><span>Following</span></div>
+      <div><strong>${formatCount(likes)}</strong><span>Likes</span></div>
+      <div><strong>${mine.length}</strong><span>Videos</span></div>`;
+    stats.querySelectorAll("[data-k]").forEach(cell=>{
+      cell.classList.add("pk-stat-click");cell.setAttribute("role","button");
+      cell.onclick=()=>window.openFollowList&&window.openFollowList(
+        {id:authorId,username,handle:"@"+username},cell.dataset.k);});
+    const followBtn=document.createElement("button");followBtn.type="button";
+    const isFollowing=()=>follows.has(authorId)||follows.has(username);
+    const sync=()=>{followBtn.className="primary pk-follow-btn"+(isFollowing()?" following":"");
+      followBtn.textContent=isFollowing()?"Following":"+ Follow";};
+    sync();
+    followBtn.onclick=()=>requireSignIn(async()=>{
+      if(!authUser||!kwiktokSupabase||!isUuid(authorId))return toast("Sign in to follow.");
+      const on=isFollowing();followBtn.disabled=true;
+      try{const q=on?kwiktokSupabase.from("follows").delete()
+          .eq("follower_id",authUser.id).eq("following_id",authorId)
+        :kwiktokSupabase.from("follows").insert({follower_id:authUser.id,following_id:authorId});
+        const {error}=await q;
+        if(error&&!/duplicate|unique/i.test(error.message||""))throw error;
+        if(on){follows.delete(authorId);follows.delete(username);followers=Math.max(0,followers-1);}
+        else{follows.add(authorId);follows.add(username);followers++;}
+        store.set("follows",[...follows]);
+        stats.querySelector('[data-k="followers"] strong').textContent=formatCount(followers);
+        sync();if(typeof loadMyStats==="function")loadMyStats();
+      }catch(e){toast("Follow failed: "+(e.message||e));}
+      finally{followBtn.disabled=false;}});
+    head.append(banner,av,h,handle,bio,stats,followBtn);
+    const hl=document.createElement("div");hl.className="pk-highlights";
+    [["updates","Updates"],["community","Community"],["tips","Tips"],["news","News"],["love","Love KwikTok"]]
+      .forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.className="pk-highlight";
+        b.innerHTML=`<i>${label.slice(0,1)}</i>${label}`;
+        b.onclick=()=>window.openHighlight&&window.openHighlight(key);hl.appendChild(b);});
+    const tabs=document.createElement("div");tabs.className="profile-tabs";
+    const grid=document.createElement("div");grid.className="grid";
+    const draw=tab=>{
+      let list=theirVideos();
+      if(tab==="reposts")list=list.filter(x=>repostedVideos.has(x.id));
+      if(tab==="saved")list=list.filter(x=>savedVideos.has(x.id));
+      if(tab==="liked")list=list.filter(x=>liked.has(x.id));
+      grid.innerHTML=list.length?"":'<p class="muted">Nothing here yet.</p>';
+      list.forEach(x=>grid.appendChild(tile(x)));};
+    [["videos","All Videos"],["reposts","Reposts"],["saved","Saved"],["liked","Liked"]].forEach(([t,l],i)=>{
+      const b=document.createElement("button");b.type="button";b.className="ptab"+(i===0?" active":"");b.textContent=l;
+      b.onclick=()=>{tabs.querySelectorAll(".ptab").forEach(x=>x.classList.toggle("active",x===b));draw(t);};
+      tabs.appendChild(b);});
+    view.append(back,head,hl,tabs,grid);draw("videos");
+    window.scrollTo(0,0);paintBadges140(view);
+  };
+  console.info("KwikTok v140 — same premium visitor profile for all users, staff moderation delete in opened video, Founder/Manager/Assistant Manager/Staff badges everywhere.");
+})();

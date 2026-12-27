@@ -1154,3 +1154,27 @@ begin
   return n > 0;
 end $$;
 grant execute on function public.staff_delete_video(uuid) to authenticated;
+
+-- ===== v141 audit: staff roles can manage announcements/reports (run in SQL editor) =====
+drop policy if exists "staff announcements write" on public.announcements;
+create policy "staff announcements write" on public.announcements for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid()
+    and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid()
+    and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active));
+drop policy if exists "staff reports read" on public.reports;
+create policy "staff reports read" on public.reports for select to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid()
+    and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active));
+drop policy if exists "staff reports update" on public.reports;
+create policy "staff reports update" on public.reports for update to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid()
+    and p.role in ('staff','admin','manager','assistant_manager','founder'))
+    or exists (select 1 from public.staff_members s
+      where lower(s.email) = lower(coalesce(auth.jwt()->>'email','')) and s.active));

@@ -628,13 +628,7 @@ $("#signInConfirm").addEventListener("click", async () => {
   const confirm = $("#signInPasswordConfirm").value;
   const status = $("#signInStatus");
   const displayName = [firstName, lastName].filter(Boolean).join(" ");
-  if (!kwiktokSupabase) { // CDN/offline fallback: local-only session
-    user = { name: displayName || username || identifier || "KwikTok user", phone, username }; store.set("user", user);
-    $("#signInPrompt").hidden = true; refreshUser();
-    toast("Backend unreachable — signed in on this phone only.");
-    if (pendingAction) { const a = pendingAction; pendingAction = null; a(); }
-    return;
-  }
+  if (!kwiktokSupabase) { status.textContent = "KwikTok is unreachable right now. Check your connection and try again."; return; }
   if (authMode === "up") {
     if (!firstName || !lastName) { status.textContent = "Enter your first name and last name."; return; }
     if (!/^[a-z0-9._]{3,30}$/.test(username)) { status.textContent = "Username: 3-30 letters, numbers, dot or underscore."; return; }
@@ -3200,7 +3194,7 @@ function renderSettingsExtras() {
   document.body.classList.toggle("reduce-motion", rm);
   const rmb = $("#reduceMotionBtn");
   if (rmb) { rmb.textContent = rm ? "On" : "Off"; rmb.setAttribute("aria-pressed", String(rm)); rmb.classList.toggle("toggle-on", rm); }
-  const chips = $("#interestChips"); chips.innerHTML = "";
+  const chips = $("#interestChips"); if(!chips) return; chips.innerHTML = "";
   const interests = new Set(store.get("interests", []));
   ["Dancehall", "Konpa", "Afrobeats", "Comedy", "Music", "LIVE", "Movies", "Kids"].forEach((name) => {
     const c = document.createElement("button"); c.className = "chip"; c.type = "button";
@@ -5512,7 +5506,7 @@ $("#settingsPeople")?.addEventListener("click", () => showView("people"));
       try {
         const { data } = await kwiktokSupabase.from("profiles")
           .select("id,username,display_name,avatar_url")
-          .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(20);
+          .or(`username.ilike.%${q.replace(/[%_,()\\]/g,"")}%,display_name.ilike.%${q.replace(/[%_,()\\]/g,"")}%`).limit(20);
         (data || []).filter((x) => x.id !== authUser?.id).forEach((x) => {
           if (!rows.some((p) => p.id === x.id)) rows.push({ id: x.id,
             name: x.display_name || x.username, username: x.username,
@@ -10754,7 +10748,7 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
   window.openFollowList=openFollowList;
   function syncFollowingChip(){
     const chip=$1("#profileFollowingChip");if(!chip)return;
-    const n=myStats.following||([...follows].length?1:0);
+    const n=myStats.following||0;
     chip.innerHTML=`<strong>${formatCount(n)}</strong> Following`;
   }
   function wireOwnStats(){
@@ -10777,7 +10771,7 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
       chip.id="profileFollowingChip";chip.className="pk-following-chip";
       chip.setAttribute("aria-label","See who you follow");
       chip.addEventListener("click",()=>{if(!authUser)return requireSignIn(()=>{});
-        openFollowList({id:authUser.id,username:user?.username,
+        (window.openFollowList||openFollowList)({id:authUser.id,username:user?.username,
           handle:"@"+(user?.username||"kwiktok")},"following");});
       row.appendChild(chip);}
     syncFollowingChip();
@@ -11556,7 +11550,7 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
       store.set("chatUnread",{});
       if(kwiktokSupabase&&authUser){
         try{await kwiktokSupabase.from("notifications").update({is_read:true}).eq("user_id",authUser.id).eq("is_read",false);}catch{}
-        try{await kwiktokSupabase.from("messages").update({is_read:true,read_at:new Date().toISOString()}).eq("receiver_id",authUser.id).eq("is_read",false);}catch{}
+        try{await kwiktokSupabase.from("messages").update({read_at:new Date().toISOString()}).eq("receiver_id",authUser.id).is("read_at",null);}catch{}
       }
     }finally{marking=false;try{updateInboxBadge();}catch{}
       document.querySelectorAll("#inboxBadge,#notifBadge").forEach(b=>{b.textContent="0";b.hidden=true;});
@@ -11634,7 +11628,7 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
     let rows=PEOPLE.filter(p=>!q||(p.name+" "+p.username).toLowerCase().includes(q.replace(/^#/,"")));
     if(q.length>=2&&kwiktokSupabase){
       try{const {data}=await kwiktokSupabase.from("profiles").select("id,username,display_name,avatar_url")
-        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(30);
+        .or(`username.ilike.%${q.replace(/[%_,()\\]/g,"")}%,display_name.ilike.%${q.replace(/[%_,()\\]/g,"")}%`).limit(30);
         (data||[]).filter(x=>x.id!==authUser?.id).forEach(x=>{if(!rows.some(p=>p.id===x.id))
           rows.push({id:x.id,name:x.display_name||x.username,username:x.username,avatarUrl:x.avatar_url||"",handle:"@"+x.username});});
       }catch{}
@@ -11652,8 +11646,8 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
     peopleTabs.prepend(b);
     b.addEventListener("click",()=>renderPeople("discover"));
     const h=document.querySelector("#peopleView h2"); if(h)h.textContent="Discover people";
-    if(!$("#peopleSearch")){
-      const inp=document.createElement("input");inp.type="search";inp.id="peopleSearch";
+    if(!$("#discoverPeopleSearch")){
+      const inp=document.createElement("input");inp.type="search";inp.id="discoverPeopleSearch";
       inp.placeholder="Search people";inp.setAttribute("aria-label","Search people");
       peopleTabs.before(inp);
       inp.addEventListener("input",()=>{if(peopleTab==="discover")renderPeople("discover");});
@@ -11666,11 +11660,11 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
     document.querySelectorAll("[data-people]").forEach(b=>b.classList.toggle("active",b.dataset.people==="discover"));
     const list=$("#peopleList"); list.innerHTML='<li class="muted">Loading people…</li>';
     await loadPeople();
-    const q=($("#peopleSearch")?.value||"").trim().toLowerCase();
+    const q=($("#discoverPeopleSearch")?.value||"").trim().toLowerCase();
     let rows=PEOPLE.filter(p=>!q||(p.name+" "+p.username).toLowerCase().includes(q));
     if(q.length>=2&&kwiktokSupabase){
       try{const {data}=await kwiktokSupabase.from("profiles").select("id,username,display_name,avatar_url")
-        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(30);
+        .or(`username.ilike.%${q.replace(/[%_,()\\]/g,"")}%,display_name.ilike.%${q.replace(/[%_,()\\]/g,"")}%`).limit(30);
         (data||[]).filter(x=>x.id!==authUser?.id).forEach(x=>{if(!rows.some(p=>p.id===x.id))
           rows.push({id:x.id,name:x.display_name||x.username,username:x.username,avatarUrl:x.avatar_url||"",handle:"@"+x.username});});
       }catch{}
@@ -11962,7 +11956,7 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   function watermark(el,cls){
     if(!el||el.querySelector(".kt-watermark"))return;
     const w=document.createElement("span");w.className="kt-watermark "+(cls||"");
-    w.innerHTML='<img src="icons/icon.svg?v=139" alt=""><b>KwikTok</b>';
+    w.innerHTML='<img src="icons/icon.svg?v=141" alt=""><b>KwikTok</b>';
     el.appendChild(w);
   }
   function decorate139(root){
@@ -11973,6 +11967,7 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
       watermark(card,"kt-wm-play");
       const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));
       let dots=card.querySelector(".pk-viewer-menu139");
+      if(card.querySelector(".pk-viewer-menu140")){if(dots)dots.remove();return;}
       if(v&&strictOwn(v)){
         if(!dots){dots=document.createElement("button");dots.type="button";
           dots.className="pk-viewer-menu pk-viewer-menu139";dots.textContent="⋯";
@@ -12180,8 +12175,6 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
     if(!u)return "";
     const uname=norm(u.username||u.author||u.handle);
     if(OFFICIAL140[uname])return OFFICIAL140[uname];
-    const nm=String(u.name||u.display_name||"").trim().toLowerCase();
-    if(NAMES140[nm])return NAMES140[nm];
     let r=String(u.role||u.authorRole||"").toLowerCase();
     if(r==="manager"&&uname==="kwiktokmanagement")r="assistant_manager";
     if(LABEL140[r])return r;
@@ -12199,7 +12192,7 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   function paintBadges140(root){
     (root||document).querySelectorAll?.("#feed .card,.pk-viewer .card").forEach(card=>{
       const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));
-      const slot=card.querySelector(".author-badge");if(v&&slot)slot.innerHTML=badgeHtml(v);});
+      const slot=card.querySelector(".author-badge");if(v&&slot){const bh=badgeHtml(v);if(slot.innerHTML!==bh)slot.innerHTML=bh;}});
     (root||document).querySelectorAll?.(".who-name,.gperson-name,.inbox-card-line strong,#chatName,.pk-fs-name,.cmt-name").forEach(el=>{
       if(el.querySelector(".role-badge"))return;
       const text=(el.textContent||"").trim();if(!text)return;
@@ -12207,7 +12200,7 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
       if(r){const s=document.createElement("span");s.innerHTML=" "+badgeHtml({name:text,username:text});el.appendChild(s);}
     });
     const pb=document.querySelector("#profileBadge");
-    if(pb&&user)pb.innerHTML=badgeHtml(user,myStats?.followers);
+    if(pb&&user){const bh=badgeHtml(user,myStats?.followers);if(pb.innerHTML!==bh)pb.innerHTML=bh;}
   }
   new MutationObserver(()=>paintBadges140(document)).observe(document.body,{childList:true,subtree:true});
   [300,1200,3000].forEach(ms=>setTimeout(()=>paintBadges140(document),ms));
@@ -12242,7 +12235,7 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
       let dots=card.querySelector(".pk-viewer-menu140");
       if(own||isStaff140()){
         if(!dots){dots=document.createElement("button");dots.type="button";
-          dots.className="pk-viewer-menu pk-viewer-menu139 pk-viewer-menu140";dots.textContent="⋯";
+          dots.className="pk-viewer-menu pk-viewer-menu140";dots.textContent="⋯";
           dots.setAttribute("aria-label",own?"Video options":"Moderation options");
           dots.onclick=e=>{e.stopPropagation();e.preventDefault();
             if(own&&window.openOwnVideoMenu)window.openOwnVideoMenu(v);
@@ -12347,4 +12340,93 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
     window.scrollTo(0,0);paintBadges140(view);
   };
   console.info("KwikTok v140 — same premium visitor profile for all users, staff moderation delete in opened video, Founder/Manager/Assistant Manager/Staff badges everywhere.");
+})();
+
+/* ===== v141 full-function audit fixes ===== */
+(function(){
+  const $1=s=>document.querySelector(s);
+  /* Money honesty: no coin capture / seller checkout / gift spend until server webhook+ledger */
+  document.addEventListener("click",e=>{
+    const coin=e.target.closest("#coinPacks button,.coin-pack,[data-coins]");
+    if(coin){e.preventDefault();e.stopImmediatePropagation();toast("Coin purchases are coming soon. No charge today.");return;}
+    const gift=e.target.closest("[data-gift],.gift-item,.gift-btn");
+    if(gift&&gift.closest("#giftSheet,.gift-sheet,#liveGiftSheet")){e.preventDefault();e.stopImmediatePropagation();toast("Gifts are coming soon. No coins spent.");return;}
+  },true);
+  /* Cart: no combined first-item checkout; per-item retailer checkout only */
+  function cartFix(){document.querySelectorAll("#shopPanel-cart button.primary").forEach(b=>{
+    if(/checkout/i.test(b.textContent)&&!b.dataset.line){b.hidden=true;}});
+    document.querySelectorAll("[data-ks-cat],.ks-cat,.shop-cat").forEach(c=>{
+      if(/^(home|music|food)$/i.test(c.textContent.trim()))c.hidden=true;});}
+  /* LIVE honest label + hide duplicate stale highlights + share-sheet delete */
+  function chromeFix(){
+    document.querySelectorAll("button").forEach(b=>{
+      if(b.textContent.trim()==="Go LIVE"&&!b.dataset.v141){b.dataset.v141="1";b.title="Preview LIVE — broadcasting to viewers is coming soon.";}});
+    const hl=$1("#highlightsRow"); if(hl)hl.hidden=true;
+    const sd=$1("#shareDeleteBtn"); if(sd)sd.hidden=true;
+    const about=[...document.querySelectorAll("li,p,span")].find(el=>/KwikTok v130/.test(el.textContent)&&el.children.length<3);
+    if(about)about.textContent=about.textContent.replace("v130","v141");
+    cartFix();
+  }
+  /* Forgot password in sign-in modal */
+  function forgotFix(){
+    const prompt=$1("#signInPrompt"); if(!prompt||$1("#forgotPasswordBtn"))return;
+    const b=document.createElement("button");b.type="button";b.id="forgotPasswordBtn";
+    b.className="chip";b.textContent="Forgot password?";
+    b.onclick=async()=>{const email=($1("#signInEmail")?.value||"").trim();
+      const st=$1("#signInStatus");
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){if(st)st.textContent="Enter your email above, then tap Forgot password.";return;}
+      if(!kwiktokSupabase){if(st)st.textContent="KwikTok is unreachable right now. Try again.";return;}
+      const {error}=await kwiktokSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(st)st.textContent=error?("Reset failed: "+error.message):"Password reset email sent. Check your inbox.";};
+    ($1("#signInConfirm")?.parentElement||prompt).appendChild(b);
+  }
+  /* Staff moderation dot on feed cards (opened/playing surface), staff only */
+  function feedDots(){
+    if(!(window.kwiktokIsStaff&&window.kwiktokIsStaff()))return;
+    document.querySelectorAll("#feed .card").forEach(card=>{
+      if(card.querySelector(".pk-feed-menu141"))return;
+      const v=allVideos().find(x=>String(x.id)===String(card.dataset.id));if(!v)return;
+      if(window.isOwnVideo&&window.isOwnVideo(v))return;
+      const d=document.createElement("button");d.type="button";d.className="pk-viewer-menu pk-feed-menu141";
+      d.textContent="⋯";d.setAttribute("aria-label","Moderation options");
+      d.onclick=e=>{e.stopPropagation();e.preventDefault();
+        const w=document.createElement("div");w.className="pk-sheet";
+        w.innerHTML='<div class="pk-sheet-card"><button data-a="del" class="danger">Delete — guideline violation</button><button data-a="cancel">Cancel</button></div>';
+        document.body.appendChild(w);
+        w.onclick=async ev=>{const a=ev.target.dataset?.a;if(!a&&ev.target!==w)return;w.remove();
+          if(a!=="del")return;
+          if(!confirm("Delete this video for guideline violation? This action cannot be undone."))return;
+          try{if(!isUuid(v.id))throw new Error("This video is not on the server yet.");
+            let {data,error}=await kwiktokSupabase.from("videos").delete().eq("id",v.id).select("id");
+            if(error)throw error;
+            if(!data?.length){const rpc=await kwiktokSupabase.rpc("staff_delete_video",{p_video_id:v.id});
+              if(rpc.error)throw new Error("Staff delete needs the v140 SQL in Supabase.");
+              if(!rpc.data)throw new Error("Backend did not delete the video.");}
+            remoteVideos=remoteVideos.filter(x=>x.id!==v.id);renderFeed();toast("Video removed for guideline violation.");
+          }catch(err){toast("Delete failed: "+(err.message||err));}};};
+      card.appendChild(d);});
+  }
+  /* Follow keys: add usernames for backend follows so Following feed works cross-device */
+  async function followKeys(){
+    if(!kwiktokSupabase||!authUser)return;
+    try{const {data}=await kwiktokSupabase.from("follows").select("following_id").eq("follower_id",authUser.id);
+      const ids=(data||[]).map(r=>r.following_id);if(!ids.length)return;
+      const {data:profs}=await kwiktokSupabase.from("profiles").select("id,username").in("id",ids);
+      (profs||[]).forEach(p=>{follows.add(p.id);if(p.username)follows.add(p.username);});
+      store.set("follows",[...follows]);}catch{}
+  }
+  /* Upload validation + reselect same file */
+  document.addEventListener("change",e=>{
+    if(e.target.id!=="uploadInput")return;
+    const f=e.target.files?.[0];
+    if(f&&!/^video\//.test(f.type)){toast("Choose a video file.");e.target.value="";e.stopImmediatePropagation();return;}
+    if(f&&f.size>200*1024*1024){toast("Video is too large (200 MB max).");e.target.value="";e.stopImmediatePropagation();return;}
+    setTimeout(()=>{e.target.value="";},500);
+  },true);
+  let scheduled=false;
+  new MutationObserver(()=>{if(scheduled)return;scheduled=true;
+    requestAnimationFrame(()=>{scheduled=false;chromeFix();forgotFix();feedDots();});})
+    .observe(document.body,{childList:true,subtree:true});
+  [300,1500,4000].forEach(ms=>setTimeout(()=>{chromeFix();forgotFix();feedDots();followKeys();},ms));
+  console.info("KwikTok v141 — full-function audit: observer loops killed, staff role spoof removed, Following/Discover search fixed, honest money/LIVE gates, forgot password, feed moderation for staff.");
 })();

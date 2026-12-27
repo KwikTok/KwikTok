@@ -101,6 +101,11 @@ async function sbWrite(label, promise) {
 function likeCount(v) { return Math.max(0, (v.likes||0) + (v.remote && liked.has(v.id) && !v.likedByMe ? 1 : (!v.remote && liked.has(v.id) ? 1 : 0))); }
 function formatCount(n){ n=Number(n)||0; return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n); }
 function escapeHtml(x){ const d=document.createElement("div"); d.textContent=String(x||""); return d.innerHTML; }
+/* v145: never invent a video title. Existing rows saved with the old
+   default ("New KwikTok video") display with no caption at all. */
+function cleanVideoCaption(x){ const s=String(x||"").trim();
+  return /^(new\s+)?kwiktok\s+video\s*[🔥✨⭐]*$/i.test(s)?"":s; }
+window.cleanVideoCaption=cleanVideoCaption;
 function clientUuid(){ return crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);}); }
 
 function toggleLike(v, card) {
@@ -158,7 +163,7 @@ function renderFeed() {
         <button class="action report-btn" aria-label="Report">
           <span class="icon">⚑</span><span>Report</span></button>
       </div>`;
-    card.querySelector(".meta p").textContent = v.caption;
+    card.querySelector(".meta p").textContent = cleanVideoCaption(v.caption);
     card.querySelector("video").src = v.src;
     card.querySelector(".author-name").textContent = "@" + v.author;
     card.querySelector(".author-badge").innerHTML = badgeHtml(v);
@@ -763,7 +768,7 @@ async function loadRemoteVideos() {
       author: byId[v.author_id]?.username || "kwiktok",
       name: byId[v.author_id]?.display_name || "KwikTok user",
       avatarUrl: byId[v.author_id]?.avatar_url || "",
-      caption: v.title || "KwikTok video", src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||"", private: v.visibility === "private"
+      caption: cleanVideoCaption(v.title), src: v.video_url, createdAt: v.created_at || "", likes: likeCounts[v.id] || 0, allowDownload: v.allow_download !== false, soundName: v.sound_name||"", soundId: v.sound_id||"", filterName: v.filter_name||"", filterCss: v.filter_css||"", private: v.visibility === "private"
     }));
     if (remoteVideos.length) renderFeed();
   } catch (e) { toast("Could not load online videos — showing seed videos."); }
@@ -2249,7 +2254,7 @@ $("#discardBtn").addEventListener("click", () => {
 
 $("#postBtn").addEventListener("click", () => requireSignIn(async () => {
   if (!recordedBlob) return;
-  const caption = $("#postCaption").value.trim() || "New KwikTok video 🔥";
+  const caption = cleanVideoCaption($("#postCaption").value);
   const btn = $("#postBtn"); btn.disabled = true;
   const finishLocal = (msg) => {
     const v = { id: "local-" + Date.now(), createdAt: new Date().toISOString(), author: (user.username || "kwiktok").toLowerCase(),
@@ -3152,7 +3157,7 @@ async function renderStudio() {
   top.forEach((v) => {
     const row = document.createElement("div"); row.className = "chart-row";
     row.innerHTML = `<span class="cap"></span><span class="bar" style="width:${Math.max(4, likeCount(v) / max * 45)}%"></span><strong>❤️ ${likeCount(v)}</strong>`;
-    row.querySelector(".cap").textContent = v.caption;
+    row.querySelector(".cap").textContent = cleanVideoCaption(v.caption)||"Video";
     chart.appendChild(row);
   });
   $("#studioNote").textContent = isFounder(user)
@@ -10318,7 +10323,7 @@ console.info("KwikTok v118 — simpler transactional email templates and Primary
         <button class="action save-btn ${savedVideos.has(v.id)?"liked":""}" aria-label="Save"><span class="icon">🔖</span><span>${savedVideos.has(v.id)?"Saved":"Save"}</span></button>
         <button class="action share-btn" aria-label="Share"><span class="icon">↗</span><span>Share</span></button>
         <button class="action report-btn" aria-label="Report"><span class="icon">⚑</span><span>Report</span></button></div>`;
-      card.querySelector(".meta p").textContent=v.caption||"";
+      card.querySelector(".meta p").textContent=cleanVideoCaption(v.caption);
       card.querySelector(".author-name").textContent="@"+v.author;
       card.querySelector(".author-badge").innerHTML=badgeHtml(v);
       const video=card.querySelector("video");video.src=v.src;
@@ -10571,7 +10576,7 @@ console.info("KwikTok v122 — auto-update on open for every user (SW network-fi
   tile=function(v,opts={}){
     const b=document.createElement("button");b.type="button";
     b.className="tile pk-tile";b.dataset.vid=v.id;
-    b.setAttribute("aria-label","Play video: "+(v.caption||"KwikTok video"));
+    b.setAttribute("aria-label","Play video"+(cleanVideoCaption(v.caption)?": "+cleanVideoCaption(v.caption):""));
     const vid=document.createElement("video");
     vid.muted=true;vid.playsInline=true;vid.preload="metadata";
     vid.setAttribute("playsinline","");vid.setAttribute("muted","");
@@ -11775,7 +11780,11 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
       }
       vid.removeAttribute("src");vid.load();
     });
-    vid.addEventListener("error",()=>{tileEl.classList.add("has-cover");},{once:true});
+    vid.addEventListener("error",()=>{tileEl.classList.remove("has-cover");
+      const tv=tileEl.querySelector("video");
+      if(tv){tv.style.opacity="1";tv.style.filter="brightness(1.18) saturate(1.1)";
+        const go=()=>{try{tv.currentTime=Math.min(1.5,(tv.duration||3)/3);}catch{}};
+        if(tv.readyState>=1)go();else tv.addEventListener("loadedmetadata",go,{once:true});}},{once:true});
     vid.src=v.src;
   }
   function menu137(v){
@@ -11788,10 +11797,11 @@ console.info("KwikTok v135 — Shop adds 10 Temu products with real photos, exac
       const img=document.createElement("img");img.className="pk-tile-cover";img.alt="";
       img.loading="lazy";b.prepend(img);captureCover(v,img,b);
     }
-    if(!b.querySelector(".pk-tile-title")){
-      const t=document.createElement("span");t.className="pk-tile-title";
-      t.textContent=(v.caption||v.title||"KwikTok video").slice(0,60);b.appendChild(t);
-    }
+    const realTitle=cleanVideoCaption(v.caption||v.title);
+    let t=b.querySelector(".pk-tile-title");
+    if(realTitle){ if(!t){t=document.createElement("span");t.className="pk-tile-title";b.appendChild(t);}
+      t.textContent=realTitle.slice(0,60); }
+    else if(t)t.remove();
     const own=forceOwn||(window.isOwnVideo&&window.isOwnVideo(v));
     let dots=b.querySelector(".pk-tile-menu");
     if(own&&!dots){
@@ -11953,12 +11963,8 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   }
   window.openOwnVideoMenu=ownMenu139;
   /* --- KwikTok watermark + tile/viewer decoration --- */
-  function watermark(el,cls){
-    if(!el||el.querySelector(".kt-watermark"))return;
-    const w=document.createElement("span");w.className="kt-watermark "+(cls||"");
-    w.innerHTML='<img src="icons/icon.svg?v=141" alt=""><b>KwikTok</b>';
-    el.appendChild(w);
-  }
+  function watermark(el){ /* v145: no KwikTok watermark on videos */
+    if(el)el.querySelectorAll(".kt-watermark").forEach(w=>w.remove()); }
   function decorate139(root){
     (root||document).querySelectorAll?.(".tile").forEach(b=>{
       b.querySelectorAll(".pk-tile-menu,.del-btn").forEach(d=>d.remove());
@@ -12701,4 +12707,40 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
     .observe(document.body,{childList:true,subtree:true});
   ownStats();
   console.info("KwikTok v144 — profile stats Following/Followers/Likes/Videos; own Following/Followers/Videos clickable, Likes inert; visitor stats inert; avatar+stats header aligned.");
+})();
+
+
+/* ===== v145 clean videos: no KwikTok watermark/title overlay =====
+   Davincci reversed the v139 watermark: published/watching videos must
+   show the video itself — no K logo, no "KwikTok", no invented
+   "New KwikTok video" title, no giant oval/play covering the face.
+   Only the creator's real caption (small, bottom) + small views. */
+(function(){
+  const clean=window.cleanVideoCaption||(x=>String(x||"").trim());
+  function cleanRoot(root){
+    (root||document).querySelectorAll?.(".kt-watermark").forEach(w=>w.remove());
+    (root||document).querySelectorAll?.(".pk-tile-title,.card .meta p").forEach(el=>{
+      const c=clean(el.textContent);
+      if(el.textContent!==c)el.textContent=c;
+      if(!c&&el.classList.contains("pk-tile-title"))el.remove();
+    });
+    /* black tile rescue: cover img blank/broken -> show bright video frame */
+    (root||document).querySelectorAll?.(".tile").forEach(tile=>{
+      const img=tile.querySelector(".pk-tile-cover");
+      const vid=tile.querySelector("video");
+      if(img&&(!img.src||(img.complete&&img.naturalWidth===0))){
+        tile.classList.remove("has-cover");img.remove();
+        if(vid){vid.style.opacity="1";vid.style.filter="brightness(1.18) saturate(1.1)";
+          const go=()=>{try{if(vid.duration)vid.currentTime=Math.min(1.5,vid.duration/3);}catch{}};
+          if(vid.readyState>=1)go();else vid.addEventListener("loadedmetadata",go,{once:true});}
+      }
+    });
+  }
+  let queued=false;
+  new MutationObserver(()=>{if(queued)return;queued=true;
+    requestAnimationFrame(()=>{queued=false;cleanRoot(document);});})
+    .observe(document.body,{childList:true,subtree:true});
+  [100,600,1500,3500].forEach(ms=>setTimeout(()=>cleanRoot(document),ms));
+  window.kwiktokCleanVideoOverlays=cleanRoot;
+  console.info("KwikTok v145 — no watermark/logo/default title on gallery, feed or opened videos; real caption + small views only; bright cover fallback.");
 })();

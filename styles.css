@@ -1951,3 +1951,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet2)!important;bo
   .pk-profile .profile-stats span{font-size:11px}
   .pk-profile .profile-stats strong{font-size:17px}
 }
+
+
+/* v145 clean video tiles/playback: no watermark, no giant overlay */
+.kt-watermark{display:none!important}
+.tile .pk-tile-shade{background:linear-gradient(to top,rgba(0,0,0,.38),transparent 38%)!important}
+.tile .pk-tile-play{display:none!important}
+.tile.pk-tile137 .pk-tile-title{bottom:28px;font-size:12px;font-weight:600;max-height:30px}
+.tile .pk-tile-views{font-size:12px!important;padding:2px 7px!important}
+.tile:not(.has-cover) video{opacity:1!important;filter:brightness(1.15) saturate(1.08)}
+.tile .pk-tile-cover{filter:brightness(1.1) saturate(1.07)}

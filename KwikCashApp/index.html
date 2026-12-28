@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="KwikCash">
-<link rel="manifest" href="manifest.json?v=5">
+<link rel="manifest" href="manifest.json?v=6">
 <link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=180&h=180">
 <link rel="icon" type="image/png" sizes="192x192" href="https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=192&h=192">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
@@ -60,7 +60,7 @@ select option{color:#f2f8f3;background:#0a332a}
 .cta2{display:block;width:100%;background:var(--surface2);color:var(--text);font-weight:700;border-radius:999px;padding:11px;margin-top:8px;border:1px solid var(--border)}
 .grid{display:grid;gap:10px;margin-top:10px}
 @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}h1{font-size:38px}}
-.card{background:linear-gradient(160deg,#0d3d31,#072a22);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:14px}
+.card{background:linear-gradient(160deg,#0d3d31,#072a22);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:14px;box-sizing:border-box;max-width:100%;overflow:hidden}
 .card.deep{background:var(--deep);color:var(--ondeep);border:0}
 .card h2{margin:0 0 8px;font-size:19px}
 .dim{color:var(--dim);font-size:14px}.deep .dim{color:var(--ondeepdim)}
@@ -79,17 +79,17 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 nav button .ic{font-size:21px;line-height:1;padding:5px 16px;border-radius:999px}
 nav button.on{color:var(--volt)}nav button.on .ic{background:var(--surface2)}
 .view{display:none}.view.on{display:block}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;width:100%;box-sizing:border-box}
 .pick button,.paygrid button{border:2px solid var(--border);border-radius:18px;padding:16px;text-align:left;background:var(--surface);font-weight:700}
 .pick button.on,.paygrid button.on{border-color:var(--volt);background:var(--surface2)}
 .pick .fee,.paygrid .fee{display:block;margin-top:8px}
 .wide{grid-column:1/-1}
-.paygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.paygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;width:100%;max-width:100%;box-sizing:border-box}
 .brand{font-weight:800;font-size:17px;color:var(--volt)!important}
-.paygrid button{padding:12px}
-.paylogo{display:flex;align-items:center;gap:10px;min-height:38px}
-.paylogo svg{height:36px;width:auto;max-width:86px;flex:none;display:block}
-.paylogo .payname{font-weight:800;font-size:15px;line-height:1.15;color:var(--text)}
+.paygrid button{padding:10px 8px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+.paylogo{display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;min-width:0;max-width:100%;overflow:hidden}
+.paylogo svg{height:28px;width:auto;max-width:54px;flex:0 1 auto;min-width:0;display:block}
+.paylogo .payname{font-weight:800;font-size:13px;line-height:1.15;color:var(--text);min-width:0;overflow-wrap:break-word}
 .paylogo.small svg{height:26px;max-width:64px}
 .paylogo.small{gap:7px;min-height:26px}
 .panel{background:var(--surface2);border-radius:18px;padding:16px;margin-top:12px}

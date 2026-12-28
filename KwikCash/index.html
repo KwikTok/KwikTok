@@ -17,35 +17,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef4f0;--surface:#fff;--surface2:#e3efe7;--text:#0a1f1a;--dim:#5a7268;--border:#cfe0d8;--accent:#0b6b4f;--volt:#b8e62e;--onvolt:#16260a;--coral:#ff6b4a;--gold:#e8b84b;--deep:#06231d;--deep2:#0a332a;--ondeep:#f2f8f3;--ondeepdim:#9fc4b4;--danger:#c0392b}
+:root{--bg:#041a15;--surface:#0a332a;--surface2:#114636;--text:#f2f8f3;--dim:#9fc4b4;--border:rgba(184,230,46,.22);--accent:#b8e62e;--volt:#b8e62e;--onvolt:#16260a;--coral:#ff6b4a;--gold:#e8b84b;--deep:#06231d;--deep2:#0a332a;--ondeep:#f2f8f3;--ondeepdim:#9fc4b4;--danger:#c0392b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:Sora,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+html{background:#041a15}body{margin:0;font-family:Sora,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0;background:none;color:inherit}
-.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 120px}
+.wrap{max-width:760px;margin:0 auto;padding:10px 10px 92px}
 .narrow{max-width:760px;margin:0 auto}
-.hero{background:radial-gradient(120% 160% at 100% 0%,#14532d 0%,var(--deep2) 45%,var(--deep) 100%);color:var(--ondeep);border-radius:28px;padding:26px 22px;box-shadow:0 24px 50px rgba(6,35,29,.35)}
+.hero{border:1px solid var(--border);background:radial-gradient(120% 160% at 100% 0%,#14532d 0%,var(--deep2) 45%,var(--deep) 100%);color:var(--ondeep);border-radius:24px;padding:16px 14px;box-shadow:0 24px 50px rgba(6,35,29,.35)}
 .logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800}
 .logo .bolt{width:42px;height:42px;border-radius:12px;background:var(--volt);display:grid;place-items:center;color:var(--onvolt);font-size:24px}
 .logo b{color:#fff}.logo span{color:var(--volt)}
 .langs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .langs button{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.25);color:var(--ondeep);font-size:11px;font-weight:700}
 .langs button.on{background:var(--volt);color:var(--onvolt);border-color:var(--volt)}
-h1{font-size:32px;line-height:1.15;margin:22px 0 10px;font-weight:800}
+h1{font-size:25px;line-height:1.15;margin:12px 0 6px;font-weight:800}
 .preview{color:var(--gold);font-weight:700;font-size:14px}
 .sub{color:var(--ondeepdim);margin:6px 0 14px}
 .pill{display:inline-block;background:var(--volt);color:var(--onvolt);font-weight:800;border-radius:999px;padding:7px 14px;font-size:13px}
 .note{color:var(--ondeepdim);font-size:13px;margin-top:10px}
-.calc{background:rgba(0,0,0,.25);backdrop-filter:blur(8px);border-radius:24px;padding:18px;margin-top:20px}
-.calc.light{background:var(--surface);border:1px solid var(--border);box-shadow:0 10px 30px rgba(6,35,29,.08)}
+.calc{background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:20px;padding:12px;margin-top:12px}
+.calc.light{background:var(--surface);border:1px solid var(--border)}
 label.lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:0 0 6px}
-select,input[type=text],input[type=email],input[type=tel],input[type=number],textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px}
+select,input[type=text],input[type=email],input[type=tel],input[type=number],textarea{width:100%;padding:10px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px}
 .hero select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
-.hero select option{color:#0a1f1a}
+select option{color:#f2f8f3;background:#0a332a}
 .route{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
 .swap{width:46px;height:46px;border-radius:50%;background:var(--volt);color:var(--onvolt);font-size:20px;font-weight:800}
-.amounts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.amt{border-radius:18px;padding:14px;background:rgba(255,255,255,.07)}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.amt{border-radius:16px;padding:10px;background:rgba(255,255,255,.07)}
 .calc.light .amt{background:var(--surface2)}
 .amt.get{background:var(--volt);color:var(--onvolt)}
 .calc.light .amt.get{background:var(--deep);color:var(--ondeep)}
@@ -56,11 +56,11 @@ select,input[type=text],input[type=email],input[type=tel],input[type=number],tex
 .feepill{background:var(--volt);color:var(--onvolt);font-weight:800;border-radius:999px;padding:2px 10px}
 .ratenote{font-size:12px;opacity:.75;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ratenote button{color:inherit;text-decoration:underline;font-weight:700}
-.cta{display:block;width:100%;background:var(--volt);color:var(--onvolt);font-weight:800;font-size:17px;border-radius:999px;padding:16px;margin-top:18px}
-.cta2{display:block;width:100%;background:var(--surface2);color:var(--text);font-weight:700;border-radius:999px;padding:14px;margin-top:10px}
-.grid{display:grid;gap:16px;margin-top:16px}
+.cta{display:block;width:100%;background:var(--volt);color:var(--onvolt);font-weight:800;font-size:16px;border-radius:999px;padding:13px;margin-top:12px}
+.cta2{display:block;width:100%;background:var(--surface2);color:var(--text);font-weight:700;border-radius:999px;padding:11px;margin-top:8px;border:1px solid var(--border)}
+.grid{display:grid;gap:10px;margin-top:10px}
 @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}h1{font-size:38px}}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:20px}
+.card{background:linear-gradient(160deg,#0d3d31,#072a22);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:14px}
 .card.deep{background:var(--deep);color:var(--ondeep);border:0}
 .card h2{margin:0 0 8px;font-size:19px}
 .dim{color:var(--dim);font-size:14px}.deep .dim{color:var(--ondeepdim)}
@@ -73,19 +73,19 @@ select,input[type=text],input[type=email],input[type=tel],input[type=number],tex
 .small{font-size:13px;color:var(--dim)}
 .steps{display:grid;gap:14px;margin-top:12px}
 .step{display:flex;gap:12px;align-items:flex-start}
-.num{width:34px;height:34px;border-radius:50%;background:var(--deep);color:var(--volt);display:grid;place-items:center;font-weight:800;flex:none}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:50}
+.num{width:30px;height:30px;border-radius:50%;background:var(--surface2);color:var(--volt);display:grid;place-items:center;font-weight:800;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(4,26,21,.97);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:50}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--dim);padding:6px;border-radius:16px}
 nav button .ic{font-size:21px;line-height:1;padding:5px 16px;border-radius:999px}
-nav button.on{color:var(--accent)}nav button.on .ic{background:var(--surface2)}
+nav button.on{color:var(--volt)}nav button.on .ic{background:var(--surface2)}
 .view{display:none}.view.on{display:block}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .pick button,.paygrid button{border:2px solid var(--border);border-radius:18px;padding:16px;text-align:left;background:var(--surface);font-weight:700}
-.pick button.on,.paygrid button.on{border-color:var(--accent);background:var(--surface2)}
+.pick button.on,.paygrid button.on{border-color:var(--volt);background:var(--surface2)}
 .pick .fee,.paygrid .fee{display:block;margin-top:8px}
 .wide{grid-column:1/-1}
 .paygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.brand{font-weight:800;font-size:17px}
+.brand{font-weight:800;font-size:17px;color:var(--volt)!important}
 .panel{background:var(--surface2);border-radius:18px;padding:16px;margin-top:12px}
 .dashed{border:2px dashed var(--border);border-radius:18px;padding:16px;margin-top:12px}
 .field{margin-top:12px}
@@ -93,7 +93,7 @@ nav button.on{color:var(--accent)}nav button.on .ic{background:var(--surface2)}
 .review .rows{color:var(--ondeep)}
 .sheet{position:fixed;inset:0;background:rgba(4,21,15,.6);display:none;align-items:flex-end;z-index:80}
 .sheet.on{display:flex}
-.sheetbox{background:var(--surface);border-radius:28px 28px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto}
+.sheetbox{background:#072a22;color:var(--text);border-top:1px solid var(--border);border-radius:28px 28px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--deep);color:var(--ondeep);padding:13px 20px;border-radius:999px;font-weight:700;font-size:14px;display:none;z-index:90;max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.3)}
 .toast.on{display:block}
 details{border-top:1px solid var(--border);padding:14px 0}
@@ -103,7 +103,7 @@ summary{font-weight:700;cursor:pointer}
 .empty{text-align:center;padding:34px 16px;color:var(--dim)}
 .empty .ic{font-size:40px}
 .install{margin-top:16px}
-@media(max-width:560px){.route{grid-template-columns:1fr}.swap{margin:0 auto;transform:rotate(90deg)}h1{font-size:29px}}
+@media(max-width:560px){.route{grid-template-columns:1fr auto 1fr;gap:6px}.swap{width:36px;height:36px}h1{font-size:23px}.logo{font-size:20px}.logo .bolt{width:36px;height:36px}.langs button{padding:5px 7px;font-size:10px}select{font-size:13px;padding:9px 6px}.amt input{font-size:22px}.amt .big{font-size:19px}.sub{display:none}.note{display:none}}.strip{display:flex;gap:10px;align-items:center;margin-top:10px}.strip .grow{min-width:0}.balance{font-size:24px}details.card summary{font-size:16px}details.card{padding:12px 14px}
 </style>
 </head>
 <body>
@@ -148,20 +148,21 @@ function logoHTML(){const x=t();return `<div class="logo"><span class="bolt">⚡
 <div class="langs">${[['en','EN'],['es','ES'],['fr','FR'],['ht','KREYÒL']].map(l=>`<button class="${S.lang===l[0]?'on':''}" onclick="setLang('${l[0]}')">${l[1]}</button>`).join('')}</div></div>`}
 function homeHTML(){const x=t();return `<section class="hero">${logoHTML()}
 <h1>${x.headline}</h1><div class="preview">${x.preview}</div><p class="sub">${x.sub}</p>
-<span class="pill">${x.lowfee}</span><div class="note">${x.feenote}</div>
-${calcHTML(false)}<button class="cta" onclick="go('send')">${x.cont} →</button></section>
-<div class="card install"><b>${x.install}</b></div>
+<span class="pill">${x.lowfee}</span>
+${calcHTML(false)}<button class="cta" onclick="go('send')">${x.cont} →</button>
+<div class="strip"><div class="grow"><div class="small">${x.balance}</div><div class="balance">$0.00</div><div class="small">${x.notfunded}</div></div>
+<button class="chip" onclick="go('activity')">${S.drafts.length} ${x.drafts}</button>
+<button class="chip" onclick="go('send')">${S.recipients.length} ${x.people}</button></div>
+${S.early?`<p class="small"><b>${x.joined}</b> ${esc(S.early)}</p>`:`<div class="strip"><input type="email" id="earlyEmail" placeholder="${x.email}" style="flex:1"><button class="pill" onclick="joinEarly()">${x.join}</button></div>`}
+</section>
 <div class="grid">
-<div class="card"><h2>${x.balance}</h2><div class="balance">$0.00</div><p class="dim">${x.notfunded}</p><span class="chip">Preview</span>
-<div class="rowline"><button class="grow" style="text-align:left;font-weight:700" onclick="go('activity')">${S.drafts.length} ${x.drafts}</button><button class="grow" style="text-align:left;font-weight:700" onclick="go('send')">${S.recipients.length} ${x.people}</button></div>
-${S.early?`<p><b>${x.joined}</b><br><span class="small">${S.early}</span></p>`:`<div class="field"><label class="lbl">${x.join}</label><input type="email" id="earlyEmail" placeholder="${x.email}"></div><button class="cta" onclick="joinEarly()">${x.join}</button>`}</div>
-<div class="card"><h2>${x.people}</h2>${S.recipients.length?S.recipients.slice(0,5).map((r,i)=>`<div class="rowline">${badge(r.country)}<div class="grow"><b>${esc(r.name)}</b><div class="small">${C(r.country)[1]}</div></div><button onclick="delRecip(${i})" aria-label="Delete">🗑</button></div>`).join(''):`<p class="dim">${x.nopeople}</p>`}
-<button class="cta2" onclick="go('send');setTimeout(()=>document.getElementById('rname')?.focus(),50)">+ ${x.addperson}</button></div>
-<div class="card"><h2>${x.how}</h2><div class="steps">
-<div class="step"><span class="num">1</span><div><b>${x.price}</b><div class="dim">${x.lowfee} · ${x.feenote}</div></div></div>
+<details class="card"><summary>👥 ${x.people} (${S.recipients.length})</summary>${S.recipients.length?S.recipients.slice(0,5).map((r,i)=>`<div class="rowline">${badge(r.country)}<div class="grow"><b>${esc(r.name)}</b><div class="small">${C(r.country)[1]}</div></div><button onclick="delRecip(${i})" aria-label="Delete">🗑</button></div>`).join(''):`<p class="dim">${x.nopeople}</p>`}
+<button class="cta2" onclick="go('send')">+ ${x.addperson}</button></details>
+<details class="card"><summary>⚡ ${x.how}</summary><div class="steps">
+<div class="step"><span class="num">1</span><div><b>${x.price}</b><div class="dim">${x.lowfee}</div></div></div>
 <div class="step"><span class="num">2</span><div><b>${x.kyc}</b><div class="dim">${x.notverified} — ID + selfie at launch</div></div></div>
-<div class="step"><span class="num">3</span><div><b>${x.bank} / ${x.cash}</b><div class="dim">${x.soon}</div></div></div></div></div>
-<div class="card deep"><h2>${x.honest}</h2><p class="dim">${x.soonbody}</p><button class="cta" onclick="go('support')">${x.support}</button></div>
+<div class="step"><span class="num">3</span><div><b>${x.bank} / ${x.cash}</b><div class="dim">${x.soon}</div></div></div></div></details>
+<details class="card"><summary>🛡 ${x.honest} · ${x.support}</summary><p class="dim">${x.soonbody}</p><p class="dim">${x.install}</p><button class="cta" onclick="go('support')">${x.support}</button></details>
 </div>`}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sendHTML(){const x=t(),k=calc();const areas=AREAS[S.to]||[C(S.to)[1]];

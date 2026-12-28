@@ -12744,3 +12744,48 @@ console.info("KwikTok v138 — Shop complete 30 products: Amazon 10 + eBay 10 + 
   window.kwiktokCleanVideoOverlays=cleanRoot;
   console.info("KwikTok v145 — no watermark/logo/default title on gallery, feed or opened videos; real caption + small views only; bright cover fallback.");
 })();
+
+/* ===== v148 back arrows fixed app-wide =====
+   Root cause: the v49 document-capture handler intercepted EVERY
+   .back-btn and stopImmediatePropagation()ed it, so overlay backs
+   (highlight Updates/Community/Tips/News/Love, visitor profile) never
+   ran their own close handler — the view underneath changed while the
+   overlay stayed on top, so the arrow looked dead. This window-capture
+   handler runs first and is the single authority:
+   overlay/sheet back closes that overlay; creator-profile back hides it
+   and re-shows the screen underneath; every main-view back pops the
+   navigation stack to the screen the user came from (fallback parent
+   only when the stack is empty). Settings folder levels and Minis keep
+   their own handlers (folder step / game cleanup). */
+(function(){
+  const FALLBACK={chatBack:"inbox",soundProfileBack:"sounds",supportBack:"profile",
+    camClose:"feed",editProfileClose:"profile"};
+  addEventListener("click",function(e){
+    const back=e.target.closest&&e.target.closest(
+      ".back-btn,[data-back],.pk-fs-back,.pk-banner-back,#editProfileClose,#camClose");
+    if(!back)return;
+    /* Settings folder step (level 1/2) is handled by v49 — do not steal it */
+    const sView=document.querySelector("#settingsView");
+    if(back.closest("#settingsView")&&sView&&!sView.hidden&&
+       typeof window.kwiktokSettingsLevel==="function"&&window.kwiktokSettingsLevel()>0)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    /* 1. Overlay / sheet: close only the overlay, screen underneath stays */
+    const overlay=back.closest(".pk-hl-view,.pk-follow-sheet");
+    if(overlay){overlay.remove();return;}
+    /* 2. Creator / visitor profile: hide it, re-show screen underneath */
+    const creator=document.querySelector("#creatorProfileView");
+    if(creator&&!creator.hidden&&back.closest("#creatorProfileView")){
+      creator.hidden=true;
+      const cur=(window.kwiktokNavStack&&window.kwiktokNavStack().current)||"feed";
+      showView(cur==="chat"?"inbox":cur);
+      return;
+    }
+    /* 3. Main views: pop nav stack to previous screen, else parent */
+    const fallback=back.dataset?.back||FALLBACK[back.id]||
+      (back.classList.contains("pk-banner-back")?"feed":undefined)||
+      (back.classList.contains("profile-return-btn")?"settings":undefined);
+    if(typeof window.kwiktokGoBack==="function")window.kwiktokGoBack(fallback);
+    else showView(fallback||"feed");
+  },true);
+  console.info("KwikTok v148 — back arrows fixed app-wide: overlay backs close the overlay (Updates highlight included), creator profile returns underneath, main views pop the nav stack to the previous screen.");
+})();

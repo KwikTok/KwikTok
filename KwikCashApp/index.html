@@ -86,6 +86,12 @@ nav button.on{color:var(--volt)}nav button.on .ic{background:var(--surface2)}
 .wide{grid-column:1/-1}
 .paygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .brand{font-weight:800;font-size:17px;color:var(--volt)!important}
+.paygrid button{padding:12px}
+.paylogo{display:flex;align-items:center;gap:10px;min-height:38px}
+.paylogo svg{height:36px;width:auto;max-width:86px;flex:none;display:block}
+.paylogo .payname{font-weight:800;font-size:15px;line-height:1.15;color:var(--text)}
+.paylogo.small svg{height:26px;max-width:64px}
+.paylogo.small{gap:7px;min-height:26px}
 .panel{background:var(--surface2);border-radius:18px;padding:16px;margin-top:12px}
 .dashed{border:2px dashed var(--border);border-radius:18px;padding:16px;margin-top:12px}
 .field{margin-top:12px}
@@ -132,6 +138,21 @@ function fmt(n,cur){try{return new Intl.NumberFormat({en:'en-US',es:'es-DO',fr:'
 function calc(){const fc=C(S.from)[2],tc=C(S.to)[2];const rate=(rates[tc]||1)/(rates[fc]||1);const f=FEES[S.delivery];const minScaled=f.min*(rates[fc]||1);const fee=Math.max(S.amount*f.pct,minScaled);return{rate,fee,receive:S.amount*rate,total:S.amount+fee,fc,tc}}
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),3500)}
 function badge(code){const c=C(code);return `<span class="badge" style="background:${c[4]}">${code}</span>`}
+function payLogo(id,small){
+ const s=small?' small':'';
+ const L={
+ paypal:`<svg viewBox="0 0 92 36" role="img" aria-label="PayPal"><path fill="#003087" d="M14.2 3.5H7.1c-.9 0-1.7.7-1.9 1.6L2.4 27.2c-.1.8.5 1.5 1.3 1.5h4.1c.9 0 1.7-.7 1.9-1.6l.7-4.5c.2-.9 1-1.6 1.9-1.6h2.9c5.2 0 8.6-2.5 9.4-7.2.4-2.3-.1-4.2-1.3-5.6-1.4-1.7-3.8-2.7-6.9-2.7h-2.2zm.4 10.2h-2.3l.8-5.1h2.2c1.1 0 1.9.3 2.4.9.4.5.6 1.2.4 2.1-.3 1.7-1.6 2.1-3.5 2.1z"/><path fill="#0079c1" opacity=".92" d="M20.8 8.2h-6.3c-.8 0-1.5.6-1.7 1.4L10 27.4c-.1.7.4 1.3 1.1 1.3h3.6c.8 0 1.5-.6 1.7-1.4l.6-4c.2-.8.9-1.4 1.7-1.4h2.5c4.6 0 7.6-2.2 8.3-6.4.3-2-.1-3.7-1.2-4.9-1.2-1.5-3.4-2.4-6.1-2.4h-1.4zm.3 9h-2l.7-4.5h2c1 0 1.7.3 2.1.8.4.5.5 1.1.4 1.9-.3 1.5-1.4 1.8-3.2 1.8z"/><text x="32" y="23" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="800" font-style="italic"><tspan fill="#4db2e8">Pay</tspan><tspan fill="#dbeafe">Pal</tspan></text></svg>`,
+ debit:`<svg viewBox="0 0 92 36" role="img" aria-label="Visa debit card"><rect x="1" y="4" width="52" height="28" rx="5" fill="#1a1f71"/><rect x="1" y="10" width="52" height="5" fill="#f7b600"/><text x="7" y="28" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="800" font-style="italic" fill="#ffffff">VISA</text><circle cx="68" cy="18" r="11" fill="#eb001b"/><circle cx="80" cy="18" r="11" fill="#f79e1b" fill-opacity=".9"/></svg>`,
+ credit:`<svg viewBox="0 0 92 36" role="img" aria-label="Mastercard credit card"><rect x="1" y="4" width="52" height="28" rx="5" fill="#111111"/><circle cx="20" cy="18" r="10" fill="#eb001b"/><circle cx="32" cy="18" r="10" fill="#f79e1b" fill-opacity=".92"/><text x="56" y="23" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="800" font-style="italic" fill="#7aa2ff">VISA</text></svg>`,
+ bank:`<svg viewBox="0 0 64 36" role="img" aria-label="Bank"><path fill="#e8b84b" d="M32 3 60 15H4z"/><rect x="7" y="17" width="6" height="12" fill="#b8e62e"/><rect x="18" y="17" width="6" height="12" fill="#b8e62e"/><rect x="29" y="17" width="6" height="12" fill="#b8e62e"/><rect x="40" y="17" width="6" height="12" fill="#b8e62e"/><rect x="51" y="17" width="6" height="12" fill="#b8e62e"/><rect x="4" y="30" width="56" height="4" rx="1" fill="#e8b84b"/></svg>`,
+ apple:`<svg viewBox="0 0 92 36" role="img" aria-label="Apple Pay"><path fill="#ffffff" d="M24.9 7.2c1.3-1.5 2.1-3.6 1.9-5.7-1.8.1-4 1.2-5.3 2.7-1.2 1.4-2.2 3.5-1.9 5.6 2 .2 4-.9 5.3-2.6zm2.6 3.2c-2.9-.2-5.4 1.7-6.8 1.7-1.4 0-3.5-1.6-5.8-1.6-3 0-5.7 1.7-7.3 4.4-3.1 5.3-.8 13.2 2.2 17.5 1.5 2.1 3.2 4.5 5.5 4.4 2.2-.1 3-1.4 5.7-1.4s3.4 1.4 5.7 1.4c2.4 0 3.9-2.1 5.3-4.2 1.7-2.4 2.4-4.8 2.4-4.9-.1 0-4.7-1.8-4.7-7.2 0-4.5 3.7-6.7 3.9-6.8-2.1-3.1-5.4-3.5-6.1-3.3z" transform="translate(-3 -1) scale(.92)"/><text x="34" y="24" font-family="-apple-system,Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">Pay</text></svg>`,
+ google:`<svg viewBox="0 0 92 36" role="img" aria-label="Google Pay"><g transform="translate(2 5) scale(1.08)"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></g><text x="34" y="24" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#ffffff">Pay</text></svg>`,
+ venmo:`<svg viewBox="0 0 92 36" role="img" aria-label="Venmo"><rect x="1" y="2" width="32" height="32" rx="8" fill="#008cff"/><path fill="#ffffff" d="M25.7 8.2c.3 1.1.4 2.2.4 3.4 0 6.6-5.6 15.2-8.5 20.4H9.7L6.2 10.4h6.9l1.9 13.4c1.8-3 4.8-8.3 4.8-12 0-1.2-.2-2.1-.6-3z"/><text x="38" y="24" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="800" font-style="italic" fill="#4db8ff">Venmo</text></svg>`
+ };
+ const name=(PAY.find(p=>p[0]===id)||[])[1]||id;
+ return `<span class="paylogo${s}">${L[id]||''}<span class="payname">${name}</span></span>`;
+}
+
 function countryOpts(sel){return COUNTRIES.map(c=>`<option value="${c[0]}" ${c[0]===sel?'selected':''}>${c[1]} · ${c[2]}</option>`).join('')}
 function calcHTML(light){const k=calc(),x=t();return `<div class="calc ${light?'light':''}">
 <div class="route"><div><label class="lbl">${x.from}</label><select onchange="setC('from',this.value)">${countryOpts(S.from)}</select></div>
@@ -168,11 +189,11 @@ ${S.recipients.map((r,i)=>`<label class="rowline"><input type="radio" name="reci
 <div class="field"><label class="lbl">${x.payout}</label><input type="text" id="rpayout"></div>
 <button class="cta2" onclick="addRecip()">+ ${x.saveperson}</button></div></div>
 <div class="card" style="margin-top:16px"><h2>${x.paywith}</h2><div class="paygrid">
-${PAY.map(p=>`<button class="${S.pay===p[0]?'on':''}" onclick="S.pay='${p[0]}';save();render()"><span class="brand" style="color:${p[2]}">${p[1]}</span></button>`).join('')}</div>
+${PAY.map(p=>`<button class="${S.pay===p[0]?'on':''}" onclick="S.pay='${p[0]}';save();render()" aria-label="${p[1]}">${payLogo(p[0])}</button>`).join('')}</div>
 <p class="dim">${x.paynote}</p></div>
 <div class="review"><h2>${x.review}</h2><div class="rowline" style="border:0">${badge(S.from)}<b>${fmt(S.amount,k.fc)}</b><span>→</span>${badge(S.to)}<b>${fmt(k.receive,k.tc)}</b></div>
 <div class="rows"><div><span>${x.delivery}</span><b>${x[S.delivery]}${S.delivery==='cash'?' · '+esc(S.pickup||areas[0]):''}</b></div>
-<div><span>${x.paywith}</span><b>${PAY.find(p=>p[0]===S.pay)[1]}</b></div>
+<div><span>${x.paywith}</span>${payLogo(S.pay,true)}</div>
 <div><span>${x.fee}</span><b>${fmt(k.fee,k.fc)}</b></div><div><span>${x.total}</span><b>${fmt(k.total,k.fc)}</b></div></div>
 <button class="cta" onclick="openSheet()">${x.sendnow}</button>
 <button class="cta2" style="background:rgba(255,255,255,.12);color:#fff" onclick="saveDraft()">${x.savedraft}</button></div></div>`}

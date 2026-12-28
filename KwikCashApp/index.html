@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwikCash</title>
+<meta name="description" content="KwikCash — Send it Kwik, family get it fast, low fee.">
+<meta name="theme-color" content="#06231d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KwikCash">
+<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=180&h=180">
+<link rel="icon" type="image/png" sizes="192x192" href="https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=192&h=192">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#041a15;--surface:#0a332a;--surface2:#114636;--text:#f2f8f3;--dim:#9fc4b4;--border:rgba(184,230,46,.22);--accent:#b8e62e;--volt:#b8e62e;--onvolt:#16260a;--coral:#ff6b4a;--gold:#e8b84b;--deep:#06231d;--deep2:#0a332a;--ondeep:#f2f8f3;--ondeepdim:#9fc4b4;--danger:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#041a15}body{margin:0;font-family:Sora,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;background:none;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:10px 10px 92px}
+.narrow{max-width:760px;margin:0 auto}
+.hero{border:1px solid var(--border);background:radial-gradient(120% 160% at 100% 0%,#14532d 0%,var(--deep2) 45%,var(--deep) 100%);color:var(--ondeep);border-radius:24px;padding:16px 14px;box-shadow:0 24px 50px rgba(6,35,29,.35)}
+.logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800}
+.logo .bolt{width:42px;height:42px;border-radius:12px;background:var(--volt);display:grid;place-items:center;color:var(--onvolt);font-size:24px}
+.logo b{color:#fff}.logo span{color:var(--volt)}
+.langs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.langs button{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.25);color:var(--ondeep);font-size:11px;font-weight:700}
+.langs button.on{background:var(--volt);color:var(--onvolt);border-color:var(--volt)}
+h1{font-size:25px;line-height:1.15;margin:12px 0 6px;font-weight:800}
+.preview{color:var(--gold);font-weight:700;font-size:14px}
+.sub{color:var(--ondeepdim);margin:6px 0 14px}
+.pill{display:inline-block;background:var(--volt);color:var(--onvolt);font-weight:800;border-radius:999px;padding:7px 14px;font-size:13px}
+.note{color:var(--ondeepdim);font-size:13px;margin-top:10px}
+.calc{background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:20px;padding:12px;margin-top:12px}
+.calc.light{background:var(--surface);border:1px solid var(--border)}
+label.lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:0 0 6px}
+select,input[type=text],input[type=email],input[type=tel],input[type=number],textarea{width:100%;padding:10px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px}
+.hero select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
+select option{color:#f2f8f3;background:#0a332a}
+.route{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+.swap{width:46px;height:46px;border-radius:50%;background:var(--volt);color:var(--onvolt);font-size:20px;font-weight:800}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.amt{border-radius:16px;padding:10px;background:rgba(255,255,255,.07)}
+.calc.light .amt{background:var(--surface2)}
+.amt.get{background:var(--volt);color:var(--onvolt)}
+.calc.light .amt.get{background:var(--deep);color:var(--ondeep)}
+.amt input{background:transparent;border:0;color:inherit;font-size:26px;font-weight:800;padding:2px 0;width:100%}
+.amt .big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;word-break:break-all}
+.rows{margin-top:14px;font-size:14px;display:grid;gap:8px}
+.rows div{display:flex;justify-content:space-between;gap:12px}
+.feepill{background:var(--volt);color:var(--onvolt);font-weight:800;border-radius:999px;padding:2px 10px}
+.ratenote{font-size:12px;opacity:.75;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ratenote button{color:inherit;text-decoration:underline;font-weight:700}
+.cta{display:block;width:100%;background:var(--volt);color:var(--onvolt);font-weight:800;font-size:16px;border-radius:999px;padding:13px;margin-top:12px}
+.cta2{display:block;width:100%;background:var(--surface2);color:var(--text);font-weight:700;border-radius:999px;padding:11px;margin-top:8px;border:1px solid var(--border)}
+.grid{display:grid;gap:10px;margin-top:10px}
+@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}h1{font-size:38px}}
+.card{background:linear-gradient(160deg,#0d3d31,#072a22);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:14px}
+.card.deep{background:var(--deep);color:var(--ondeep);border:0}
+.card h2{margin:0 0 8px;font-size:19px}
+.dim{color:var(--dim);font-size:14px}.deep .dim{color:var(--ondeepdim)}
+
+.chip{display:inline-block;background:var(--surface2);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700}
+.chip.gold{background:var(--gold);color:#3a2a05}
+.rowline{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.badge{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+.grow{flex:1;min-width:0}
+.small{font-size:13px;color:var(--dim)}
+.steps{display:grid;gap:14px;margin-top:12px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.num{width:30px;height:30px;border-radius:50%;background:var(--surface2);color:var(--volt);display:grid;place-items:center;font-weight:800;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(4,26,21,.97);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:50}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--dim);padding:6px;border-radius:16px}
+nav button .ic{font-size:21px;line-height:1;padding:5px 16px;border-radius:999px}
+nav button.on{color:var(--volt)}nav button.on .ic{background:var(--surface2)}
+.view{display:none}.view.on{display:block}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.pick button,.paygrid button{border:2px solid var(--border);border-radius:18px;padding:16px;text-align:left;background:var(--surface);font-weight:700}
+.pick button.on,.paygrid button.on{border-color:var(--volt);background:var(--surface2)}
+.pick .fee,.paygrid .fee{display:block;margin-top:8px}
+.wide{grid-column:1/-1}
+.paygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.brand{font-weight:800;font-size:17px;color:var(--volt)!important}
+.panel{background:var(--surface2);border-radius:18px;padding:16px;margin-top:12px}
+.dashed{border:2px dashed var(--border);border-radius:18px;padding:16px;margin-top:12px}
+.field{margin-top:12px}
+.review{background:var(--deep);color:var(--ondeep);border-radius:24px;padding:20px;margin-top:16px}
+.review .rows{color:var(--ondeep)}
+.sheet{position:fixed;inset:0;background:rgba(4,21,15,.6);display:none;align-items:flex-end;z-index:80}
+.sheet.on{display:flex}
+.sheetbox{background:#072a22;color:var(--text);border-top:1px solid var(--border);border-radius:28px 28px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--deep);color:var(--ondeep);padding:13px 20px;border-radius:999px;font-weight:700;font-size:14px;display:none;z-index:90;max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.toast.on{display:block}
+details{border-top:1px solid var(--border);padding:14px 0}
+summary{font-weight:700;cursor:pointer}
+.avatar{width:58px;height:58px;border-radius:50%;background:var(--volt);color:var(--onvolt);display:grid;place-items:center;font-size:24px;font-weight:800}
+.kyc{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid var(--border);font-weight:600}
+.empty{text-align:center;padding:34px 16px;color:var(--dim)}
+.empty .ic{font-size:40px}
+@media(max-width:560px){.route{grid-template-columns:1fr auto 1fr;gap:6px}.swap{width:36px;height:36px}h1{font-size:23px}.logo{font-size:20px}.logo .bolt{width:36px;height:36px}.langs button{padding:5px 7px;font-size:10px}select{font-size:13px;padding:9px 6px}.amt input{font-size:22px}.amt .big{font-size:19px}.sub{display:none}.note{display:none}}.strip{display:flex;gap:10px;align-items:center;margin-top:10px}.strip .grow{min-width:0}details.card summary{font-size:16px}details.card{padding:12px 14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav id="nav"></nav>
+<div class="sheet" id="sheet"><div class="sheetbox" id="sheetbox"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const COUNTRIES=[
+["US","United States","USD","$","#3b6ea5"],["DO","Dominican Republic","DOP","RD$","#c0392b"],["HT","Haiti","HTG","G","#1d4e89"],["JM","Jamaica","JMD","J$","#1e7d46"],["BR","Brazil","BRL","R$","#159947"],["MX","Mexico","MXN","Mex$","#0e7a5f"],["CO","Colombia","COP","COL$","#c9a227"],["TT","Trinidad and Tobago","TTD","TT$","#b03a2e"],["BS","Bahamas","BSD","B$","#2471a3"],["BB","Barbados","BBD","Bds$","#2e6f8e"],["GY","Guyana","GYD","G$","#1e8449"],["PR","Puerto Rico","USD","$","#7d3c98"],["GT","Guatemala","GTQ","Q","#2e86ab"],["HN","Honduras","HNL","L","#2874a6"],["PE","Peru","PEN","S/","#922b21"],["AR","Argentina","ARS","AR$","#5dade2"],["CL","Chile","CLP","CL$","#a93226"],["CR","Costa Rica","CRC","₡","#1a5276"],["PA","Panama","USD","$","#884ea0"],["EC","Ecuador","USD","$","#b7950b"],["SV","El Salvador","USD","$","#21618c"],["AG","Antigua and Barbuda","XCD","EC$","#ca6f1e"],["LC","Saint Lucia","XCD","EC$","#229954"],["GD","Grenada","XCD","EC$","#c0392b"],["DM","Dominica","XCD","EC$","#117a65"],["KN","Saint Kitts and Nevis","XCD","EC$","#7d6608"],["VC","Saint Vincent","XCD","EC$","#1f618d"],["AW","Aruba","AWG","ƒ","#2e86c1"],["CW","Curaçao","ANG","ƒ","#154360"],["KY","Cayman Islands","KYD","CI$","#6c3483"],["BM","Bermuda","BMD","BD$","#935116"],["BZ","Belize","BZD","BZ$","#148f77"],["SR","Suriname","SRD","Sr$","#229954"],["CU","Cuba","CUP","CU$","#922b21"],["NI","Nicaragua","NIO","C$","#2471a3"],["PY","Paraguay","PYG","₲","#b03a2e"],["UY","Uruguay","UYU","$U","#2e6f8e"],["BO","Bolivia","BOB","Bs","#935116"]];
+const FALLBACK={USD:1,DOP:60.79,HTG:131.5,JMD:158.2,BRL:5.35,MXN:17.1,COP:3950,TTD:6.78,BSD:1,BBD:2,GYD:209,GTQ:7.75,HNL:24.8,PEN:3.75,ARS:980,CLP:930,CRC:512,XCD:2.7,AWG:1.79,ANG:1.79,KYD:0.83,BMD:1,BZD:2,SRD:36.5,CUP:24,NIO:36.8,PYG:7300,UYU:39.5,BOB:6.91};
+const AREAS={DO:["Santo Domingo","Santiago","Punta Cana","La Romana","San Pedro de Macorís"],HT:["Port-au-Prince","Cap-Haïtien","Gonaïves","Les Cayes"],JM:["Kingston","Montego Bay","Spanish Town","Portmore"],BR:["São Paulo","Rio de Janeiro","Salvador","Fortaleza"],US:["Miami","New York","Orlando","Atlanta"],MX:["Mexico City","Guadalajara","Monterrey"],CO:["Bogotá","Medellín","Cali"],TT:["Port of Spain","San Fernando"],BS:["Nassau","Freeport"],BB:["Bridgetown"],GY:["Georgetown"],PR:["San Juan","Bayamón"],GT:["Guatemala City"],HN:["Tegucigalpa","San Pedro Sula"],PE:["Lima","Arequipa"],PA:["Panama City"],EC:["Quito","Guayaquil"]};
+const PAY=[["paypal","PayPal","#003087"],["debit","Debit card","#1a1f71"],["credit","Credit card","#2b2b2b"],["bank","Bank account","#0b6b4f"],["apple","Apple Pay","#000"],["google","Google Pay","#4285f4"],["venmo","Venmo","#008cff"]];
+const FEES={bank:{pct:.009,min:.99},wallet:{pct:.012,min:.99},cash:{pct:.019,min:1.99}};
+const STR={
+en:{home:"Home",send:"Send",activity:"Activity",profile:"Profile",headline:"Send it Kwik, family get it fast, low fee.",preview:"🛡 Preview — money not moving yet",sub:"Send between the USA, Caribbean & Latin America",lowfee:"⚡ LOW FEE from 0.9%",feenote:"One low fee, shown up front. No hidden charges in this preview.",from:"From",to:"To",yousend:"You send",theyget:"They get",rate:"Exchange rate",fee:"Fee",total:"Total to pay",cont:"Continue",refresh:"Refresh rates",indicative:"Indicative mid-market rate",support:"Support",delivery:"How should they receive it?",bank:"Bank account",cash:"Cash pickup",wallet:"Mobile wallet",paywith:"Pay with",recipient:"Recipient",newrecip:"New recipient",fullname:"Full name",phone:"Phone (optional)",payout:"Bank / wallet detail (optional)",saveperson:"Save recipient",review:"Review",sendnow:"Send now",savedraft:"Save as preview draft",pickuparea:"Pickup area",soon:"Real sending opens soon",soonbody:"KwikCash is in preview. Real transfers open with our licensed partner, ID verification (KYC) and anti-fraud checks. No money moves and no card is charged today.",join:"Join early access",email:"Email address",joined:"You're on the early-access list ✓",drafts:"Preview drafts",nodrafts:"No drafts yet.",price:"Price a transfer",notsent:"Preview — not sent",del:"Delete",reuse:"Price a transfer",kyc:"Verification (KYC)",notverified:"Not verified yet",saveprofile:"Save profile",help:"We're here to help",sendmsg:"Send message",message:"Message",topic:"Topic",back:"← Back",saved:"Saved ✓",draftsaved:"Preview draft saved — not sent",msgsent:"Message saved — we reply at launch",paynote:"Preview only — no charge today. Payment opens with our licensed partner."},
+es:{home:"Inicio",send:"Enviar",activity:"Actividad",profile:"Perfil",headline:"Envíalo Kwik, tu familia lo recibe rápido, comisión baja.",preview:"🛡 Vista previa — el dinero aún no se mueve",sub:"Envía entre EE. UU., el Caribe y Latinoamérica",lowfee:"⚡ COMISIÓN BAJA desde 0.9%",feenote:"Una comisión baja, clara desde el inicio. Sin cargos ocultos en esta vista previa.",from:"Desde",to:"Hacia",yousend:"Tú envías",theyget:"Ellos reciben",rate:"Tipo de cambio",fee:"Comisión",total:"Total a pagar",cont:"Continuar",refresh:"Actualizar tasas",indicative:"Tasa indicativa del mercado",support:"Soporte",delivery:"¿Cómo deben recibirlo?",bank:"Cuenta bancaria",cash:"Retiro en efectivo",wallet:"Billetera móvil",paywith:"Pagar con",recipient:"Destinatario",newrecip:"Nuevo destinatario",fullname:"Nombre completo",phone:"Teléfono (opcional)",payout:"Banco / billetera (opcional)",saveperson:"Guardar destinatario",review:"Revisar",sendnow:"Enviar ahora",savedraft:"Guardar borrador",pickuparea:"Zona de retiro",soon:"El envío real abre pronto",soonbody:"KwikCash está en vista previa. Las transferencias reales abren con nuestro socio licenciado, verificación de identidad (KYC) y controles antifraude. Hoy no se mueve dinero ni se cobra ninguna tarjeta.",join:"Unirme al acceso anticipado",email:"Correo electrónico",joined:"Ya estás en la lista ✓",drafts:"Borradores",nodrafts:"Aún no hay borradores.",price:"Cotizar una transferencia",notsent:"Vista previa — no enviado",del:"Eliminar",reuse:"Cotizar",kyc:"Verificación (KYC)",notverified:"Aún no verificado",saveprofile:"Guardar perfil",help:"Estamos para ayudarte",sendmsg:"Enviar mensaje",message:"Mensaje",topic:"Tema",back:"← Atrás",saved:"Guardado ✓",draftsaved:"Borrador guardado — no enviado",msgsent:"Mensaje guardado",paynote:"Solo vista previa — sin cargo hoy."},
+fr:{home:"Accueil",send:"Envoyer",activity:"Activité",profile:"Profil",headline:"Envoyez Kwik, la famille reçoit vite, frais bas.",preview:"🛡 Aperçu — l'argent ne circule pas encore",sub:"Envoyez entre les USA, les Caraïbes et l'Amérique latine",lowfee:"⚡ FRAIS BAS dès 0,9 %",feenote:"Un seul frais bas, affiché d'avance. Aucun frais caché dans cet aperçu.",from:"De",to:"Vers",yousend:"Vous envoyez",theyget:"Ils reçoivent",rate:"Taux de change",fee:"Frais",total:"Total à payer",cont:"Continuer",refresh:"Actualiser les taux",indicative:"Taux indicatif du marché",support:"Assistance",delivery:"Comment doivent-ils recevoir ?",bank:"Compte bancaire",cash:"Retrait en espèces",wallet:"Portefeuille mobile",paywith:"Payer avec",recipient:"Destinataire",newrecip:"Nouveau destinataire",fullname:"Nom complet",phone:"Téléphone (optionnel)",payout:"Banque / portefeuille (optionnel)",saveperson:"Enregistrer",review:"Vérifier",sendnow:"Envoyer",savedraft:"Enregistrer le brouillon",pickuparea:"Zone de retrait",soon:"L'envoi réel ouvre bientôt",soonbody:"KwikCash est en aperçu. Les transferts réels ouvrent avec notre partenaire licencié, la vérification d'identité (KYC) et les contrôles antifraude. Aucun argent ne circule aujourd'hui.",join:"Rejoindre l'accès anticipé",email:"Adresse e-mail",joined:"Vous êtes sur la liste ✓",drafts:"Brouillons",nodrafts:"Aucun brouillon.",price:"Estimer un transfert",notsent:"Aperçu — non envoyé",del:"Supprimer",reuse:"Estimer",kyc:"Vérification (KYC)",notverified:"Non vérifié",saveprofile:"Enregistrer le profil",help:"Nous sommes là pour aider",sendmsg:"Envoyer le message",message:"Message",topic:"Sujet",back:"← Retour",saved:"Enregistré ✓",draftsaved:"Brouillon enregistré — non envoyé",msgsent:"Message enregistré",paynote:"Aperçu seulement — aucun débit aujourd'hui."}};
+STR.ht={...STR.en,home:"Akèy",send:"Voye",activity:"Aktivite",profile:"Pwofil",headline:"Voye l Kwik, fanmi w resevwa l vit, frè ba.",preview:"🛡 Apèsi — lajan an poko ap bouje",sub:"Voye ant USA, Karayib ak Amerik Latin",lowfee:"⚡ FRÈ BA apati 0.9%",from:"Soti",to:"Ale",yousend:"Ou voye",theyget:"Yo resevwa",fee:"Frè",total:"Total pou peye",cont:"Kontinye",bank:"Kont bank",cash:"Retire kach",wallet:"Pòtfèy mobil",paywith:"Peye ak",sendnow:"Voye kounye a",soon:"Voye tout bon ap louvri talè",support:"Sipò",help:"Nou la pou ede w"};
+let S=JSON.parse(localStorage.getItem('kwikcash')||'{}');
+S={view:'home',lang:S.lang||'en',from:S.from||'US',to:S.to||'DO',amount:S.amount||200,delivery:S.delivery||'bank',pay:S.pay||'debit',recipients:S.recipients||[],drafts:S.drafts||[],profile:S.profile||{},early:S.early||'',selRecip:S.selRecip||'',pickup:S.pickup||''};
+let rates={...FALLBACK},rateDate='snapshot 28 Dec 2026',rateLive=false;
+const $=id=>document.getElementById(id),t=()=>STR[S.lang]||STR.en;
+const C=code=>COUNTRIES.find(c=>c[0]===code);
+function save(){localStorage.setItem('kwikcash',JSON.stringify(S))}
+function fmt(n,cur){try{return new Intl.NumberFormat({en:'en-US',es:'es-DO',fr:'fr-FR',ht:'fr-HT'}[S.lang],{style:'currency',currency:cur,maximumFractionDigits:cur==='USD'||cur==='DOP'||cur==='BRL'?2:0}).format(n)}catch(e){return cur+' '+n.toFixed(2)}}
+function calc(){const fc=C(S.from)[2],tc=C(S.to)[2];const rate=(rates[tc]||1)/(rates[fc]||1);const f=FEES[S.delivery];const minScaled=f.min*(rates[fc]||1);const fee=Math.max(S.amount*f.pct,minScaled);return{rate,fee,receive:S.amount*rate,total:S.amount+fee,fc,tc}}
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),3500)}
+function badge(code){const c=C(code);return `<span class="badge" style="background:${c[4]}">${code}</span>`}
+function countryOpts(sel){return COUNTRIES.map(c=>`<option value="${c[0]}" ${c[0]===sel?'selected':''}>${c[1]} · ${c[2]}</option>`).join('')}
+function calcHTML(light){const k=calc(),x=t();return `<div class="calc ${light?'light':''}">
+<div class="route"><div><label class="lbl">${x.from}</label><select onchange="setC('from',this.value)">${countryOpts(S.from)}</select></div>
+<button class="swap" onclick="swap()" aria-label="Swap">⇄</button>
+<div><label class="lbl">${x.to}</label><select onchange="setC('to',this.value)">${countryOpts(S.to)}</select></div></div>
+<div class="amounts"><div class="amt"><label class="lbl">${x.yousend} (${k.fc})</label><input type="number" min="1" value="${S.amount}" oninput="setAmt(this.value)"></div>
+<div class="amt get"><label class="lbl">${x.theyget} (${k.tc})</label><div class="big">${fmt(k.receive,k.tc)}</div></div></div>
+<div class="rows"><div><span>${x.rate}</span><b>1 ${k.fc} = ${k.rate.toFixed(k.rate<1?4:2)} ${k.tc}</b></div>
+<div><span>${x.fee}</span><span class="feepill">${fmt(k.fee,k.fc)}</span></div>
+<div><span>${x.total}</span><b>${fmt(k.total,k.fc)}</b></div></div>
+<div class="ratenote"><span>${x.indicative} · ${rateDate}${rateLive?' · ExchangeRate-API':''}</span><button onclick="loadRates(true)">${x.refresh}</button></div></div>`}
+function logoHTML(){const x=t();return `<div class="logo"><span class="bolt">⚡</span><span><b>Kwik</b><span>Cash</span></span>
+<div class="langs">${[['en','EN'],['es','ES'],['fr','FR'],['ht','KREYÒL']].map(l=>`<button class="${S.lang===l[0]?'on':''}" onclick="setLang('${l[0]}')">${l[1]}</button>`).join('')}</div></div>`}
+function homeHTML(){const x=t();return `<section class="hero">${logoHTML()}
+<h1>${x.headline}</h1><div class="preview">${x.preview}</div><p class="sub">${x.sub}</p>
+<span class="pill">${x.lowfee}</span>
+${calcHTML(false)}<button class="cta" onclick="go('send')">${x.cont} →</button></section>`}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sendHTML(){const x=t(),k=calc();const areas=AREAS[S.to]||[C(S.to)[1]];
+return `<div class="narrow"><div class="hero" style="padding:20px">${logoHTML()}<h1 style="font-size:26px">${x.send}</h1><div class="preview">${x.preview}</div></div>
+<div style="margin-top:16px">${calcHTML(true)}</div>
+<div class="card" style="margin-top:16px"><h2>${x.delivery}</h2><div class="pick">
+<button class="${S.delivery==='bank'?'on':''}" onclick="setD('bank')">🏦 ${x.bank}<span class="fee"><span class="feepill">0.9%</span></span></button>
+<button class="${S.delivery==='cash'?'on':''}" onclick="setD('cash')">💵 ${x.cash}<span class="fee"><span class="feepill">1.9%</span></span></button>
+<button class="wide ${S.delivery==='wallet'?'on':''}" onclick="setD('wallet')">📱 ${x.wallet}<span class="fee"><span class="feepill">1.2%</span></span></button></div>
+${S.delivery==='cash'?`<div class="panel"><label class="lbl">${x.pickuparea}</label><select onchange="S.pickup=this.value;save()">${areas.map(a=>`<option ${S.pickup===a?'selected':''}>${a}</option>`).join('')}</select>
+<div class="steps"><div class="step"><span class="num">1</span><div>Partner branch in ${esc(S.pickup||areas[0])}</div></div><div class="step"><span class="num">2</span><div>Receiver shows ID + pickup code</div></div><div class="step"><span class="num">3</span><div>Cash paid at the branch — opens with licensed partner</div></div></div></div>`:''}</div>
+<div class="card" style="margin-top:16px"><h2>${x.recipient}</h2>
+${S.recipients.map((r,i)=>`<label class="rowline"><input type="radio" name="recip" ${S.selRecip==i?'checked':''} onchange="S.selRecip=${i};save();render()">${badge(r.country)}<span class="grow"><b>${esc(r.name)}</b><br><span class="small">${C(r.country)[1]}</span></span></label>`).join('')}
+<div class="dashed"><b>${x.newrecip}</b>
+<div class="field"><label class="lbl">${x.fullname}</label><input type="text" id="rname" autocomplete="name"></div>
+<div class="field"><label class="lbl">${x.to}</label><select id="rcountry">${countryOpts(S.to)}</select></div>
+<div class="field"><label class="lbl">${x.phone}</label><input type="tel" id="rphone"></div>
+<div class="field"><label class="lbl">${x.payout}</label><input type="text" id="rpayout"></div>
+<button class="cta2" onclick="addRecip()">+ ${x.saveperson}</button></div></div>
+<div class="card" style="margin-top:16px"><h2>${x.paywith}</h2><div class="paygrid">
+${PAY.map(p=>`<button class="${S.pay===p[0]?'on':''}" onclick="S.pay='${p[0]}';save();render()"><span class="brand" style="color:${p[2]}">${p[1]}</span></button>`).join('')}</div>
+<p class="dim">${x.paynote}</p></div>
+<div class="review"><h2>${x.review}</h2><div class="rowline" style="border:0">${badge(S.from)}<b>${fmt(S.amount,k.fc)}</b><span>→</span>${badge(S.to)}<b>${fmt(k.receive,k.tc)}</b></div>
+<div class="rows"><div><span>${x.delivery}</span><b>${x[S.delivery]}${S.delivery==='cash'?' · '+esc(S.pickup||areas[0]):''}</b></div>
+<div><span>${x.paywith}</span><b>${PAY.find(p=>p[0]===S.pay)[1]}</b></div>
+<div><span>${x.fee}</span><b>${fmt(k.fee,k.fc)}</b></div><div><span>${x.total}</span><b>${fmt(k.total,k.fc)}</b></div></div>
+<button class="cta" onclick="openSheet()">${x.sendnow}</button>
+<button class="cta2" style="background:rgba(255,255,255,.12);color:#fff" onclick="saveDraft()">${x.savedraft}</button></div></div>`}
+function activityHTML(){const x=t();return `<div class="narrow"><div class="hero" style="padding:20px">${logoHTML()}<h1 style="font-size:26px">${x.activity}</h1></div>
+<div class="card" style="margin-top:16px"><h2>${x.drafts}</h2>
+${S.drafts.length?S.drafts.map((d,i)=>`<div class="rowline">${badge(d.from)}${badge(d.to)}<div class="grow"><b>${fmt(d.amount,C(d.from)[2])} → ${fmt(d.receive,C(d.to)[2])}</b> <span class="chip gold">${x.notsent}</span><div class="small">${new Date(d.date).toLocaleString()} · ${C(d.from)[1]} → ${C(d.to)[1]}${d.recipient?' · '+esc(d.recipient):''} · ${x[d.delivery]||d.delivery}${d.pickup?' · '+esc(d.pickup):''} · ${PAY.find(p=>p[0]===d.pay)?.[1]||d.pay} · ${x.fee} ${fmt(d.fee,C(d.from)[2])}</div>
+<button class="chip" onclick="reuse(${i})">${x.reuse}</button> <button class="chip" onclick="delDraft(${i})">${x.del}</button></div></div>`).join(''):`<div class="empty"><div class="ic">🕐</div><p>${x.nodrafts}</p><button class="cta" onclick="go('send')">${x.price}</button></div>`}
+</div></div>`}
+function profileHTML(){const x=t(),p=S.profile;const initial=(p.name||'K').trim()[0]?.toUpperCase()||'K';
+return `<div class="narrow"><div class="hero" style="padding:22px">${logoHTML()}
+<div class="rowline" style="border:0"><span class="avatar">${initial}</span><div class="grow"><b style="font-size:20px">${esc(p.name||'KwikCash')}</b><div class="small" style="color:var(--ondeepdim)">${esc(p.email||x.preview)}</div></div><span class="chip gold">${x.notverified}</span></div></div>
+<div class="card" style="margin-top:16px"><h2>${x.kyc}</h2>
+${['Your details','Government ID','Selfie check','Address'].map((s,i)=>`<div class="kyc"><span>${s}</span><span class="chip">${i===0&&p.name?'Done ✓':'Opens at launch'}</span></div>`).join('')}
+<button class="cta" onclick="openSheet()">${x.soon}</button></div>
+<div class="card" style="margin-top:16px"><h2>${x.profile}</h2>
+<div class="field"><label class="lbl">${x.fullname}</label><input type="text" id="pname" value="${esc(p.name||'')}"></div>
+<div class="field"><label class="lbl">${x.email}</label><input type="email" id="pemail" value="${esc(p.email||'')}"></div>
+<div class="field"><label class="lbl">${x.phone}</label><input type="tel" id="pphone" value="${esc(p.phone||'')}"></div>
+<div class="field"><label class="lbl">I live in</label><select id="pcountry">${countryOpts(p.country||'US')}</select></div>
+<button class="cta" onclick="saveProfile()">${x.saveprofile}</button>
+<button class="cta2" onclick="go('support')">${x.support} →</button></div></div>`}
+function supportHTML(){const x=t();const faqs=[["Can I send real money today?",x.soonbody],["Which countries?","USA, Dominican Republic, Haiti, Jamaica, Brazil and 38 Caribbean & Latin America countries, both ways where the licensed partner allows."],["What does it cost?","Low fee from 0.9% bank deposit, 1.2% mobile wallet, 1.9% cash pickup — shown up front, no hidden charges in this preview."],["Why KYC?","ID verification keeps KwikCash legal and safe. It opens with our licensed partner at launch."]];
+return `<div class="narrow"><button class="chip" onclick="go('home')">${x.back}</button>
+<div class="hero" style="padding:22px;margin-top:12px">${logoHTML()}<h1 style="font-size:26px">${x.help}</h1><div class="preview">${x.preview}</div></div>
+<div class="card" style="margin-top:16px">${faqs.map((f,i)=>`<details ${i===0?'open':''}><summary>${f[0]}</summary><p class="dim">${f[1]}</p></details>`).join('')}</div>
+<div class="card" style="margin-top:16px"><div class="field"><label class="lbl">${x.topic}</label><select id="stopic"><option>Early access</option><option>Fees & rates</option><option>Countries</option><option>Verification (KYC)</option><option>Something else</option></select></div>
+<div class="field"><label class="lbl">${x.message}</label><textarea id="smsg" rows="4"></textarea></div>
+<div class="field"><label class="lbl">${x.email}</label><input type="email" id="semail"></div>
+<button class="cta" onclick="sendSupport()">${x.sendmsg}</button></div></div>`}
+function render(){const x=t();const v=S.view;
+$('app').innerHTML=v==='send'?sendHTML():v==='activity'?activityHTML():v==='profile'?profileHTML():v==='support'?supportHTML():homeHTML();
+const tabs=[['home','⌂',x.home],['send','➤',x.send],['activity','🕐',x.activity],['profile','👤',x.profile]];
+$('nav').innerHTML=tabs.map(tb=>`<button class="${v===tb[0]||(v==='support'&&tb[0]==='profile')?'on':''}" onclick="go('${tb[0]}')"><span class="ic">${tb[1]}</span>${tb[2]}</button>`).join('');
+window.scrollTo(0,0)}
+function go(v){S.view=v;save();render()}
+function setLang(l){S.lang=l;document.documentElement.lang=l==='ht'?'ht':l;save();render()}
+function setC(k,v){S[k]=v;if(k==='to')S.pickup=(AREAS[v]||[])[0]||'';save();render()}
+function swap(){[S.from,S.to]=[S.to,S.from];S.pickup=(AREAS[S.to]||[])[0]||'';save();render()}
+function setAmt(v){S.amount=Math.max(0,parseFloat(v)||0);save();const a=document.activeElement;render();const inp=document.querySelector('.amt input');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}}
+function setD(d){S.delivery=d;if(d==='cash'&&!S.pickup)S.pickup=(AREAS[S.to]||[])[0]||'';save();render()}
+function joinEarly(){const e=$('earlyEmail').value.trim();if(!e.includes('@'))return toast(t().email);S.early=e;save();render();toast(t().joined)}
+function addRecip(){const name=$('rname').value.trim();if(!name)return toast(t().fullname);
+S.recipients.push({name,country:$('rcountry').value,phone:$('rphone').value.trim(),payout:$('rpayout').value.trim()});
+S.selRecip=S.recipients.length-1;save();render();toast(t().saved)}
+function delRecip(i){S.recipients.splice(i,1);save();render()}
+function saveDraft(){const k=calc();const r=S.recipients[S.selRecip];
+S.drafts.unshift({from:S.from,to:S.to,amount:S.amount,receive:k.receive,fee:k.fee,rate:k.rate,delivery:S.delivery,pay:S.pay,pickup:S.delivery==='cash'?S.pickup:'',recipient:r?r.name:'',date:Date.now(),status:'preview_not_sent'});
+save();toast(t().draftsaved);go('activity')}
+function delDraft(i){S.drafts.splice(i,1);save();render()}
+function reuse(i){const d=S.drafts[i];Object.assign(S,{from:d.from,to:d.to,amount:d.amount,delivery:d.delivery,pay:d.pay,pickup:d.pickup||''});save();go('send')}
+function saveProfile(){S.profile={name:$('pname').value.trim(),email:$('pemail').value.trim(),phone:$('pphone').value.trim(),country:$('pcountry').value};save();render();toast(t().saved)}
+function sendSupport(){if(!$('smsg').value.trim())return toast(t().message);
+const msgs=JSON.parse(localStorage.getItem('kwikcash-support')||'[]');msgs.push({topic:$('stopic').value,msg:$('smsg').value,email:$('semail').value,date:Date.now()});
+localStorage.setItem('kwikcash-support',JSON.stringify(msgs));toast(t().msgsent);go('home')}
+function openSheet(){const x=t();$('sheetbox').innerHTML=`<div style="text-align:center;font-size:42px">🛡</div><h2 style="text-align:center">${x.soon}</h2><p class="dim">${x.soonbody}</p>
+${S.early?`<p><b>${x.joined}</b></p>`:`<div class="field"><label class="lbl">${x.join}</label><input type="email" id="sheetEmail" placeholder="${x.email}"></div><button class="cta" onclick="S.early=document.getElementById('sheetEmail').value.trim();if(S.early.includes('@')){save();closeSheet();render();toast(t().joined)}else toast(t().email)">${x.join}</button>`}
+<button class="cta2" onclick="closeSheet();saveDraft()">${x.savedraft}</button>
+<button class="cta2" onclick="closeSheet()">✕</button>`;$('sheet').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+async function loadRates(manual){
+ try{const cached=JSON.parse(localStorage.getItem('kwikcash-rates')||'null');
+ if(!manual&&cached&&Date.now()-cached.at<6*3600*1000){rates=cached.rates;rateDate=new Date(cached.at).toLocaleDateString();rateLive=true;render();return}
+ const r=await fetch('https://open.er-api.com/v6/latest/USD');const j=await r.json();
+ if(j&&j.rates){rates={...FALLBACK,...j.rates};rateDate=new Date(j.time_last_update_utc||Date.now()).toLocaleDateString();rateLive=true;
+ localStorage.setItem('kwikcash-rates',JSON.stringify({rates,at:Date.now()}))}}catch(e){}
+ render()}
+render();loadRates(false);
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
+</script>
+</body>
+</html>

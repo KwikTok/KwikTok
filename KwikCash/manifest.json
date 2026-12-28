@@ -1,5 +1,5 @@
 {
- "background_color": "#06231d",
+ "background_color": "#041a15",
  "description": "KwikCash \u2014 Send it Kwik, family get it fast, low fee. Money transfer for the Caribbean and Latin America.",
  "display": "standalone",
  "icons": [
@@ -33,5 +33,5 @@
  "scope": ".",
  "short_name": "KwikCash",
  "start_url": ".",
- "theme_color": "#06231d"
+ "theme_color": "#041a15"
 }

@@ -1,0 +1,37 @@
+{
+ "background_color": "#041a15",
+ "description": "KwikCash \u2014 Send it Kwik, family get it fast, low fee. Money transfer for the Caribbean and Latin America.",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=192&h=192",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=512&h=512",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://wsrv.nl/?url=kwiktok.github.io/KwikTok/KwikCashApp/icons/icon.svg&output=png&w=512&h=512",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "name": "KwikCash",
+ "orientation": "portrait",
+ "scope": ".",
+ "short_name": "KwikCash",
+ "start_url": ".",
+ "theme_color": "#041a15"
+}

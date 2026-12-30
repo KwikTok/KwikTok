@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kwiktok.github.io/KwikTok/sitemap.xml
